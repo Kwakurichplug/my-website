@@ -511,3 +511,12 @@ input,select,textarea{font-size:16px}
   .site-header.open .nav>*:nth-child(2){animation-delay:.04s}.site-header.open .nav>*:nth-child(3){animation-delay:.08s}.site-header.open .nav>*:nth-child(4){animation-delay:.12s}.site-header.open .nav>*:nth-child(5){animation-delay:.16s}.site-header.open .nav>*:nth-child(6){animation-delay:.2s}.site-header.open .nav>*:nth-child(7){animation-delay:.24s}.site-header.open .nav>*:nth-child(8){animation-delay:.28s}
 }
 @media (prefers-reduced-motion:reduce){.marquee{overflow-x:auto}.mq-set+.mq-set{display:none}}
+
+/* ---- Social badges (official brand marks) ---- */
+.social-badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.sbadge{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#fff;border:1px solid var(--line);color:var(--brand);transition:transform .25s var(--ease-out,ease),background-color .2s,color .2s,box-shadow .25s}
+.sbadge:hover{background:var(--brand);color:#fff;border-color:transparent;transform:translateY(-3px);box-shadow:0 10px 18px -10px var(--brand);text-decoration:none}
+.social-badges.on-dark .sbadge{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14);color:#fff}
+.social-badges.on-dark .sbadge:hover{background:var(--brand);color:#fff}
+.site-footer a.ci{display:inline-flex;align-items:center;gap:8px}
+.site-footer a.ci svg{flex:none;opacity:.85}

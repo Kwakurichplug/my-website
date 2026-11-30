@@ -34,7 +34,7 @@ const I = {
   values: ['handshake', 'zap', 'key-round', 'shield-check'],
   whys: ['wallet', 'users', 'earth', 'key-round'],
   models: ['file-check', 'repeat', 'user-round', 'briefcase'],
-  contact: { Website: 'globe', 'Start a project': 'send', Email: 'mail', WhatsApp: 'message-circle', 'Book a call': 'calendar', Hours: 'clock', LinkedIn: 'linkedin' }
+  contact: { Website: 'globe', 'Start a project': 'send', Email: 'mail', WhatsApp: 'whatsapp', 'Book a call': 'calendar', Hours: 'clock', LinkedIn: 'linkedin' }
 };
 // Real screenshots of the live sites (captured into assets/profile/).
 const SHOT = n => 'data:image/jpeg;base64,' + fs.readFileSync(path.join(ROOT, 'assets', 'profile', n + '.jpg')).toString('base64');
@@ -65,8 +65,10 @@ const contactRows = [
   C.whatsapp && ['WhatsApp', `<a href="https://wa.me/${e(C.whatsapp)}">${e(C.whatsappDisplay)}</a>`],
   C.bookingUrl && ['Book a call', `<a href="${e(C.bookingUrl)}">${e(C.bookingUrl.replace(/^https?:\/\//, ''))}</a>`],
   C.hours && ['Hours', e(C.hours)],
-  C.socials.linkedin && ['LinkedIn', `<a href="${e(C.socials.linkedin)}">${e(C.socials.linkedin.replace(/^https?:\/\/(www\.)?/, ''))}</a>`]
 ].filter(Boolean);
+// Social profiles with official brand marks (only those set in env)
+const SOC = require('../lib/social');
+const socialRow = SOC.list(C.socials).length ? `<div class="psoc">${SOC.list(C.socials).map(x => `<a href="${e(x.url)}" style="--brand:${x.hex}">${SOC.svg(x.key, 15, '#fff')}<span>${e(x.url.replace(/^https?:\/\/(www\.)?/, ''))}</span></a>`).join('')}</div>` : '';
 
 // ---------- page builders ----------
 // Each interior page: running header, big faint section number, footer with page no.
@@ -243,7 +245,8 @@ raw(`<section class="page back">
   <div class="kicker" style="color:var(--gold)">Let's talk</div>
   <h2>Have something to build or grow? Tell us about it.</h2>
   <p class="lead">${e(C.replyPromise)}</p>
-  <table>${contactRows.map(([k, v]) => `<tr><td>${ico(I.contact[k] || 'globe', 'sm')}${k}</td><td>${v}</td></tr>`).join('')}</table>
+  <table>${contactRows.map(([k, v]) => `<tr><td>${k === 'WhatsApp' ? `<span class="ic sm">${SOC.svg('whatsapp', 13, '#fff')}</span>` : ico(I.contact[k] || 'globe', 'sm')}${k}</td><td>${v}</td></tr>`).join('')}</table>
+  ${socialRow}
   <a class="cta" href="${e(C.siteUrl)}/start-a-project">Start a project →</a>
   <div class="end"><img src="${LOGO_W}" alt="Maple Journey Technologies"><span>© ${year} Maple Journey Technologies${C.regNo ? ' · Reg. ' + e(C.regNo) : ''}</span></div>
 </section>`);
@@ -402,6 +405,9 @@ a{color:var(--red);text-decoration:none}
 .mock.short .browser img{aspect-ratio:16/6.4}
 .mock.short .phone{width:28mm}
 .mock.short{margin-bottom:3mm}
+.psoc{display:flex;flex-wrap:wrap;gap:2.5mm;margin-top:7mm}
+.psoc a{display:inline-flex;align-items:center;gap:2mm;padding:2mm 3.5mm 2mm 2.5mm;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);font-size:8.6pt;color:#fff}
+.psoc svg{flex:none;width:6mm;height:6mm;padding:1.3mm;border-radius:50%;background:var(--brand)}
 .dtitle{font-size:20pt;margin-bottom:4mm}
 .dgroup{display:flex;align-items:center;gap:3mm;margin:3mm 0 3mm;padding-bottom:2mm;border-bottom:2px solid var(--ink)}
 .dgroup b{font:700 12pt Montserrat;color:var(--red-dark)}

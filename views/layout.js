@@ -1,4 +1,6 @@
 'use strict';
+const SOC = require('../lib/social');
+const { icon } = require('../lib/icons');
 const { html, raw, jsonLd } = require('../lib/html');
 const { company, groups, services } = require('../content/site');
 const { locations: locs } = require('../content/locations');
@@ -67,8 +69,6 @@ function ctaBand() {
 }
 
 function footer() {
-  const s = company.socials;
-  const socials = [['LinkedIn', s.linkedin], ['Instagram', s.instagram], ['TikTok', s.tiktok], ['X', s.x], ['Facebook', s.facebook]].filter(x => x[1]);
   const year = new Date().getFullYear();
   return html`
 <footer class="site-footer">
@@ -77,7 +77,7 @@ function footer() {
       <div>
         <a class="brand" href="/"><img src="/img/logo-white.svg" alt="${company.name}" width="185" height="50"></a>
         <p>Full-service digital studio. Software, apps, AI and marketing for clients worldwide.</p>
-        ${socials.length ? html`<div class="socials">${socials.map(([n, u]) => html`<a href="${u}" rel="noopener">${n}</a>`)}</div>` : ''}
+        ${SOC.badges(company.socials, 'social-badges on-dark')}
       </div>
       <div><h4>Services</h4><ul>${groups.map(g => html`<li><a href="/services#${g.id}">${g.name}</a></li>`)}<li><a href="/agencies">For agencies</a></li></ul></div>
       <div><h4>Company</h4><ul><li><a href="/about">About</a></li><li><a href="/work">Work</a></li><li><a href="/process">Process</a></li><li><a href="/industries">Industries</a></li><li><a href="/blog">Blog</a></li><li><a href="/careers">Careers</a></li><li><a href="/company-profile">Company profile</a></li><li><a href="/contact">Contact</a></li></ul></div>
@@ -85,8 +85,8 @@ function footer() {
       <div><h4>Contact</h4><ul>
         ${company.addressCanada ? html`<li>${company.addressCanada}</li>` : ''}
         ${company.addressGhana ? html`<li>${company.addressGhana}</li>` : ''}
-        ${company.email ? html`<li><a href="mailto:${company.email}">${company.email}</a></li>` : ''}
-        ${company.whatsapp ? html`<li><a href="${waLink()}">WhatsApp ${company.whatsappDisplay}</a></li>` : ''}
+        ${company.email ? html`<li><a class="ci" href="mailto:${company.email}">${icon('send', { badge: false, size: 15 })}${company.email}</a></li>` : ''}
+        ${company.whatsapp ? html`<li><a class="ci" href="${waLink()}">${raw(SOC.svg('whatsapp', 15))}${company.whatsappDisplay}</a></li>` : ''}
         <li><a href="/start-a-project">Start a project →</a></li>
       </ul></div>
     </div>

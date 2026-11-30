@@ -1,4 +1,5 @@
 'use strict';
+const SOC = require('../lib/social');
 const { html } = require('../lib/html');
 const { page, waLink } = require('./layout');
 const { company, services } = require('../content/site');
@@ -135,6 +136,7 @@ function contact({ values = {}, errors = null, sent = false } = {}) {
     ${company.addressCanada ? html`<p><span class="label">Canada office</span><br>${company.addressCanada}</p>` : ''}
     ${company.addressGhana ? html`<p><span class="label">Ghana office</span><br>${company.addressGhana}</p>` : ''}
     ${company.hours ? html`<p><span class="label">Hours</span><br>${company.hours}</p>` : ''}
+    ${SOC.list(company.socials).length ? html`<div><span class="label">Follow us</span>${SOC.badges(company.socials)}</div>` : ''}
     <a class="btn btn-primary" href="/start-a-project">Have a project? Start here</a>
   </aside>
 </div></section>`;

@@ -21,7 +21,9 @@ const company = {
     instagram: env.SOCIAL_INSTAGRAM || '',
     tiktok: env.SOCIAL_TIKTOK || '',
     x: env.SOCIAL_X || '',
-    facebook: env.SOCIAL_FACEBOOK || ''
+    facebook: env.SOCIAL_FACEBOOK || '',
+    youtube: env.SOCIAL_YOUTUBE || '',
+    telegram: env.SOCIAL_TELEGRAM || ''
   },
   gaId: env.GA_ID || ''
 };
