@@ -49,29 +49,27 @@ Known, accepted for MVP (not bugs, just limits):
 
 ---
 
-## 4. Lean Railway architecture
+## 4. Lean Railway architecture (as deployed)
 
 ```
-            ┌──────────────── Railway project: maple-journey ───────────────┐
- visitor →  │  service "website"  (node server.js, Railpack build)          │
-  HTTPS     │     ├─ /healthz health check                                   │
-            │     └─ volume  /data  → leads.json   (DATA_FILE=/data/leads.json)
-            └───────────────────────────────────────────────────────────────┘
+            ┌──────────── Railway project: maple-journey-website ────────────┐
+ visitor →  │  service "website"  (node server.js, Railpack, 1 replica, iad)  │
+  HTTPS     │     └─ /healthz health check, restart on failure                │
+            │  service "Postgres" (already in the project) ← DATABASE_URL     │
+            └─────────────────────────────────────────────────────────────────┘
 ```
 
-**Why one service + a volume instead of Postgres:**
-- One container instead of two → roughly half the compute bill. A Postgres service idles at
-  ~$3–5/mo on its own; a 1 GB volume costs cents.
-- The file store writes atomically (tmp + rename) and Node is single-threaded, so there is no
-  corruption risk with one replica.
-- Lead volume for an agency MVP is tens to hundreds per month — a JSON file handles that trivially.
+The project already had a Postgres service with `DATABASE_URL` wired up, so the site uses it
+(log line: `store: postgres, production`). Nothing was deleted.
 
-**When to add Postgres (one-step upgrade, no code change):** >2,000 leads, need for >1 replica,
-or a teammate wants SQL access. Add Railway Postgres → set `DATABASE_URL=${{Postgres.DATABASE_URL}}`
-→ redeploy. Tables are auto-created. (Export old leads via `/admin/leads.csv` first.)
+**Even leaner option (saves ~$3–5/mo):** drop Postgres and use the built-in file store on a volume:
+1. Export leads from `/admin/leads.csv`.
+2. Add a 1 GB volume to `website` mounted at `/data`; set `DATA_FILE=/data/leads.json`.
+3. Remove `DATABASE_URL`, redeploy, then delete the Postgres service.
+The file store writes atomically and is safe for one replica and hundreds of leads/month.
+Go back to Postgres when you need >1 replica, >2,000 leads, or SQL access.
 
-**Expected cost:** Hobby plan ($5/mo including $5 usage). This app idles at ~30–50 MB RAM and
-near-zero CPU, so it should sit inside the included usage.
+**Expected cost:** Hobby plan ($5/mo incl. $5 usage). The app idles at ~30–50 MB RAM.
 
 ---
 
@@ -83,8 +81,8 @@ Set now (done by deploy):
 | `NODE_ENV` | `production` |
 | `SITE_URL` | the Railway URL (change to your domain when DNS is live) |
 | `SESSION_SECRET` | random 64-hex |
-| `DATA_FILE` | `/data/leads.json` |
-| `ADMIN_USERS` | one admin, scrypt-hashed |
+| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (already set) |
+| `ADMIN_USERS` | one admin (`admin@maplejourney`), scrypt-hashed |
 
 Fill in yourself when ready (site hides anything empty):
 `COMPANY_EMAIL`, `COMPANY_WHATSAPP`, `COMPANY_WHATSAPP_DISPLAY`, `ADDRESS_GHANA`, `ADDRESS_CANADA`,
@@ -100,7 +98,7 @@ and email: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `LEA
 ## 6. Launch checklist
 
 - [x] Code reviewed, 3 bugs fixed, smoke test passing
-- [x] Deployed on Railway with health check + persistent volume
+- [x] Deployed on Railway with health check, restart policy and Postgres
 - [ ] Log in to `/admin`, **change the admin password** (generate a new hash with
       `npm run hash-password -- "new long password"` and replace `ADMIN_USERS`)
 - [ ] Add company facts (section 5) — the site looks sparse without contact details
