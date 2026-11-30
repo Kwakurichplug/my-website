@@ -10,7 +10,6 @@
       hdr.classList.toggle('open', open);
       toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
       toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-      document.documentElement.style.overflow = open ? 'hidden' : '';
       document.body.style.overflow = open ? 'hidden' : '';
     };
     toggle.addEventListener('click', function () { setMenu(!hdr.classList.contains('open')); });
