@@ -1,5 +1,5 @@
 'use strict';
-const { html } = require('../lib/html');
+const { html, raw } = require('../lib/html');
 const { page, waLink } = require('./layout');
 const S = require('../content/site');
 const { company, groups, stops, industries, whys, models, tech, techStack, team, work, services } = S;
@@ -13,9 +13,19 @@ const crumbSchema = items => ({ '@context': 'https://schema.org', '@type': 'Brea
 const faqSchema = faq => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) });
 const faqBlock = faq => html`<div class="faq">${faq.map(f => html`<details><summary>${f.q}</summary><p>${f.a}</p></details>`)}</div>`;
 
+// Real screenshot of a live product in a browser frame (plus phone when large).
+const host = u => u.replace(/^https?:\/\//, '');
+function deviceMock(w, { phone = true, eager = false } = {}) {
+  const ld = eager ? '' : ' loading="lazy"';
+  return html`<div class="dmock${phone ? ' with-phone' : ''}">
+  <div class="dm-browser"><div class="dm-bar" aria-hidden="true"><i></i><i></i><i></i><span>${host(w.url)}</span></div><img src="${w.shots.desktop}" alt="${w.name} website on desktop" width="1200" height="750"${raw(ld)}></div>
+  ${phone ? html`<div class="dm-phone"><img src="${w.shots.mobile}" alt="${w.name} website on mobile" width="390" height="664"${raw(ld)}></div>` : ''}
+</div>`;
+}
+
 function caseCard(w) {
   return html`<article class="case">
-  <a href="/work/${w.slug}" tabindex="-1" aria-hidden="true"><img src="${w.cover}" alt="" width="840" height="560" loading="lazy"></a>
+  <a class="case-shot" href="/work/${w.slug}" tabindex="-1" aria-hidden="true">${deviceMock(w, { phone: false })}</a>
   <div class="case-body">
     <h3><a href="/work/${w.slug}" style="color:inherit">${w.name}</a></h3>
     <p class="muted">${w.summary}</p>
@@ -37,6 +47,7 @@ function home() {
   const feat = FEATURED.map(svc).filter(Boolean);
   const body = html`
 <section class="hero">
+  <div class="code-bg" aria-hidden="true"><pre class="code-stream"></pre></div>
   <div class="wrap hero-grid">
     <div class="fade">
       <h1>We build <span class="hl-red">anything</span> digital. For <span class="hl-green">anyone</span>, anywhere.</h1>
@@ -211,7 +222,7 @@ function caseStudy(w) {
     <div class="btns"><a class="btn btn-primary btn-lg" href="${w.url}" rel="noopener" target="_blank" data-ev="outbound_live_site_click">Visit live site ↗</a></div>
   </div>
 </section>
-<section class="band-sm"><div class="wrap"><img src="${w.cover}" alt="${w.name}: ${w.summary}" width="840" height="560" style="width:100%;border-radius:24px"></div></section>
+<section class="band-sm case-hero-shot"><div class="wrap">${deviceMock(w, { eager: true })}</div></section>
 <section class="band-sm"><div class="wrap"><dl class="grid g4" style="margin:0">
   <div class="card"><dt class="label">Industry</dt><dd style="margin:0;font-weight:600">${w.industry}</dd></div>
   <div class="card"><dt class="label">Platform</dt><dd style="margin:0;font-weight:600">${w.platform}</dd></div>

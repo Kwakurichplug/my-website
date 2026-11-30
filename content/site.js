@@ -94,7 +94,7 @@ const team = [
 
 const work = [
   {
-    slug: 'surepay', name: 'SurePay', url: 'https://surepayghana.com', cover: '/img/cover-surepay.png',
+    slug: 'surepay', name: 'SurePay', url: 'https://surepayghana.com', cover: '/img/work/surepay-og.jpg', shots: { desktop: '/img/work/surepay-desktop.jpg', mobile: '/img/work/surepay-mobile.jpg' },
     summary: 'A mobile-money escrow platform that holds the buyer\'s payment until delivery is confirmed — so buyers and sellers can trade with confidence.',
     tags: ['Fintech & payments', 'Web app', 'Payments integration', 'Ghana'],
     industry: 'Fintech & payments', platform: 'Web app', country: 'Ghana',
@@ -107,7 +107,7 @@ const work = [
     stack: (env.STACK_SUREPAY || '').split(',').map(s => s.trim()).filter(Boolean)
   },
   {
-    slug: 'ultra-blaze', name: 'Ultra Blaze', url: 'https://ultrablaze.store', cover: '/img/cover-ultrablaze.png',
+    slug: 'ultra-blaze', name: 'Ultra Blaze', url: 'https://ultrablaze.store', cover: '/img/work/ultrablaze-og.jpg', shots: { desktop: '/img/work/ultrablaze-desktop.jpg', mobile: '/img/work/ultrablaze-mobile.jpg' },
     summary: 'An online delivery store with a Telegram ordering bot, built for fast local orders.',
     tags: ['E-commerce & delivery', 'Website', 'Telegram bot', 'Canada'],
     industry: 'E-commerce & delivery', platform: 'Website + Telegram bot', country: 'Canada',

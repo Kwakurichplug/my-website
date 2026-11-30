@@ -138,3 +138,82 @@
   });
   show(cur);
 })();
+
+// ---- Hero: calm "live coding" background (decorative, aria-hidden) ----
+(function () {
+  var host = document.querySelector('.code-stream');
+  if (!host) return;
+  var SNIPPETS = [
+    "// Hold the buyer's payment until delivery is confirmed",
+    "export async function createEscrow(order) {",
+    "  const payment = await momo.collect({",
+    "    amount: order.total, currency: 'GHS',",
+    "    phone: order.buyer.phone,",
+    "  });",
+    "  await db.escrow.insert({ orderId: order.id, status: 'HELD' });",
+    "  return { ok: true, ref: payment.reference };",
+    "}",
+    "",
+    "bot.on('message', async (ctx) => {",
+    "  const items = await catalogue.search(ctx.text);",
+    "  await ctx.reply(formatMenu(items), { buttons: ['Add to cart'] });",
+    "});",
+    "",
+    "def suggest_reply(question: str) -> str:",
+    "    docs = vector_store.search(question, k=4)",
+    "    return llm.answer(question, context=docs)",
+    "",
+    "app.post('/api/leads', rateLimit(5), async (req, res) => {",
+    "  const lead = validate(req.body);",
+    "  await notifyTeam(lead);  // reply within one business day",
+    "  res.json({ ok: true });",
+    "});",
+    "",
+    "deploy --service web --env production  ✓ live"
+  ];
+  function paint(line) {
+    var frag = document.createDocumentFragment();
+    var m = line.match(/^(\s*)(\/\/.*|#.*)$/);
+    if (m) { frag.appendChild(document.createTextNode(m[1])); var c = document.createElement('span'); c.className = 'c-com'; c.textContent = m[2]; frag.appendChild(c); return frag; }
+    var re = /('[^']*'|"[^"]*"|\b\d+\b|\b(?:export|async|function|const|await|return|def|import|from|true|false|let|new)\b|✓ live|\/\/.*$)/g, last = 0, t;
+    while ((t = re.exec(line))) {
+      if (t.index > last) frag.appendChild(document.createTextNode(line.slice(last, t.index)));
+      var s = document.createElement('span'); var v = t[0];
+      s.className = v[0] === "'" || v[0] === '"' ? 'c-str' : /^\d/.test(v) ? 'c-num' : v.indexOf('//') === 0 ? 'c-com' : v === '✓ live' ? 'c-ok' : 'c-kw';
+      s.textContent = v; frag.appendChild(s); last = t.index + v.length;
+    }
+    if (last < line.length) frag.appendChild(document.createTextNode(line.slice(last)));
+    return frag;
+  }
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var MAX = Math.max(8, Math.ceil((host.clientHeight || 520) / 24) + 1);
+  function addLine(text) {
+    var row = document.createElement('div'); row.className = 'c-line';
+    host.appendChild(row);
+    while (host.children.length > MAX) host.removeChild(host.firstChild);
+    return row;
+  }
+  if (reduce) { SNIPPETS.slice(0, MAX).forEach(function (l) { addLine().appendChild(paint(l)); }); return; }
+  var i = 0, running = false, timer = null;
+  var caret = document.createElement('span'); caret.className = 'c-caret';
+  function typeLine() {
+    if (!running) return;
+    var text = SNIPPETS[i % SNIPPETS.length]; i++;
+    var row = addLine(), n = 0;
+    (function step() {
+      if (!running) return;
+      n = Math.min(text.length, n + 1 + (Math.random() < 0.3 ? 1 : 0));
+      row.textContent = ''; row.appendChild(paint(text.slice(0, n))); row.appendChild(caret);
+      if (n < text.length) timer = setTimeout(step, 28 + Math.random() * 40);
+      else timer = setTimeout(typeLine, text ? 380 + Math.random() * 300 : 160);
+    })();
+  }
+  function start() { if (running) return; running = true; typeLine(); }
+  function stop() { running = false; clearTimeout(timer); }
+  // Pre-fill a few lines so the scene is never empty, then type live.
+  var pre = Math.min(SNIPPETS.length, MAX - 3);
+  SNIPPETS.slice(0, pre).forEach(function (l) { addLine().appendChild(paint(l)); }); i = pre;
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { es[0].isIntersecting ? start() : stop(); }).observe(host);
+  else start();
+  document.addEventListener('visibilitychange', function () { document.hidden ? stop() : start(); });
+})();

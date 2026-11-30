@@ -216,7 +216,7 @@ interior(SEC.industries, 'Who we work with', `
 interior(SEC.tech, 'Technology', `
   <h2>Our tech stack.</h2>
   <p class="lead">The languages, platforms and tools our team works in every day.</p>
-  <div class="tstack">${S.techStack.map(g => `<div class="tg"><h4>${e(g.name)}</h4><div class="tchips">${g.items.map(t => `<span>${logo(t, 13)}${e(t)}</span>`).join('')}</div></div>`).join('')}</div>
+  <div class="tstack">${S.techStack.map(g => `<div class="tg"><h4>${e(g.name)}</h4><div class="tchips">${g.items.map(t => `<span>${logo(t, 13, { inline: true })}${e(t)}</span>`).join('')}</div></div>`).join('')}</div>
 `);
 
 // Back cover
