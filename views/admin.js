@@ -31,7 +31,11 @@ function leads({ rows, stats, status, q, user, storeKind }) {
   const sCount = k => (stats.byStatus[k] || 0);
   return shell({ title: 'Leads', user, body: html`
 <div class="sec-head" style="margin-bottom:24px"><h1 style="font-size:24px">Leads</h1><a class="btn btn-outline" href="/admin/leads.csv">Export CSV</a></div>
-${!process.env.SMTP_HOST ? html`<p class="notice bad" style="margin-bottom:20px">Email is not set up, so nobody is notified about new leads. Add SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM and LEAD_NOTIFY_TO in Railway.</p>` : ''}
+${(() => { const P = require('../lib/smtp-pool'); const st = P.status();
+  if (!P.configured()) return html`<p class="notice bad" style="margin-bottom:20px">Email is not set up, so nobody is notified about new leads. Add SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM and LEAD_NOTIFY_TO in Railway.</p>`;
+  if (st && st.length && st.every(x => x[1] === 'fail')) return html`<p class="notice bad" style="margin-bottom:20px">Email is not working: every SMTP account failed to log in at start-up (${st.map(x => x[0] + ': ' + x[2]).join('; ')}). New leads are saved here but nobody is emailed.</p>`;
+  if (st && st.some(x => x[1] === 'fail')) return html`<p class="notice" style="margin-bottom:20px">Email is working. Some fallback accounts failed to log in: ${st.filter(x => x[1] === 'fail').map(x => x[0]).join(', ')}.</p>`;
+  return ''; })()}
 ${storeKind === 'file' ? html`<p class="notice bad" style="margin-bottom:20px">Development mode: leads are saved to a local file. Set DATABASE_URL to use PostgreSQL.</p>` : ''}
 <div class="stats" style="margin-bottom:24px">
 <div class="stat"><span class="label">Total</span><b>${stats.total}</b></div>
