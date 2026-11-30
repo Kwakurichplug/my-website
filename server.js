@@ -278,7 +278,10 @@ const server = http.createServer((req, res) => {
 });
 
 store.init().then(() => {
-  server.listen(PORT, () => console.log(`Maple Journey site on :${PORT} (store: ${store.kind}${PROD ? ', production' : ''})`));
+  server.listen(PORT, () => {
+    console.log(`Maple Journey site on :${PORT} (store: ${store.kind}${PROD ? ', production' : ''})`);
+    require('./lib/smtp-pool').verifyAll().catch(e => console.warn('[mail:verify] error', e.message));
+  });
 }).catch(err => { console.error('Storage failed to start:', err); process.exit(1); });
 
 module.exports = { validateLead };
