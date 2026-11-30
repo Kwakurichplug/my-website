@@ -79,7 +79,8 @@ ul{margin:0;padding:0;list-style:none}
   .nav,.hdr-cta .btn{display:none}
   .menu-toggle{display:inline-flex;margin-left:auto;background:none;cursor:pointer}
   .hdr-cta{margin-left:auto}
-  .site-header.open .nav{display:flex;position:fixed;inset:72px 0 0 0;background:#fff;flex-direction:column;align-items:stretch;gap:0;padding:16px 24px 120px;overflow:auto}
+  .site-header.open{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .site-header.open .nav{display:flex;position:fixed;top:72px;left:0;right:0;bottom:0;height:calc(100vh - 72px);height:calc(100dvh - 72px);background:#fff;overscroll-behavior:contain;flex-direction:column;align-items:stretch;gap:0;padding:16px 24px 120px;overflow:auto}
   .site-header.open .nav>a,.site-header.open .nav summary{padding:14px 0;border-bottom:1px solid var(--line);font-size:18px}
   .site-header.open .mega{position:static;width:auto;box-shadow:none;border:0;padding:8px 0 16px;grid-template-columns:1fr 1fr}
   .site-header.open .nav .mobile-cta{display:flex;margin-top:20px}
@@ -426,7 +427,7 @@ input,select,textarea{font-size:16px}
 :root{--ease-out:cubic-bezier(.22,1,.36,1);--ease-spring:cubic-bezier(.34,1.56,.64,1)}
 .scroll-progress{position:fixed;left:0;top:0;right:0;height:3px;z-index:60;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,var(--red),#E25555 40%,var(--blue));pointer-events:none}
 .site-header{transition:box-shadow .3s var(--ease-out),background-color .3s}
-.site-header.scrolled{box-shadow:0 6px 24px -12px rgba(20,40,80,.22);background:rgba(255,255,255,.9);-webkit-backdrop-filter:saturate(1.4) blur(10px);backdrop-filter:saturate(1.4) blur(10px)}
+.site-header.scrolled:not(.open){box-shadow:0 6px 24px -12px rgba(20,40,80,.22);background:rgba(255,255,255,.9);-webkit-backdrop-filter:saturate(1.4) blur(10px);backdrop-filter:saturate(1.4) blur(10px)}
 
 /* Marquee of tech logos */
 .marquee{position:relative;overflow:hidden;margin:6px 0 10px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}

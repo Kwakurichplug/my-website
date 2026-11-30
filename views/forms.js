@@ -101,7 +101,7 @@ function startProject({ values = {}, errors = null, query = {} } = {}) {
     </div>
     <aside class="side">
       <h2 style="font-size:18px">What happens next</h2>
-      <ol><li>We read your brief carefully.</li><li>${company.replyPromise.replace(/\.$/, '')}.</li><li>We book a call and send you a clear proposal.</li></ol>
+      <ol><li>We read your brief and reply with any questions.</li><li>We book a short call to agree scope.</li><li>You get a written proposal with price and timeline.</li></ol>
       ${waLink() || company.bookingUrl ? html`<p class="label">Prefer to chat?</p><div class="btns">${waLink() ? html`<a class="btn btn-outline" href="${waLink()}" data-ev="whatsapp_click">WhatsApp us</a>` : ''}${company.bookingUrl ? html`<a class="btn btn-outline" href="${company.bookingUrl}" data-ev="book_call_click">Book a call</a>` : ''}</div>` : ''}
       
     </aside>
@@ -130,7 +130,7 @@ function contact({ values = {}, errors = null, sent = false } = {}) {
     </form>`}
   </div>
   <aside class="side">
-    <h2 style="font-size:18px">Reach us directly</h2>
+    ${(company.email || company.whatsapp || company.hours || SOC.list(company.socials).length) ? html`<h2 style="font-size:18px">Reach us directly</h2>` : ''}
     ${company.email ? html`<p><span class="label">Email</span><br><a href="mailto:${company.email}">${company.email}</a></p>` : ''}
     ${company.whatsapp ? html`<p><span class="label">WhatsApp</span><br><a href="${waLink()}">${company.whatsappDisplay}</a></p>` : ''}
     ${company.addressCanada ? html`<p><span class="label">Canada office</span><br>${company.addressCanada}</p>` : ''}

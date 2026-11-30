@@ -18,7 +18,7 @@ const locations = [
     ],
     why: [
       ['Your working hours', 'We work Eastern Time hours, so calls, updates and fixes happen during your business day.'],
-      ['Local search that counts', 'Google Business Profile, local landing pages, reviews flow and technical SEO for GTA neighbourhoods and nearby cities.'],
+      ['Local search that counts', 'Google Business Profile, local landing pages, a review-request flow and technical SEO for GTA neighbourhoods and nearby cities.'],
       ['Built for ordering and booking', 'We built and run Ultra Blaze, a delivery store with a Telegram ordering bot — so we know what makes local ordering fast.']
     ],
     services: ['web-development', 'ecommerce-development', 'seo', 'mobile-app-development', 'chatbots-telegram-whatsapp', 'maintenance-support'],

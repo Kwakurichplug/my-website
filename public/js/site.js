@@ -6,12 +6,18 @@
   var hdr = document.querySelector('.site-header');
   var toggle = document.querySelector('.menu-toggle');
   if (hdr && toggle) {
-    toggle.addEventListener('click', function () {
-      var open = hdr.classList.toggle('open');
+    var setMenu = function (open) {
+      hdr.classList.toggle('open', open);
       toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
       toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      document.documentElement.style.overflow = open ? 'hidden' : '';
       document.body.style.overflow = open ? 'hidden' : '';
-    });
+    };
+    toggle.addEventListener('click', function () { setMenu(!hdr.classList.contains('open')); });
+    // Close the menu after tapping a link, on Escape, or when the screen gets wide
+    hdr.querySelectorAll('.nav a').forEach(function (a) { a.addEventListener('click', function () { setMenu(false); }); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && hdr.classList.contains('open')) { setMenu(false); toggle.focus(); } });
+    window.addEventListener('resize', function () { if (window.innerWidth > 1000 && hdr.classList.contains('open')) setMenu(false); });
   }
   // Close the Services menu on Escape or outside click
   var dd = document.querySelector('.nav details');

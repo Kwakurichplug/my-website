@@ -15,7 +15,7 @@ const company = {
   regNo: env.REGISTRATION_NUMBER || '',
   hours: env.BUSINESS_HOURS || '',
   bookingUrl: env.BOOKING_URL || '',
-  replyPromise: env.REPLY_PROMISE || "We'll get back to you quickly with a plan.",
+  replyPromise: env.REPLY_PROMISE || "We reply with clear next steps, usually within one business day.",
   socials: {
     linkedin: env.SOCIAL_LINKEDIN || '',
     instagram: env.SOCIAL_INSTAGRAM || '',
@@ -37,7 +37,7 @@ const groups = [
 ];
 
 const stops = [
-  { name: 'Discover', line: 'We learn your goals, users and limits.', what: 'A call (or WhatsApp chat) about your business, your users, budget and deadline. We ask the hard questions early.', get: 'A short written summary of what we heard' },
+  { name: 'Discover', line: 'We learn your goals, your users, your budget and your deadline.', what: 'A call (or WhatsApp chat) about your business, your users, budget and deadline. We ask the hard questions early.', get: 'A short written summary of what we heard' },
   { name: 'Plan', line: 'We turn ideas into a clear scope and price.', what: 'We define features, choose the right technology, and split the work into milestones.', get: 'A proposal with scope, timeline and a fixed quote (or monthly rate)' },
   { name: 'Design', line: 'You see it before we build it.', what: "Wireframes, then full designs. You review and we revise until it's right.", get: 'Approved designs you can click through' },
   { name: 'Build', line: 'Short sprints with weekly demos.', what: 'Development in 1–2 week sprints, with a working staging link you can test any time.', get: 'A weekly demo and progress update' },
@@ -112,15 +112,15 @@ const work = [
   },
   {
     slug: 'ultra-blaze', name: 'Ultra Blaze', url: 'https://ultrablaze.store', cover: '/img/work/ultrablaze-og.jpg', shots: { desktop: '/img/work/ultrablaze-desktop.jpg', mobile: '/img/work/ultrablaze-mobile.jpg' },
-    summary: 'An online delivery store with a Telegram ordering bot, built for fast local orders.',
-    tags: ['E-commerce & delivery', 'Website', 'Telegram bot', 'Canada'],
-    industry: 'E-commerce & delivery', platform: 'Website + Telegram bot', country: 'Canada',
+    summary: 'A GTA delivery store with its own Telegram ordering bot — customers order on the site or in chat, and it comes to their door.',
+    tags: ['E-commerce & delivery', 'Online store', 'Telegram bot', 'Canada'],
+    industry: 'E-commerce & delivery', platform: 'Online store + Telegram bot', country: 'Canada',
     services: ['ecommerce-development', 'chatbots-telegram-whatsapp', 'branding-logo-design'],
     metaTitle: 'Ultra Blaze | Delivery Store & Telegram Bot | Maple Journey',
-    metaDesc: 'How we built Ultra Blaze, an online delivery store with a Telegram ordering bot for fast local orders.',
-    challenge: 'Local delivery customers want to order in seconds, from the app they already use, and get clear updates.',
-    built: 'A fast online store paired with a Telegram bot, so customers can browse and order on the web or right inside their chat app.',
-    features: ['Online store with product catalogue and checkout', 'Telegram bot for browsing and ordering in chat', 'Order notifications for the store team', 'Admin to manage products and orders', 'Branding'],
+    metaDesc: 'How we built Ultra Blaze, a GTA door-to-door delivery store with checkout, order tracking and a Telegram ordering bot.',
+    challenge: 'A local delivery business lives or dies on speed. Customers want to order in under a minute, from the app they already use, pay without friction and know exactly when their order will arrive. The store team needs every order in one place, not spread across DMs.',
+    built: 'One store with two ways in: a fast website with checkout, and a Telegram bot that lets regulars reorder without leaving the chat. Both feed the same order dashboard, so nothing gets missed.',
+    features: ['Online store with product catalogue and checkout', 'Telegram bot for browsing and ordering in chat', 'Order notifications for the store team', 'Admin dashboard for products and orders', 'Order tracking for customers', 'Brand identity and logo'],
     stack: (env.STACK_ULTRABLAZE || '').split(',').map(s => s.trim()).filter(Boolean),
     parts: ['Online store', 'Telegram ordering bot', 'Shipping API', 'Stripe checkout service', 'Channel posting service', 'Hosted on Railway']
   }

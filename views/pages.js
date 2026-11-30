@@ -80,7 +80,7 @@ function home() {
 
 <section class="band" aria-labelledby="proc-h">
   <div class="wrap">
-    <div class="sec-head"><div class="stack"><h2 id="proc-h">One clear route</h2><p class="lead">You always know what's happening and what's next.</p></div><a class="more" href="/process">Our process →</a></div>
+    <div class="sec-head"><div class="stack"><h2 id="proc-h">How we work</h2><p class="lead">You always know what's happening and what's next.</p></div><a class="more" href="/process">Our process →</a></div>
     ${route()}
   </div>
 </section>
