@@ -109,6 +109,7 @@ function home() {
 <section class="band-sm" aria-labelledby="tech-h">
   <div class="wrap stack" style="gap:18px">
     <div><h2 id="tech-h">Our tech stack</h2><p class="lead" style="margin-top:8px">The languages, platforms and tools our team works in every day.</p></div>
+    <div class="marquee" aria-hidden="true"><div class="mq-track">${[0, 1].map(() => html`<div class="mq-set">${["AWS", "Google Cloud", "Node.js", "Python", "TypeScript", "React", "Next.js", "Flutter", "PostgreSQL", "MongoDB", "Docker", "Stripe", "OpenAI", "Anthropic Claude", "Telegram Bot API", "WhatsApp Cloud API", "Figma", "Firebase", "Cloudflare", "Swift", "Kotlin", "Tailwind CSS"].map(t => techChip(t))}</div>`)}</div></div>
     <div class="stack-grid">${techStack.map(g => html`<div class="stack-group"><h3>${g.name}</h3><div class="chips">${g.items.map(t => techChip(t))}</div></div>`)}</div>
   </div>
 </section>`;

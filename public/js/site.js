@@ -217,3 +217,78 @@
   else start();
   document.addEventListener('visibilitychange', function () { document.hidden ? stop() : start(); });
 })();
+
+// ---- Motion system: scroll reveals, header state, progress, parallax, arrows ----
+(function () {
+  var root = document.documentElement;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Header shadow + scroll progress (cheap: one rAF per scroll burst)
+  var hdr = document.querySelector('.site-header');
+  var bar = document.createElement('div'); bar.className = 'scroll-progress'; bar.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(bar);
+  var ticking = false;
+  function onScroll() {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(function () {
+      var y = window.scrollY || root.scrollTop;
+      if (hdr) hdr.classList.toggle('scrolled', y > 8);
+      var max = root.scrollHeight - window.innerHeight;
+      bar.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, y / max) : 0) + ')';
+      ticking = false;
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+  // Wrap trailing arrows in links so they can slide on hover
+  document.querySelectorAll('a').forEach(function (a) {
+    var last = a.lastChild;
+    if (!last || last.nodeType !== 3) return;
+    var m = last.nodeValue.match(/^([\s\S]*?)\s*(→|↗)\s*$/);
+    if (!m) return;
+    last.nodeValue = m[1] + ' ';
+    var s = document.createElement('span'); s.className = 'arr'; s.setAttribute('aria-hidden', 'true'); s.textContent = m[2];
+    a.appendChild(s); a.classList.add('has-arr');
+  });
+
+  if (reduce || !('IntersectionObserver' in window)) return;
+  root.classList.add('motion');
+
+  // Scroll reveal: tag common blocks, stagger siblings, reveal once
+  var SEL = ['.band h2', '.band-sm h2', '.band .lead', '.sec-head', '.card', '.tile', '.svc-card', '.case', '.stack-group', '.group-card',
+    '.route .stop', '.route-v .step', '.faq details', '.case-hero-shot .dmock', '.checklist li', '.marquee', 'section.red .wrap', '.form', '.side',
+    '.post-card', 'dl.grid > div', '.page-hero h1', '.page-hero .lead'].join(',');
+  var els = Array.prototype.filter.call(document.querySelectorAll(SEL), function (el) { return !el.closest('.hero') && !el.closest('.rv'); });
+  var groups = new Map();
+  els.forEach(function (el) {
+    el.classList.add('rv');
+    var p = el.parentElement, n = groups.get(p) || 0; groups.set(p, n + 1);
+    el.style.setProperty('--rv-d', Math.min(n, 8) * 70 + 'ms');
+  });
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+  els.forEach(function (el) { io.observe(el); });
+  // Route lines draw when their list enters view
+  var lio = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('drawn'); lio.unobserve(e.target); } });
+  }, { threshold: 0.25 });
+  document.querySelectorAll('.route, .route-v').forEach(function (r) { lio.observe(r); });
+  // Safety net: never leave content hidden (print, odd browsers)
+  window.addEventListener('beforeprint', function () { els.forEach(function (el) { el.classList.add('in'); }); });
+
+  // Hero art: gentle pointer parallax on desktop
+  var art = document.querySelector('.hero-art');
+  var hero = document.querySelector('.hero');
+  if (art && hero && window.matchMedia('(pointer: fine)').matches) {
+    var raf = 0, tx = 0, ty = 0;
+    hero.addEventListener('pointermove', function (ev) {
+      var r = hero.getBoundingClientRect();
+      tx = ((ev.clientX - r.left) / r.width - 0.5) * 2; ty = ((ev.clientY - r.top) / r.height - 0.5) * 2;
+      if (!raf) raf = requestAnimationFrame(function () { art.style.setProperty('--px', (tx * 10).toFixed(1) + 'px'); art.style.setProperty('--py', (ty * 8).toFixed(1) + 'px'); art.style.setProperty('--rx', (-ty * 2.5).toFixed(2) + 'deg'); art.style.setProperty('--ry', (tx * 3.5).toFixed(2) + 'deg'); raf = 0; });
+    });
+    hero.addEventListener('pointerleave', function () { ['--px', '--py', '--rx', '--ry'].forEach(function (k) { art.style.setProperty(k, k[2] === 'r' ? '0deg' : '0px'); }); });
+  }
+})();
+// Start the hero float after its entrance finishes
+(function () { var a = document.querySelector('.hero-art'); if (a) a.addEventListener('animationend', function f() { a.classList.add('floating'); a.removeEventListener('animationend', f); }); })();

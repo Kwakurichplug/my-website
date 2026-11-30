@@ -421,3 +421,93 @@ input,select,textarea{font-size:16px}
 .case-hero-shot{background:linear-gradient(180deg,var(--sky) 0%,#fff 70%)}
 @media (max-width:560px){.dm-phone{border-radius:18px;padding:4px}.dm-phone img{border-radius:14px}.dm-bar span{font-size:10.5px;padding:2px 12px}}
 .case-hero-shot .dmock{max-width:1040px;margin:0 auto}
+
+/* ===== v9: Motion system ===== */
+:root{--ease-out:cubic-bezier(.22,1,.36,1);--ease-spring:cubic-bezier(.34,1.56,.64,1)}
+.scroll-progress{position:fixed;left:0;top:0;right:0;height:3px;z-index:60;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,var(--red),#E25555 40%,var(--blue));pointer-events:none}
+.site-header{transition:box-shadow .3s var(--ease-out),background-color .3s}
+.site-header.scrolled{box-shadow:0 6px 24px -12px rgba(20,40,80,.22);background:rgba(255,255,255,.9);-webkit-backdrop-filter:saturate(1.4) blur(10px);backdrop-filter:saturate(1.4) blur(10px)}
+
+/* Marquee of tech logos */
+.marquee{position:relative;overflow:hidden;margin:6px 0 10px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.mq-track{display:flex;width:max-content}
+.mq-set{display:flex;gap:12px;padding-right:12px}
+.mq-set .tchip{padding:9px 16px 9px 12px;font-size:15px;border-radius:999px;box-shadow:0 2px 8px -4px rgba(20,40,80,.12)}
+.mq-set .tchip .tlogo{width:20px;height:20px}
+
+@media (prefers-reduced-motion:no-preference){
+  html{scroll-behavior:smooth}
+
+  /* Hero entrance: staggered, then art floats */
+  .hero .fade{animation:none}
+  .hero h1,.hero .tricolour,.hero .lead,.hero .btns,.hero-points li{animation:rise .9s var(--ease-out) both}
+  .hero .tricolour{transform-origin:0 50%;animation:draw-x .9s var(--ease-out) .35s both}
+  .hero .lead{animation-delay:.18s}.hero .btns{animation-delay:.3s}
+  .hero-points li:nth-child(1){animation-delay:.45s}.hero-points li:nth-child(2){animation-delay:.55s}.hero-points li:nth-child(3){animation-delay:.65s}
+  .hero-art{--px:0px;--py:0px;--rx:0deg;--ry:0deg;animation:art-in 1.1s var(--ease-out) .2s both;transform:perspective(900px) translate3d(var(--px),var(--py),0) rotateX(var(--rx)) rotateY(var(--ry));transition:transform .5s var(--ease-out)}
+  .hero-art.floating{animation:float 7s ease-in-out infinite}
+  @keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+  @keyframes draw-x{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  @keyframes art-in{from{opacity:0;transform:perspective(900px) translate3d(0,30px,0) scale(.96)}to{opacity:1}}
+  @keyframes float{0%,100%{translate:0 0}50%{translate:0 -10px}}
+
+  /* Scroll reveal (only when JS turned motion on) */
+  .motion .rv{opacity:0;transform:translateY(26px);transition:opacity .8s var(--ease-out) var(--rv-d,0ms),transform .8s var(--ease-out) var(--rv-d,0ms)}
+  .motion .rv.in{opacity:1;transform:none}
+  .motion .dmock.rv{transform:translateY(40px) scale(.98)}
+  .motion .dmock.rv.in{transform:none}
+
+  /* Process: line draws, crests pop in sequence */
+  .motion .route::before{transform:scaleX(0);transform-origin:0 50%;transition:transform 1.4s var(--ease-out) .1s}
+  .motion .route.drawn::before{transform:scaleX(1)}
+  .motion .route-v::before{transform:scaleY(0);transform-origin:50% 0;transition:transform 1.6s var(--ease-out) .1s}
+  .motion .route-v.drawn::before{transform:scaleY(1)}
+  .motion .stop.rv i.crest,.motion .step.rv i.crest{transform:scale(.6);transition:transform .7s var(--ease-spring) var(--rv-d,0ms)}
+  .motion .stop.rv.in i.crest,.motion .step.rv.in i.crest{transform:none}
+  .crest{transition:transform .35s var(--ease-spring),box-shadow .35s}
+  .stop:hover .crest,.step:hover .crest{transform:translateY(-3px) rotate(-4deg)!important;box-shadow:0 14px 24px -8px rgba(178,31,31,.5)}
+
+  /* Marquee motion */
+  .mq-track{animation:marquee 48s linear infinite}
+  .marquee:hover .mq-track{animation-play-state:paused}
+  @keyframes marquee{to{transform:translateX(-50%)}}
+
+  /* Hover micro-interactions */
+  .card,.tile,.svc-card,.case,.stack-group,.post-card{transition:transform .35s var(--ease-out),box-shadow .35s var(--ease-out),border-color .25s}
+  .card:hover,.svc-card:hover,.case:hover,.post-card:hover{transform:translateY(-5px);box-shadow:0 22px 40px -24px rgba(20,40,80,.32)}
+  .tile:hover{transform:translateY(-3px)}
+  .ico{transition:transform .4s var(--ease-spring),background-color .25s}
+  .card:hover .ico,.svc-card:hover .ico,.tile:hover .ico{transform:scale(1.1) rotate(-6deg)}
+  .tchip{transition:transform .25s var(--ease-out),box-shadow .25s,border-color .25s}
+  .tchip:hover{transform:translateY(-2px);border-color:var(--sky-3);box-shadow:0 8px 16px -10px rgba(31,111,235,.45)}
+  .tchip:hover .tlogo{transform:scale(1.12)}.tchip .tlogo{transition:transform .3s var(--ease-spring)}
+  .case-shot img,.dm-browser img{transition:transform 1.2s var(--ease-out)}
+  .case:hover .case-shot img{transform:scale(1.035)}
+  .dmock .dm-phone{transition:transform .8s var(--ease-out)}
+  .dmock:hover .dm-phone{transform:translateY(-8px) rotate(-1.5deg)}
+
+  /* Arrow nudge on links */
+  .has-arr .arr{display:inline-block;transition:transform .3s var(--ease-out)}
+  .has-arr:hover .arr{transform:translateX(4px)}
+  .ext.has-arr:hover .arr,.btn.has-arr:hover .arr{transform:translate(3px,-3px)}
+
+  /* Buttons: lift + light sheen */
+  .btn{position:relative;overflow:hidden;transition:background .2s,color .2s,border-color .2s,transform .25s var(--ease-out),box-shadow .25s}
+  .btn:hover{transform:translateY(-2px)}
+  .btn:active{transform:translateY(0) scale(.98)}
+  .btn-primary:hover{box-shadow:0 12px 22px -10px rgba(214,40,40,.6)}
+  .btn-primary::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.28) 50%,transparent 70%);transform:translateX(-120%);transition:transform .7s var(--ease-out)}
+  .btn-primary:hover::after{transform:translateX(120%)}
+
+  /* FAQ: smooth open */
+  .faq summary::after{transition:transform .35s var(--ease-out)}
+  .faq details[open] summary::after{transform:rotate(45deg)}
+  .faq details[open] > p{animation:rise .45s var(--ease-out) both}
+
+  /* Mobile menu slide */
+  .site-header.open .nav{animation:menu-in .35s var(--ease-out) both}
+  @keyframes menu-in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+  .site-header.open .nav>a,.site-header.open .nav details{animation:rise .45s var(--ease-out) both}
+  .site-header.open .nav>*:nth-child(2){animation-delay:.04s}.site-header.open .nav>*:nth-child(3){animation-delay:.08s}.site-header.open .nav>*:nth-child(4){animation-delay:.12s}.site-header.open .nav>*:nth-child(5){animation-delay:.16s}.site-header.open .nav>*:nth-child(6){animation-delay:.2s}.site-header.open .nav>*:nth-child(7){animation-delay:.24s}.site-header.open .nav>*:nth-child(8){animation-delay:.28s}
+}
+@media (prefers-reduced-motion:reduce){.marquee{overflow-x:auto}.mq-set+.mq-set{display:none}}
