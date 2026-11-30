@@ -15,8 +15,24 @@ const e = v => esc(String(v ?? ''));
 const C = S.company;
 const site = C.siteUrl.replace(/^https?:\/\//, '');
 const year = new Date().getFullYear();
+const svc = slug => S.services.find(s => s.slug === slug);
+const groupOf = id => ({ ...S.groups.find(g => g.id === id), items: S.services.filter(s => s.group === id) });
+const LOGO = img('img/logo.svg');
+const LOGO_W = img('img/logo-white.svg');
 
-const byGroup = S.groups.map(g => ({ ...g, items: S.services.filter(s => s.group === g.id) }));
+// Copy below is taken from the live site (About, Agencies pages) — no new claims.
+const values = [
+  ['Honest', 'Clear quotes, clear timelines, no hidden costs, no fake promises.'],
+  ['Fast', 'Quick replies, weekly progress, no projects left waiting.'],
+  ['Owner-minded', "We treat your product like it's ours, because we run products too."],
+  ['Built to last', 'Clean code, documentation and a proper handover.']
+];
+const agency = {
+  take: [['Overflow projects', 'When your team is full, we deliver.'], ['Full builds', 'Websites, web apps, mobile apps and platforms from scratch.'], ['Specialist work', 'Payments, mobile money, bots, AI and integrations.'], ['Maintenance', 'Ongoing updates and fixes for your client sites.']],
+  how: ['You send the brief, or bring us into a call under your brand.', 'We send a quote and timeline.', 'NDA and agreement signed.', 'We build; you present to your client.', 'We hand over cleanly and support as needed.'],
+  promises: ['NDA by default', 'Your brand only', 'No contact with your client unless you ask', 'Clean code and documentation', 'Clear pricing that protects your margin']
+};
+
 const contactRows = [
   ['Website', `<a href="${e(C.siteUrl)}">${e(site)}</a>`],
   ['Start a project', `<a href="${e(C.siteUrl)}/start-a-project">${e(site)}/start-a-project</a>`],
@@ -27,175 +43,311 @@ const contactRows = [
   C.socials.linkedin && ['LinkedIn', `<a href="${e(C.socials.linkedin)}">${e(C.socials.linkedin.replace(/^https?:\/\/(www\.)?/, ''))}</a>`]
 ].filter(Boolean);
 
-const footer = n => `<div class="foot"><span>Maple Journey Technologies</span><span>${e(site)}</span><span>${n}</span></div>`;
+// ---------- page builders ----------
+// Each interior page: running header, big faint section number, footer with page no.
+const pages = [];
+const sections = [];
+function interior(sec, kicker, body, { secno = true } = {}) {
+  const n = pages.length + 1;
+  if (sec && !sections.find(s => s.no === sec.no)) sections.push({ ...sec, page: n });
+  pages.push(`<section class="page">
+  <header class="run"><img src="${LOGO}" alt=""><span>${sec ? `${sec.no} · ${e(sec.name)}` : ''}</span></header>
+  ${sec && secno ? `<div class="secno">${sec.no}</div>` : ''}
+  <div class="kicker">${e(kicker)}</div>
+  ${body}
+  <footer class="foot"><span>Maple Journey Technologies · Company profile ${year}</span><span>${e(site)}</span><span class="pn">${String(n).padStart(2, '0')}</span></footer>
+</section>`);
+}
+const raw = h => pages.push(h);
 
-const caseStudy = (w, n) => `
-<section class="page">
-  <div class="kicker">Our work · ${e(w.industry)}</div>
-  <h2>${e(w.name)}</h2>
-  <p class="lead">${e(w.summary)}</p>
-  <img class="cover" src="${img(w.cover.slice(1))}" alt="${e(w.name)}">
-  <div class="cols">
-    <div><h3>The challenge</h3><p>${e(w.challenge)}</p><h3>What we built</h3><p>${e(w.built)}</p></div>
-    <div class="panel"><h3>Key features</h3><ul class="ticks">${w.features.map(f => `<li>${e(f)}</li>`).join('')}</ul>
-      <div class="meta"><div><b>Platform</b>${e(w.platform)}</div><div><b>Market</b>${e(w.country)}</div>${w.stack.length ? `<div><b>Stack</b>${e(w.stack.join(', '))}</div>` : ''}</div>
-      <p class="live">Live at <a href="${e(w.url)}">${e(w.url.replace(/^https?:\/\//, ''))}</a></p></div>
-  </div>
-  ${footer(n)}
-</section>`;
+const SEC = {
+  about: { no: '01', name: 'About us' },
+  why: { no: '02', name: 'Why Maple Journey' },
+  services: { no: '03', name: 'Services' },
+  work: { no: '04', name: 'Our work' },
+  process: { no: '05', name: 'How we work' },
+  engage: { no: '06', name: 'Working together' },
+  industries: { no: '07', name: 'Industries & team' }
+};
 
-const htmlDoc = `<!doctype html><html lang="en"><head><meta charset="utf-8">
-<title>Maple Journey Technologies — Company Profile</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
-<style>
-@page{size:A4;margin:0}
-:root{--red:#D62828;--red-dark:#B21F1F;--red-50:#FDECEC;--green:#006B3F;--green-50:#E6F2EC;--gold:#F2B705;--ink:#14161A;--ink-2:#5B6270;--line:#E6E8EC;--bg-2:#F6F7F9}
-*{box-sizing:border-box}
-body{margin:0;font:400 10.5pt/1.55 Inter,system-ui,sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
-h1,h2,h3{font-family:Montserrat,Inter,sans-serif;margin:0;letter-spacing:-.015em;line-height:1.12}
-h2{font-size:26pt;font-weight:800;margin:4px 0 12px}
-h3{font-size:11.5pt;font-weight:700;margin:16px 0 6px}
-p{margin:0 0 8px}
-a{color:var(--red);text-decoration:none}
-.page{width:210mm;height:297mm;padding:20mm 18mm 22mm;position:relative;overflow:hidden;page-break-after:always}
-.page:last-child{page-break-after:auto}
-.kicker{font:600 8.5pt/1 Inter;letter-spacing:.12em;text-transform:uppercase;color:var(--red)}
-.lead{font-size:12.5pt;color:var(--ink-2);max-width:150mm}
-.foot{position:absolute;left:18mm;right:18mm;bottom:10mm;display:flex;justify-content:space-between;font-size:8pt;color:var(--ink-2);border-top:1px solid var(--line);padding-top:6px}
-/* cover */
-.cover-page{background:var(--red);color:#fff;padding:22mm 20mm;display:flex;flex-direction:column}
-.cover-page .logo{width:95mm;filter:brightness(0) invert(1)}
-.cover-page .mid{margin-top:auto}
-.cover-page h1{font-size:40pt;font-weight:800;line-height:1.04;max-width:160mm}
-.cover-page .sub{font-size:14pt;opacity:.92;margin-top:14px;max-width:140mm}
-.cover-page .tag{display:inline-block;margin-top:28px;font:600 9pt/1 Inter;letter-spacing:.14em;text-transform:uppercase;background:rgba(255,255,255,.14);padding:9px 14px;border-radius:999px}
-.cover-page .bottom{margin-top:40mm;display:flex;justify-content:space-between;align-items:flex-end;font-size:10pt;opacity:.95}
-.cover-page>*:not(.leaf){position:relative;z-index:1}
-.cover-page .leaf{z-index:0;position:absolute;right:-30mm;top:60mm;width:150mm;opacity:.13}
-/* blocks */
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:10mm;margin-top:4mm}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
-.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm}
-.card{border:1px solid var(--line);border-radius:10px;padding:5mm}
-.card h3{margin-top:0}
-.card p{color:var(--ink-2);margin:0;font-size:9.8pt}
-.panel{background:var(--bg-2);border-radius:12px;padding:6mm}
-.panel h3:first-child{margin-top:0}
-.ticks{list-style:none;padding:0;margin:0}
-.ticks li{padding-left:16px;position:relative;margin:4px 0}
-.ticks li:before{content:"";position:absolute;left:0;top:.52em;width:7px;height:7px;border-radius:2px;background:var(--green)}
-.quote{border-left:4px solid var(--red);padding:3mm 0 3mm 6mm;margin:8mm 0;font:600 13pt/1.4 Montserrat;color:var(--ink)}
-.stat{display:flex;gap:5mm;margin-top:6mm}
-.stat div{flex:1;background:var(--red-50);border-radius:10px;padding:5mm}
-.stat b{display:block;font:800 18pt/1 Montserrat;color:var(--red-dark);margin-bottom:4px}
-.stat span{font-size:9pt;color:var(--ink-2)}
-.svc{display:grid;grid-template-columns:1fr 1fr;gap:4.5mm;margin-top:6mm}
-.svc .g{border:1px solid var(--line);border-radius:10px;padding:4.5mm 5mm;break-inside:avoid}
-.svc .g h3{margin:0 0 3px;color:var(--red-dark)}
-.svc .g p{font-size:9pt;color:var(--ink-2);margin-bottom:6px}
-.svc .g ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px}
-.svc .g li{font-size:8.6pt;background:var(--bg-2);border-radius:6px;padding:3px 7px}
-.svc .g.wide{grid-column:span 2}
-.cover{width:100%;height:76mm;object-fit:cover;border-radius:12px;margin:3mm 0 2mm;border:1px solid var(--line)}
-.meta{margin-top:5mm;font-size:9pt;display:grid;gap:4px}
-.meta b{display:inline-block;width:20mm;color:var(--ink-2);font-weight:600}
-.live{margin-top:5mm;font-weight:600}
-.steps{counter-reset:s;display:grid;gap:3.6mm;margin-top:6mm}
-.step{display:grid;grid-template-columns:12mm 1fr 52mm;gap:5mm;align-items:start;border-bottom:1px solid var(--line);padding-bottom:3.6mm}
-.step .n{font:800 20pt/1 Montserrat;color:var(--red)}
-.step h3{margin:0 0 2px}
-.step p{margin:0;color:var(--ink-2);font-size:9.6pt}
-.step .get{background:var(--green-50);color:var(--green);border-radius:8px;padding:3mm;font-size:8.8pt;font-weight:500}
-.ind{display:grid;grid-template-columns:repeat(3,1fr);gap:3.5mm;margin-top:5mm}
-.ind div{border:1px solid var(--line);border-radius:8px;padding:3.2mm 4mm}
-.ind h3{margin:0 0 3px;font-size:10pt}
-.ind p{margin:0;font-size:8.6pt;color:var(--ink-2)}
-.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:3mm}
-.chips span{font-size:8.6pt;border:1px solid var(--line);border-radius:999px;padding:3px 9px}
-.team{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;margin-top:4mm}
-.team div{background:var(--bg-2);border-radius:10px;padding:4.5mm}
-.team b{display:block;font-family:Montserrat;font-size:10.5pt}
-.team span{font-size:9pt;color:var(--ink-2)}
-.back{background:var(--ink);color:#fff;display:flex;flex-direction:column}
-.back h2{font-size:30pt;max-width:150mm}
-.back .lead{color:#C9CDD4}
-.back table{margin-top:10mm;border-collapse:collapse;font-size:11pt}
-.back td{padding:3mm 8mm 3mm 0;border-bottom:1px solid rgba(255,255,255,.12)}
-.back td:first-child{color:#C9CDD4;width:38mm}
-.back a{color:#fff}
-.back .cta{display:inline-block;margin-top:10mm;background:var(--red);color:#fff;font:600 12pt/1 Inter;padding:5mm 8mm;border-radius:8px}
-.back .end{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;font-size:8.5pt;color:#C9CDD4}
-.back .end img{width:62mm}
-</style></head><body>
-
-<section class="page cover-page">
+// Cover
+raw(`<section class="page cover-page">
   <img class="leaf" src="${img('img/leaf.svg')}" alt="">
-  <img class="logo" src="${img('img/logo-white.svg')}" alt="Maple Journey Technologies">
+  <img class="logo" src="${LOGO_W}" alt="Maple Journey Technologies">
   <div class="mid">
+    <span class="tag">Company profile · ${year}</span>
     <h1>We build anything digital. For anyone, anywhere.</h1>
     <p class="sub">Software, apps, websites, AI and marketing — for clients worldwide.</p>
-    <span class="tag">Company profile · ${year}</span>
   </div>
   <div class="bottom"><span>Software · Apps · AI · Marketing</span><span>${e(site)}</span></div>
-</section>
+</section>`);
 
-<section class="page">
-  <div class="kicker">Who we are</div>
-  <h2>A full-service digital studio that ships real products.</h2>
-  <p class="lead">Maple Journey Technologies takes on any digital job, of any size, from any country: custom software, websites, mobile apps, e-commerce, payments and fintech, bots, AI and automation, UI/UX and branding, SEO, social media, paid ads, hosting and ongoing support.</p>
+// Contents placeholder (filled once page numbers are known)
+const TOC_INDEX = pages.length;
+raw('');
+
+// About
+interior(SEC.about, 'About us', `
+  <h2>The best way to prove you can build is to build.</h2>
+  <p class="lead">Maple Journey Technologies is a full-service digital studio. We build for clients anywhere — and we build our own products too.</p>
+  <div class="cols c-62">
+    <div>
+      <h3>Our story</h3>
+      <p>Maple Journey started with a simple idea: the best way to prove you can build is to build. Our team built and launched our own products — a mobile-money escrow app, an online delivery store, payment tools and more.</p>
+      <p>Today we bring that same hands-on experience to businesses around the world, from first sketch to live product and beyond. We take on any digital job, of any size, from any country: custom software, websites, mobile apps, e-commerce, payments and fintech, bots, AI and automation, UI/UX and branding, SEO, social media, paid ads, hosting and ongoing support.</p>
+    </div>
+    <img class="illus" src="${img('img/hero-leaf.svg')}" alt="">
+  </div>
   <div class="quote">Unlike agencies that only show promises, we show products we've built and run ourselves.</div>
-  <p>We also build and run our own products — including <b>SurePay</b>, a mobile-money escrow platform, and <b>Ultra Blaze</b>, an online delivery store with a Telegram ordering bot. That is our strongest proof: the same team that builds for you runs live platforms every day.</p>
+  <h3>What we stand for</h3>
+  <div class="grid4">${values.map(([t, d], i) => `<div class="vcard"><span class="vn">${String(i + 1).padStart(2, '0')}</span><h4>${t}</h4><p>${d}</p></div>`).join('')}</div>
+`);
+
+// Why us
+interior(SEC.why, 'Why Maple Journey', `
+  <h2>Proof, not promises.</h2>
+  <p class="lead">Four reasons clients choose to build and grow with us.</p>
   <div class="stat">
     <div><b>${S.services.length}</b><span>services across build, design, AI, growth and support</span></div>
     <div><b>${S.work.length}</b><span>live products we built and run ourselves</span></div>
     <div><b>${S.industries.length}</b><span>industries we design and build for</span></div>
+    <div><b>${S.stops.length}</b><span>clear delivery steps, from first call to growth</span></div>
   </div>
-  <h3 style="margin-top:9mm">Why clients choose us</h3>
-  <div class="grid2">${S.whys.map(w => `<div class="card"><h3>${e(w.t)}</h3><p>${e(w.d)}</p></div>`).join('')}</div>
-  ${footer(2)}
-</section>
+  <div class="whys">${S.whys.map((w, i) => `<div class="why"><span class="wn">${String(i + 1).padStart(2, '0')}</span><div><h3>${e(w.t)}</h3><p>${e(w.d)}</p></div></div>`).join('')}</div>
+  <div class="band-dark"><div><b>Africa, Europe and North America — same working day.</b><br>Our team works across time zones, so you get answers while you're still at your desk.</div><img src="${img('img/hero-devices.svg')}" alt=""></div>
+`);
 
-<section class="page">
-  <div class="kicker">What we do</div>
+// Services
+const svcBlock = g => `<div class="sg"><div class="sg-head"><h3>${e(g.name)}</h3><p>${e(g.line)}</p></div>
+  <div class="sg-list">${g.items.map(s => `<div class="si"><h4>${e(s.name)}</h4><p>${e(s.intro)}</p></div>`).join('')}</div></div>`;
+interior(SEC.services, 'Services', `
   <h2>One team for everything digital.</h2>
   <p class="lead">Strategy, design, development, launch and marketing under one roof — with one point of contact.</p>
-  <div class="svc">${byGroup.map((g, i) => `<div class="g${i === byGroup.length - 1 && byGroup.length % 2 ? ' wide' : ''}"><h3>${e(g.name)}</h3><p>${e(g.line)}</p><ul>${g.items.map(s => `<li>${e(s.name)}</li>`).join('')}</ul></div>`).join('')}</div>
-  <h3 style="margin-top:8mm">Ways to work with us</h3>
-  <div class="grid2">${S.models.map(m => `<div class="card"><h3>${e(m.t)}</h3><p>${e(m.d)}</p></div>`).join('')}</div>
-  ${footer(3)}
-</section>
+  <div class="overview">${S.groups.map(g => `<div><b>${e(g.name)}</b><span>${e(g.card)}</span></div>`).join('')}</div>
+  ${svcBlock(groupOf('build'))}
+`);
+interior(SEC.services, 'Services, continued', `<div class="tight">${['design', 'ai', 'grow', 'run'].map(id => svcBlock(groupOf(id))).join('')}</div>`, { secno: false });
 
-${S.work.map((w, i) => caseStudy(w, 4 + i)).join('')}
+// Spotlight: payments & fintech
+const fx = svc('fintech-payment-integration');
+interior(SEC.services, 'Spotlight · Payments & fintech', `
+  <h2>${e(fx.name)}</h2>
+  <p class="lead">${e(fx.intro)}</p>
+  <div class="cols">
+    <div><h3>Who it's for</h3><p>${e(fx.who)}</p><h3>What you get</h3><p>${e(fx.get)}</p>
+      <div class="note"><b>Built by a team that runs payments.</b> SurePay, our mobile-money escrow platform, is live at surepayghana.com.</div></div>
+    <div class="panel"><h3>What's included</h3><ul class="ticks">${fx.included.map(x => `<li>${e(x)}</li>`).join('')}</ul></div>
+  </div>
+  ${fx.faq && fx.faq.length ? `<h3 style="margin-top:9mm">Common questions</h3><div class="faq">${fx.faq.slice(0, 3).map(f => `<div><b>${e(f.q)}</b><p>${e(f.a)}</p></div>`).join('')}</div>` : ''}
+`);
 
-<section class="page">
-  <div class="kicker">How we work</div>
+// Case studies
+S.work.forEach(w => interior(SEC.work, `Our work · ${w.industry}`, `
+  <h2>${e(w.name)}</h2>
+  <p class="lead">${e(w.summary)}</p>
+  <img class="cover" src="${img(w.cover.slice(1))}" alt="${e(w.name)}">
+  <div class="cols">
+    <div><h3>The challenge</h3><p>${e(w.challenge)}</p><h3>What we built</h3><p>${e(w.built)}</p>
+      <h3>Services delivered</h3><div class="chips">${w.services.map(svc).filter(Boolean).map(s => `<span>${e(s.name)}</span>`).join('')}</div></div>
+    <div class="panel"><h3>Key features</h3><ul class="ticks">${w.features.map(f => `<li>${e(f)}</li>`).join('')}</ul>
+      <div class="meta"><div><b>Platform</b>${e(w.platform)}</div><div><b>Market</b>${e(w.country)}</div>${w.stack.length ? `<div><b>Stack</b>${e(w.stack.join(', '))}</div>` : ''}</div>
+      <p class="live">Live at <a href="${e(w.url)}">${e(w.url.replace(/^https?:\/\//, ''))}</a></p></div>
+  </div>
+`));
+
+// Process
+interior(SEC.process, 'How we work', `
   <h2>Six clear steps, from first call to growth.</h2>
   <p class="lead">You always know what's happening, what's next and what you'll get.</p>
-  <div class="steps">${S.stops.map((s, i) => `<div class="step"><div class="n">${String(i + 1).padStart(2, '0')}</div><div><h3>${e(s.name)} — ${e(s.line)}</h3><p>${e(s.what)}</p></div><div class="get">You get: ${e(s.get)}</div></div>`).join('')}</div>
-  ${footer(4 + S.work.length)}
-</section>
+  <div class="steps">${S.stops.map((s, i) => `<div class="step"><div class="n">${String(i + 1).padStart(2, '0')}</div><div><h3>${e(s.name)} — ${e(s.line)}</h3><p>${e(s.what)}</p></div><div class="get"><small>You get</small>${e(s.get)}</div></div>`).join('')}</div>
+`);
 
-<section class="page">
-  <div class="kicker">Who we work with</div>
+// Engagement + agencies
+interior(SEC.engage, 'Working together', `
+  <h2>Flexible ways to work with us.</h2>
+  <p class="lead">Pick the model that fits your project, budget and team. You own everything — your code, your accounts, your data.</p>
+  <div class="grid2">${S.models.map(m => `<div class="card"><h3>${e(m.t)}</h3><p>${e(m.d)}</p></div>`).join('')}</div>
+  <div class="agency">
+    <div class="ag-head"><span class="kicker" style="color:var(--gold)">For agencies</span><h3>Your extra development team</h3><p>Win more work without hiring. We build under your brand, to your standards, and your client never needs to know we exist.</p></div>
+    <div class="ag-cols">
+      <div><h4>What we take on</h4><ul>${agency.take.map(([t, d]) => `<li><b>${t}.</b> ${d}</li>`).join('')}</ul></div>
+      <div><h4>How it works</h4><ol>${agency.how.map(x => `<li>${x}</li>`).join('')}</ol></div>
+      <div><h4>Our promises</h4><ul class="ticks">${agency.promises.map(x => `<li>${x}</li>`).join('')}</ul></div>
+    </div>
+  </div>
+`);
+
+// Industries, tech, team
+interior(SEC.industries, 'Who we work with', `
   <h2>Industries we serve.</h2>
-  <div class="ind">${S.industries.map(x => `<div><h3>${e(x.name)}</h3><p>${e(x.items.join(' · '))}</p></div>`).join('')}</div>
+  <div class="ind">${S.industries.map(x => `<div${x.work ? ' class="proof"' : ''}><h3>${e(x.name)}</h3><p>${e(x.items.join(' · '))}</p>${x.work ? `<span class="pf">Proof: ${e(S.work.find(w => w.slug === x.work).name)}</span>` : ''}</div>`).join('')}</div>
   <h3 style="margin-top:8mm">Technology we use</h3>
   <div class="chips">${S.tech.map(t => `<span>${e(t)}</span>`).join('')}</div>
   <h3 style="margin-top:8mm">The team</h3>
-  <div class="team">${S.team.map(t => `<div><b>${e(t.name)}</b>${t.role ? `<span>${e(t.role)}</span>` : ''}</div>`).join('')}</div>
-  ${footer(5 + S.work.length)}
-</section>
+  <div class="team">${S.team.map(t => `<div><span class="av">${t.name.split(' ').map(p => p[0]).slice(0, 2).join('')}</span><div><b>${e(t.name)}</b>${t.role ? `<span>${e(t.role)}</span>` : ''}</div></div>`).join('')}</div>
+`);
 
-<section class="page back">
-  <div class="kicker" style="color:#F2B705">Let's talk</div>
+// Back cover
+raw(`<section class="page back">
+  <img class="leaf" src="${img('img/leaf.svg')}" alt="">
+  <div class="kicker" style="color:var(--gold)">Let's talk</div>
   <h2>Have something to build or grow? Tell us about it.</h2>
   <p class="lead">${e(C.replyPromise)}</p>
   <table>${contactRows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>
   <a class="cta" href="${e(C.siteUrl)}/start-a-project">Start a project →</a>
-  <div class="end"><img src="${img('img/logo-white.svg')}" alt="Maple Journey Technologies"><span>© ${year} Maple Journey Technologies${C.regNo ? ' · Reg. ' + e(C.regNo) : ''}</span></div>
-</section>
-</body></html>`;
+  <div class="end"><img src="${LOGO_W}" alt="Maple Journey Technologies"><span>© ${year} Maple Journey Technologies${C.regNo ? ' · Reg. ' + e(C.regNo) : ''}</span></div>
+</section>`);
+
+// Contents
+pages[TOC_INDEX] = `<section class="page">
+  <header class="run"><img src="${LOGO}" alt=""><span>Contents</span></header>
+  <div class="kicker">Inside</div>
+  <h2>Contents</h2>
+  <ol class="toc">${sections.map(s => `<li><span class="tn">${s.no}</span><span class="tt">${e(s.name)}</span><span class="dots"></span><span class="tp">${String(s.page).padStart(2, '0')}</span></li>`).join('')}</ol>
+  <div class="glance">
+    <h3>At a glance</h3>
+    <div class="gl">
+      <div><small>What we are</small>A full-service digital studio</div>
+      <div><small>What we do</small>Software, apps, websites, payments, AI and marketing</div>
+      <div><small>Who we serve</small>Businesses and agencies, anywhere in the world</div>
+      <div><small>Our proof</small>${S.work.map(w => e(w.name)).join(' and ')} — products we built and run</div>
+    </div>
+  </div>
+  <footer class="foot"><span>Maple Journey Technologies · Company profile ${year}</span><span>${e(site)}</span><span class="pn">02</span></footer>
+</section>`;
+
+const css = `
+@page{size:A4;margin:0}
+:root{--red:#D62828;--red-dark:#B21F1F;--red-50:#FDECEC;--green:#006B3F;--green-50:#E6F2EC;--gold:#F2B705;--ink:#14161A;--ink-2:#5B6270;--line:#E6E8EC;--bg-2:#F6F7F9}
+*{box-sizing:border-box}
+body{margin:0;font:400 10.2pt/1.55 Inter,system-ui,sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+h1,h2,h3,h4{font-family:Montserrat,Inter,sans-serif;margin:0;letter-spacing:-.015em;line-height:1.15}
+h2{font-size:24pt;font-weight:800;margin:3mm 0;max-width:150mm}
+h3{font-size:11pt;font-weight:700;margin:5mm 0 2mm}
+h4{font-size:9.8pt;font-weight:700;margin:0 0 1mm}
+p{margin:0 0 2.4mm}
+a{color:var(--red);text-decoration:none}
+.page{width:210mm;height:297mm;padding:24mm 18mm 20mm;position:relative;overflow:hidden;page-break-after:always}
+.page:last-child{page-break-after:auto}
+.page>*{position:relative;z-index:1}
+.page>.run,.page>.foot,.page>.secno,.page>.leaf{position:absolute}
+.run{top:9mm;left:18mm;right:18mm;display:flex;justify-content:space-between;align-items:center;font:600 7.5pt/1 Inter;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.run img{height:7mm}
+.secno{right:16mm;top:19mm;font:800 64pt/1 Montserrat;color:var(--red-50);z-index:0}
+.kicker{font:600 8pt/1 Inter;letter-spacing:.14em;text-transform:uppercase;color:var(--red)}
+.lead{font-size:12pt;color:var(--ink-2);max-width:155mm;margin-bottom:5mm}
+.foot{left:18mm;right:18mm;bottom:9mm;display:flex;justify-content:space-between;font-size:7.5pt;color:var(--ink-2);border-top:1px solid var(--line);padding-top:2.5mm}
+.foot .pn{font-weight:700;color:var(--ink)}
+.cover-page{background:var(--red);color:#fff;padding:22mm 20mm;display:flex;flex-direction:column}
+.cover-page .logo{width:92mm;filter:brightness(0) invert(1)}
+.cover-page .mid{margin-top:auto}
+.cover-page h1{font-size:42pt;font-weight:800;line-height:1.03;max-width:165mm;margin-top:7mm}
+.cover-page .sub{font-size:14pt;opacity:.92;margin-top:5mm;max-width:140mm}
+.cover-page .tag{display:inline-block;font:600 8.5pt/1 Inter;letter-spacing:.16em;text-transform:uppercase;border:1px solid rgba(255,255,255,.5);padding:2.5mm 4mm;border-radius:999px}
+.cover-page .bottom{margin-top:32mm;padding-top:5mm;border-top:1px solid rgba(255,255,255,.3);display:flex;justify-content:space-between;font-size:9.5pt}
+.leaf{right:-32mm;top:52mm;width:155mm;opacity:.12;z-index:0}
+.back .leaf{opacity:.06;top:auto;bottom:-30mm}
+.toc{list-style:none;padding:0;margin:8mm 0 0}
+.toc li{display:flex;align-items:baseline;gap:5mm;padding:4.2mm 0;border-bottom:1px solid var(--line);font:600 14pt/1.2 Montserrat}
+.toc .tn{color:var(--red);width:12mm;font-size:12pt}
+.toc .dots{flex:1}
+.toc .tp{font:500 11pt Inter;color:var(--ink-2)}
+.glance{margin-top:12mm;background:var(--bg-2);border-radius:12px;padding:7mm}
+.glance h3{margin-top:0}
+.gl{display:grid;grid-template-columns:1fr 1fr;gap:5mm 8mm;font-weight:500}
+.gl small,.get small{display:block;font:600 7.5pt/1 Inter;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);margin-bottom:1.5mm}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:9mm}
+.c-62{grid-template-columns:1.6fr 1fr;align-items:center}
+.illus{width:100%}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:3.5mm}
+.card{border:1px solid var(--line);border-radius:10px;padding:4.5mm 5mm}
+.card h3{margin-top:0}
+.card p{color:var(--ink-2);margin:0;font-size:9.4pt}
+.vcard{background:var(--bg-2);border-radius:10px;padding:4.5mm}
+.vcard .vn{font:800 10pt Montserrat;color:var(--red)}
+.vcard h4{margin-top:2mm;font-size:11pt}
+.vcard p{font-size:8.8pt;color:var(--ink-2);margin:0}
+.panel{background:var(--bg-2);border-radius:12px;padding:6mm}
+.panel h3:first-child{margin-top:0}
+.ticks{list-style:none;padding:0;margin:0}
+.ticks li{padding-left:5mm;position:relative;margin:1.6mm 0}
+.ticks li:before{content:"";position:absolute;left:0;top:.5em;width:2.2mm;height:2.2mm;border-radius:.6mm;background:var(--green)}
+.quote{border-left:1.2mm solid var(--red);padding:2mm 0 2mm 6mm;margin:7mm 0 2mm;font:700 13.5pt/1.35 Montserrat;max-width:160mm}
+.stat{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm;margin:2mm 0 8mm}
+.stat div{background:var(--red-50);border-radius:10px;padding:5mm}
+.stat b{display:block;font:800 24pt/1 Montserrat;color:var(--red-dark);margin-bottom:2mm}
+.stat span{font-size:8.6pt;color:var(--ink-2);line-height:1.35;display:block}
+.why{display:grid;grid-template-columns:16mm 1fr;gap:4mm;padding:5mm 0;border-top:1px solid var(--line)}
+.why .wn{font:800 20pt/1 Montserrat;color:var(--red)}
+.why h3{margin:0 0 1.5mm;font-size:12.5pt}
+.why p{color:var(--ink-2);margin:0}
+.band-dark{margin-top:6mm;background:var(--ink);color:#fff;border-radius:14px;padding:6mm 7mm;display:grid;grid-template-columns:1fr 62mm;gap:6mm;align-items:center;font-size:10.5pt;line-height:1.5}
+.band-dark img{width:100%;border-radius:8px;background:#fff}
+.overview{display:grid;grid-template-columns:repeat(5,1fr);gap:3mm;margin-bottom:7mm}
+.overview div{border-top:1mm solid var(--red);padding-top:2.5mm;font-size:8.4pt;color:var(--ink-2);line-height:1.4}
+.overview b{display:block;font:700 10pt Montserrat;color:var(--ink);margin-bottom:1mm}
+.sg{margin-bottom:9mm}
+.sg-head{display:flex;align-items:baseline;gap:5mm;border-bottom:2px solid var(--ink);padding-bottom:2.5mm;margin-bottom:4mm}
+.sg-head h3{margin:0;font-size:16pt;color:var(--red-dark);white-space:nowrap}
+.sg-head p{margin:0;color:var(--ink-2);font-size:9.4pt}
+.sg-list{display:grid;grid-template-columns:1fr 1fr;gap:4.5mm 7mm}
+.tight{margin-top:4mm}.tight .sg{margin-bottom:6.5mm}
+.si{padding-left:4mm;border-left:2px solid var(--red-50)}
+.si p{margin:0;font-size:9pt;color:var(--ink-2);line-height:1.45}
+.note{margin-top:5mm;background:var(--green-50);color:var(--green);border-radius:10px;padding:4.5mm;font-size:9.4pt}
+.faq{display:grid;gap:3mm}
+.faq div{border:1px solid var(--line);border-radius:10px;padding:4mm 5mm}
+.faq p{margin:1mm 0 0;color:var(--ink-2)}
+.cover{width:100%;height:72mm;object-fit:cover;border-radius:12px;margin:0 0 3mm;border:1px solid var(--line)}
+.meta{margin-top:5mm;font-size:9pt;display:grid;gap:1.5mm;border-top:1px solid var(--line);padding-top:4mm}
+.meta b{display:inline-block;width:20mm;color:var(--ink-2);font-weight:600}
+.live{margin-top:4mm;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:1.6mm;margin-top:2mm}
+.chips span{font-size:8.4pt;border:1px solid var(--line);border-radius:999px;padding:1mm 3mm;background:#fff}
+.step{display:grid;grid-template-columns:15mm 1fr 50mm;gap:5mm;align-items:start;border-top:1px solid var(--line);padding:5mm 0}
+.step .n{font:800 22pt/1 Montserrat;color:var(--red)}
+.step h3{margin:0 0 1.5mm}
+.step p{margin:0;color:var(--ink-2);font-size:9.4pt}
+.step .get{background:var(--green-50);color:var(--green);border-radius:8px;padding:3mm 3.5mm;font-size:8.8pt;font-weight:500}
+.step .get small{color:var(--green);opacity:.8}
+.agency{margin-top:8mm;background:var(--ink);color:#fff;border-radius:14px;padding:7mm}
+.ag-head h3{margin:2mm 0 1.5mm;font-size:15pt}
+.ag-head p{color:#C9CDD4;margin-bottom:5mm;max-width:150mm}
+.ag-cols{display:grid;grid-template-columns:1.2fr 1.2fr 1fr;gap:6mm;font-size:8.8pt;line-height:1.45}
+.ag-cols h4{color:var(--gold);font-size:9pt;margin-bottom:2mm}
+.ag-cols ul,.ag-cols ol{margin:0;padding-left:4mm;color:#E6E8EC}
+.ag-cols li{margin:1.2mm 0}
+.ag-cols .ticks{padding:0}
+.ag-cols .ticks li:before{background:var(--gold)}
+.ind{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;margin-top:3mm}
+.ind div{border:1px solid var(--line);border-radius:8px;padding:3.2mm 4mm}
+.ind .proof{border-color:var(--red);background:var(--red-50)}
+.ind h3{margin:0 0 1mm;font-size:9.8pt}
+.ind p{margin:0;font-size:8.3pt;color:var(--ink-2);line-height:1.4}
+.ind .pf{display:inline-block;margin-top:1.5mm;font:600 7.5pt Inter;color:var(--red-dark);letter-spacing:.06em;text-transform:uppercase}
+.team{display:grid;grid-template-columns:repeat(3,1fr);gap:3.5mm;margin-top:2mm}
+.team>div{background:var(--bg-2);border-radius:10px;padding:4mm;display:flex;gap:3.5mm;align-items:center}
+.team .av{flex:none;width:11mm;height:11mm;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font:700 9pt Montserrat}
+.team b{display:block;font-family:Montserrat;font-size:9.6pt;line-height:1.25}
+.team span{font-size:8.6pt;color:var(--ink-2)}
+.back{background:var(--ink);color:#fff;display:flex;flex-direction:column;padding-top:28mm}
+.back h2{font-size:30pt;max-width:150mm;color:#fff}
+.back .lead{color:#C9CDD4}
+.back table{margin-top:8mm;border-collapse:collapse;font-size:11pt}
+.back td{padding:3.2mm 8mm 3.2mm 0;border-bottom:1px solid rgba(255,255,255,.12)}
+.back td:first-child{color:#C9CDD4;width:38mm}
+.back a{color:#fff}
+.back .cta{align-self:flex-start;margin-top:10mm;background:var(--red);color:#fff;font:600 12pt/1 Inter;padding:5mm 8mm;border-radius:8px}
+.back .end{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;font-size:8.5pt;color:#C9CDD4}
+.back .end img{width:62mm}
+`;
+
+const htmlDoc = `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Maple Journey Technologies — Company Profile</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+<style>${css}</style></head><body>${pages.join('\n')}</body></html>`;
 
 (async () => {
   const out = process.argv[2] || path.join(ROOT, 'public', 'company-profile.pdf');
@@ -205,7 +357,16 @@ ${S.work.map((w, i) => caseStudy(w, 4 + i)).join('')}
   const page = await browser.newPage();
   await page.setContent(htmlDoc, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
+  // Warn if any page's content runs into its footer.
+  const over = await page.evaluate(() => [...document.querySelectorAll('.page')].map((p, i) => {
+    const foot = p.querySelector('.foot');
+    const limit = foot ? foot.getBoundingClientRect().top : p.getBoundingClientRect().bottom;
+    const kids = [...p.children].filter(c => !c.matches('.run,.foot,.secno,.leaf'));
+    const bottom = Math.max(...kids.map(c => c.getBoundingClientRect().bottom));
+    return bottom > limit + 1 ? `page ${i + 1} overflows by ${Math.round(bottom - limit)}px` : null;
+  }).filter(Boolean));
+  if (over.length) console.warn('LAYOUT WARNING:', over.join('; '));
   await page.pdf({ path: out, format: 'A4', printBackground: true, preferCSSPageSize: true });
   await browser.close();
-  console.log('Wrote', out);
+  console.log(`Wrote ${out} (${pages.length} pages)`);
 })().catch(err => { console.error(err); process.exit(1); });
