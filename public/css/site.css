@@ -1,4 +1,5 @@
 /* Maple Journey Technologies — site styles */
+[hidden]{display:none!important}
 :root{
   --red:#D62828;--red-dark:#B21F1F;--red-50:#FDECEC;
   --green:#006B3F;--green-50:#E6F2EC;--gold:#F2B705;
