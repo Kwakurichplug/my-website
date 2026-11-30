@@ -1,0 +1,1085 @@
+[
+ {
+  "slug": "custom-software-development",
+  "group": "build",
+  "name": "Custom software development",
+  "metaTitle": "Custom Software Development Company | Maple Journey",
+  "metaDesc": "Custom software built around how your business works: platforms, dashboards, portals and internal tools, for clients worldwide.",
+  "h1": "Custom software development",
+  "intro": "Software built around how your business actually works — not the other way round.",
+  "who": "Businesses that have outgrown spreadsheets and off-the-shelf tools, startups building a platform, and organisations that need a portal, dashboard or internal system made for them.",
+  "get": "A secure, fast system your team and customers enjoy using, with clean code you own and documentation for whoever works on it next.",
+  "included": [
+   "Discovery and requirements",
+   "System architecture",
+   "UI/UX design",
+   "Web-based platforms and portals",
+   "Admin dashboards and reporting",
+   "User roles and permissions",
+   "Integrations with your existing tools",
+   "Testing, deployment and handover"
+  ],
+  "techLabel": "Tech",
+  "tech": [
+   "TypeScript",
+   "React",
+   "Next.js",
+   "Node.js",
+   "Python",
+   "PostgreSQL",
+   "MongoDB",
+   "REST & GraphQL",
+   "Docker",
+   "Railway",
+   "AWS"
+  ],
+  "faq": [
+   {
+    "q": "Can you rebuild our existing system?",
+    "a": "Yes. We audit what you have, keep what works, and plan a safe move to the new system."
+   },
+   {
+    "q": "Will it scale as we grow?",
+    "a": "We design for your expected growth from the start and choose infrastructure that can scale up."
+   },
+   {
+    "q": "Do I get the source code?",
+    "a": "Yes, on final payment the code and all accounts are yours."
+   },
+   {
+    "q": "Can you work alongside our developers?",
+    "a": "Yes. We can lead, join your team, or hand over to them."
+   }
+  ],
+  "related": [
+   "web-development",
+   "api-integration",
+   "cloud-hosting-devops"
+  ],
+  "short": "Custom software"
+ },
+ {
+  "slug": "web-development",
+  "group": "build",
+  "name": "Web development",
+  "metaTitle": "Web Development | Websites & Web Apps | Maple Journey",
+  "metaDesc": "Fast, search-friendly websites and web apps that turn visitors into customers. Built by Maple Journey for clients worldwide.",
+  "h1": "Web development",
+  "intro": "Fast, good-looking websites and web apps that turn visitors into customers.",
+  "who": "Businesses that need a new website, a redesign, a booking or member site, or a full web application.",
+  "get": "A site that loads fast on any phone, ranks on Google, and that your team can update without calling a developer.",
+  "included": [
+   "Strategy and sitemap",
+   "Custom design (no templates)",
+   "Responsive build for every screen",
+   "Content management (edit it yourself)",
+   "Contact, booking and lead forms",
+   "SEO foundations and analytics",
+   "Speed and security set-up",
+   "Domain, hosting and launch"
+  ],
+  "techLabel": "Tech",
+  "tech": [
+   "Next.js",
+   "React",
+   "Node.js",
+   "WordPress (when it's the right fit)",
+   "Tailwind CSS",
+   "headless CMS",
+   "Railway",
+   "Vercel",
+   "Cloudflare"
+  ],
+  "faq": [
+   {
+    "q": "Can I update the website myself?",
+    "a": "Yes. We set up an editor so you can change text, images and posts."
+   },
+   {
+    "q": "Will my website rank on Google?",
+    "a": "We build every site with SEO foundations. For ongoing ranking, see our SEO service."
+   },
+   {
+    "q": "Do you redesign existing websites?",
+    "a": "Yes, and we keep your existing search rankings safe when we move."
+   },
+   {
+    "q": "Do you provide hosting?",
+    "a": "Yes, or we deploy to your own hosting account."
+   }
+  ],
+  "related": [
+   "ui-ux-design",
+   "seo",
+   "maintenance-support"
+  ],
+  "short": "Web development"
+ },
+ {
+  "slug": "mobile-app-development",
+  "group": "build",
+  "name": "Mobile app development",
+  "metaTitle": "Mobile App Development | iOS & Android | Maple Journey",
+  "metaDesc": "iOS and Android apps from idea to App Store and Google Play. Cross-platform and native development by Maple Journey.",
+  "h1": "Mobile app development",
+  "intro": "iOS and Android apps people keep on their phones — from idea to App Store and Google Play.",
+  "who": "Startups launching an app, businesses adding a customer app, and teams who need an app connected to their existing system.",
+  "get": "One codebase for iOS and Android where it makes sense (saving time and cost), native where it doesn't, and a store-ready app with an admin to run it.",
+  "included": [
+   "App strategy and feature planning",
+   "UI/UX for mobile",
+   "Cross-platform (Flutter / React Native) or native",
+   "Payments, maps, notifications and log-in",
+   "Admin panel and backend",
+   "Testing on real devices",
+   "App Store and Google Play publishing",
+   "Updates after launch"
+  ],
+  "techLabel": "Tech",
+  "tech": [
+   "Flutter",
+   "React Native",
+   "Swift",
+   "Kotlin",
+   "Firebase",
+   "Node.js",
+   "PostgreSQL",
+   "Stripe",
+   "Paystack",
+   "MoMo APIs"
+  ],
+  "faq": [
+   {
+    "q": "iOS, Android or both?",
+    "a": "Usually both from one codebase. We'll recommend the best fit for your users and budget."
+   },
+   {
+    "q": "Do you publish the app to the stores?",
+    "a": "Yes, under your own developer accounts so you own the listing."
+   },
+   {
+    "q": "Can the app take payments?",
+    "a": "Yes, including cards and mobile money."
+   },
+   {
+    "q": "What about updates after launch?",
+    "a": "We offer care plans for updates, fixes and new OS versions."
+   }
+  ],
+  "related": [
+   "ui-ux-design",
+   "fintech-payment-integration",
+   "cloud-hosting-devops"
+  ],
+  "short": "Mobile apps"
+ },
+ {
+  "slug": "ecommerce-development",
+  "group": "build",
+  "name": "E-commerce development",
+  "metaTitle": "E-commerce Development | Online Stores | Maple Journey",
+  "metaDesc": "Online stores that sell: fast checkout, local and global payments, delivery and order management. Built by Maple Journey.",
+  "h1": "E-commerce development",
+  "intro": "Online stores built to sell — fast checkout, the right payments, and orders you can manage easily.",
+  "who": "Retailers, brands and delivery businesses selling online for the first time or moving to a better platform.",
+  "get": "A store your customers trust, with payments that work where they live, and an admin that makes orders, stock and delivery simple.",
+  "included": [
+   "Store design and product catalogue",
+   "Cart and fast checkout",
+   "Card, mobile-money and local payments",
+   "Delivery zones and order tracking",
+   "Stock and order management",
+   "Discount codes and promotions",
+   "Ordering via Telegram or WhatsApp bots",
+   "Analytics and SEO for products"
+  ],
+  "techLabel": "Tech",
+  "tech": [
+   "Next.js commerce",
+   "Shopify",
+   "WooCommerce",
+   "Medusa",
+   "Stripe",
+   "Paystack",
+   "MoMo APIs",
+   "Telegram Bot API"
+  ],
+  "faq": [
+   {
+    "q": "Shopify or custom?",
+    "a": "Shopify for speed and simplicity; custom when you need features or costs Shopify can't match. We'll advise honestly."
+   },
+   {
+    "q": "Can customers pay with mobile money?",
+    "a": "Yes. We integrate MoMo and other local methods alongside cards."
+   },
+   {
+    "q": "Can customers order through chat?",
+    "a": "Yes — we build ordering bots on Telegram and WhatsApp."
+   },
+   {
+    "q": "Can you move my store from another platform?",
+    "a": "Yes, including products, customers and orders where possible."
+   }
+  ],
+  "related": [
+   "fintech-payment-integration",
+   "chatbots-telegram-whatsapp",
+   "ppc-advertising"
+  ],
+  "short": "E-commerce"
+ },
+ {
+  "slug": "fintech-payment-integration",
+  "group": "build",
+  "name": "Payments & fintech integration",
+  "metaTitle": "Fintech & Mobile Money Development | Maple Journey",
+  "metaDesc": "Payment, escrow and wallet products, plus mobile money, card and payment API integrations. We build fintech we run ourselves.",
+  "h1": "Payments & fintech",
+  "intro": "We build fintech we run ourselves — escrow, wallets, payment APIs and mobile-money integrations.",
+  "who": "Businesses that need to accept or send payments, startups building a fintech product, and platforms adding wallets, payouts or escrow.",
+  "get": "Payment flows that are secure, reliable and easy for your customers — from a team that has built and operates its own escrow and payment products.",
+  "included": [
+   "Mobile-money collections and payouts",
+   "Card payments and subscriptions",
+   "Escrow and held-funds flows",
+   "Wallets and balances",
+   "Payment APIs and developer dashboards",
+   "Webhooks, reconciliation and reporting",
+   "KYC-ready onboarding flows",
+   "Fraud and security best practices"
+  ],
+  "techLabel": "Tech",
+  "tech": [
+   "Paystack",
+   "Flutterwave",
+   "Stripe",
+   "MTN MoMo",
+   "Telecel Cash",
+   "AT Money",
+   "Hubtel",
+   "Node.js",
+   "PostgreSQL",
+   "Idempotent webhooks"
+  ],
+  "faq": [
+   {
+    "q": "Have you built payment products before?",
+    "a": "Yes — SurePay, our mobile-money escrow platform, is live. See the case study."
+   },
+   {
+    "q": "Which payment providers do you work with?",
+    "a": "The ones that fit your market — commonly Paystack, Flutterwave, Stripe and mobile-money networks."
+   },
+   {
+    "q": "Is it secure?",
+    "a": "We follow provider security requirements, never store card numbers, and log and reconcile every transaction."
+   },
+   {
+    "q": "Do you handle licensing?",
+    "a": "Licensing is your responsibility; we build to support your compliance requirements and work with your advisers."
+   }
+  ],
+  "related": [
+   "custom-software-development",
+   "api-integration",
+   "mobile-app-development"
+  ],
+  "short": "Payments & fintech"
+ },
+ {
+  "slug": "api-integration",
+  "group": "build",
+  "name": "API integration",
+  "metaTitle": "API Integration | Connect Your Systems | Maple Journey",
+  "metaDesc": "Connect your website, app, CRM, payments and tools. API development and integration that keeps your data in sync.",
+  "h1": "APIs & integrations",
+  "intro": "Make your tools talk to each other — so data moves automatically and your team stops copying and pasting.",
+  "who": "Businesses using several tools that don't connect, and products that need their own API for partners or mobile apps.",
+  "get": "Reliable connections between your systems, plus clear API documentation if others will build on you.",
+  "included": [
+   "API design and development (REST / GraphQL)",
+   "Third-party integrations (CRM, payments, email, SMS, accounting)",
+   "Webhooks and real-time sync",
+   "Data migration",
+   "Authentication and rate limiting",
+   "API documentation",
+   "Monitoring and alerts"
+  ],
+  "techLabel": "Tech",
+  "tech": [
+   "Node.js",
+   "Python",
+   "REST",
+   "GraphQL",
+   "OpenAPI",
+   "OAuth 2.0",
+   "webhooks",
+   "queues",
+   "PostgreSQL"
+  ],
+  "faq": [
+   {
+    "q": "Can you connect tools that have no API?",
+    "a": "Often yes, using exports, email parsing or automation tools. We'll check first."
+   },
+   {
+    "q": "Will you document the API?",
+    "a": "Yes, with OpenAPI docs your partners can use."
+   },
+   {
+    "q": "What if an integration breaks?",
+    "a": "We add monitoring and alerts so issues are caught early."
+   },
+   {
+    "q": "Can you build an API for our mobile app?",
+    "a": "Yes."
+   }
+  ],
+  "related": [
+   "custom-software-development",
+   "ai-automation",
+   "fintech-payment-integration"
+  ],
+  "short": "APIs & integrations"
+ },
+ {
+  "slug": "chatbots-telegram-whatsapp",
+  "group": "build",
+  "name": "Telegram & WhatsApp bots",
+  "metaTitle": "Telegram & WhatsApp Bot Development | Maple Journey",
+  "metaDesc": "Bots that take orders, answer questions, deliver documents and accept payments inside Telegram and WhatsApp.",
+  "h1": "Telegram & WhatsApp bots",
+  "intro": "Sell, support and serve customers inside the chat apps they already use.",
+  "who": "Stores taking orders by chat, service businesses answering the same questions daily, and anyone delivering documents or updates to customers.",
+  "get": "A bot that works 24/7, hands over to a human when needed, and connects to your store, payments and systems.",
+  "included": [
+   "Ordering and catalogue bots",
+   "FAQ and customer-support bots",
+   "Payment links and confirmations",
+   "Document and file delivery",
+   "Notifications and order updates",
+   "Human hand-over",
+   "Admin to manage content and orders",
+   "WhatsApp Business API set-up"
+  ],
+  "techLabel": "Tech",
+  "tech": [
+   "Telegram Bot API",
+   "WhatsApp Business Platform (Cloud API)",
+   "Node.js",
+   "Python",
+   "OpenAI / Claude for AI replies",
+   "PostgreSQL"
+  ],
+  "faq": [
+   {
+    "q": "Telegram or WhatsApp?",
+    "a": "Wherever your customers are. Many businesses use both."
+   },
+   {
+    "q": "Can the bot take payments?",
+    "a": "Yes, through payment links or integrated providers."
+   },
+   {
+    "q": "Can it answer in natural language?",
+    "a": "Yes, with AI — see AI chatbots & assistants."
+   },
+   {
+    "q": "Do I need a WhatsApp Business account?",
+    "a": "Yes, we help you set up the official WhatsApp Business Platform."
+   }
+  ],
+  "related": [
+   "ai-chatbots-assistants",
+   "ecommerce-development",
+   "api-integration"
+  ],
+  "short": "Telegram & WhatsApp bots"
+ },
+ {
+  "slug": "ui-ux-design",
+  "group": "design",
+  "name": "UI/UX design",
+  "metaTitle": "UI/UX Design Agency | App & Web Design | Maple Journey",
+  "metaDesc": "User research, wireframes and interface design for apps and websites that people understand at first glance.",
+  "h1": "UI/UX design",
+  "intro": "Interfaces people understand at first glance — designed, tested and ready to build.",
+  "who": "Teams starting a new product, products with users getting lost, and developers who need clear designs to build from.",
+  "get": "Clickable designs your users can test, a reusable design system, and files your developers can build from directly.",
+  "included": [
+   "User research and interviews",
+   "User journeys and flows",
+   "Wireframes",
+   "High-fidelity UI design",
+   "Clickable prototypes",
+   "Usability testing",
+   "Design system and components",
+   "Developer hand-off in Figma"
+  ],
+  "techLabel": "Tech",
+  "tech": [
+   "Figma",
+   "FigJam",
+   "Maze",
+   "Lottie"
+  ],
+  "faq": [
+   {
+    "q": "Do you design and build, or design only?",
+    "a": "Both — or design only, handed to your developers."
+   },
+   {
+    "q": "How many revisions?",
+    "a": "We agree revision rounds in your proposal and work until the design is approved."
+   },
+   {
+    "q": "Do I own the design files?",
+    "a": "Yes."
+   },
+   {
+    "q": "Can you improve our existing app?",
+    "a": "Yes, starting with a UX review of where users struggle."
+   }
+  ],
+  "related": [
+   "product-prototyping",
+   "web-development",
+   "mobile-app-development"
+  ],
+  "short": "UI/UX design"
+ },
+ {
+  "slug": "branding-logo-design",
+  "group": "design",
+  "name": "Branding & logo design",
+  "metaTitle": "Branding & Logo Design Agency | Maple Journey",
+  "metaDesc": "Logos, colours, typography and brand guidelines that make your business look as good as it is.",
+  "h1": "Branding & logos",
+  "intro": "A brand that makes your business look as good as it is — everywhere it appears.",
+  "who": "New businesses, companies outgrowing a DIY logo, and products that need their own identity.",
+  "get": "A logo and a full brand kit your team and partners can use consistently.",
+  "included": [
+   "Brand discovery",
+   "Logo design (primary, secondary, icon)",
+   "Colour palette",
+   "Typography",
+   "Brand guidelines",
+   "Social media kit",
+   "Business cards and letterheads",
+   "Pitch deck and document templates"
+  ],
+  "techLabel": "Tech",
+  "tech": [
+   "Figma",
+   "Adobe Illustrator",
+   "Adobe Photoshop"
+  ],
+  "faq": [
+   {
+    "q": "How many logo options will I see?",
+    "a": "We agree this in the proposal; you'll see several directions before we refine one."
+   },
+   {
+    "q": "What files do I get?",
+    "a": "Vector (SVG, PDF), PNG for web, and versions for light and dark backgrounds."
+   },
+   {
+    "q": "Do I own the logo?",
+    "a": "Yes, with full rights on final payment."
+   },
+   {
+    "q": "Can you refresh an existing brand?",
+    "a": "Yes."
+   }
+  ],
+  "related": [
+   "ui-ux-design",
+   "social-media-marketing",
+   "web-development"
+  ],
+  "short": "Branding & logos"
+ },
+ {
+  "slug": "product-prototyping",
+  "group": "design",
+  "name": "Prototyping & MVPs",
+  "metaTitle": "MVP & Prototype Development for Startups | Maple Journey",
+  "metaDesc": "Turn your idea into a clickable prototype or a working MVP to test with users and show investors.",
+  "h1": "Prototyping & MVPs",
+  "intro": "Test your idea with real users — and show investors — before you spend on the full build.",
+  "who": "Founders with an idea, teams validating a new product, and startups preparing to raise.",
+  "get": "A clickable prototype or a lean working product with just the features that prove your idea.",
+  "included": [
+   "Idea workshop and feature prioritisation",
+   "Clickable prototype",
+   "Lean MVP build",
+   "Analytics to learn from users",
+   "Feedback round and iteration",
+   "Pitch-ready demo",
+   "Plan for the full build"
+  ],
+  "techLabel": "Tech",
+  "tech": [
+   "Figma",
+   "Next.js",
+   "React Native / Flutter",
+   "Supabase / PostgreSQL",
+   "Railway"
+  ],
+  "faq": [
+   {
+    "q": "Prototype or MVP — which do I need?",
+    "a": "A prototype to test the idea quickly; an MVP when real users need to use it. We'll help you decide."
+   },
+   {
+    "q": "Can the MVP grow into the full product?",
+    "a": "Yes, we build it on foundations that can grow."
+   },
+   {
+    "q": "Can you help with my pitch?",
+    "a": "We can make the demo and product slides; fundraising itself is yours."
+   },
+   {
+    "q": "Do you sign an NDA first?",
+    "a": "Yes."
+   }
+  ],
+  "related": [
+   "ui-ux-design",
+   "custom-software-development",
+   "mobile-app-development"
+  ],
+  "short": "Prototyping & MVPs"
+ },
+ {
+  "slug": "ai-chatbots-assistants",
+  "group": "ai",
+  "name": "AI chatbots & assistants",
+  "metaTitle": "AI Chatbot Development Company | Maple Journey",
+  "metaDesc": "AI assistants that answer customers, support staff and search your documents — on your website, WhatsApp or Telegram.",
+  "h1": "AI chatbots & assistants",
+  "intro": "AI that answers customers and supports your team — trained on your own information.",
+  "who": "Businesses answering the same questions all day, support teams under pressure, and companies wanting staff to search internal knowledge quickly.",
+  "get": "An assistant that gives accurate answers from your content, knows when to hand over to a person, and keeps your data private.",
+  "included": [
+   "Use-case discovery",
+   "Knowledge base set-up from your documents and website",
+   "Chat on website, WhatsApp or Telegram",
+   "Human hand-over",
+   "Guardrails and tone of voice",
+   "Conversation analytics",
+   "Integration with your CRM or helpdesk",
+   "Ongoing tuning"
+  ],
+  "techLabel": "Tech",
+  "tech": [
+   "OpenAI",
+   "Anthropic Claude",
+   "retrieval (RAG) with vector search",
+   "LangChain / custom pipelines",
+   "Node.js",
+   "Python"
+  ],
+  "faq": [
+   {
+    "q": "Will it make things up?",
+    "a": "We ground answers in your content, add guardrails, and test it before launch. It hands over when unsure."
+   },
+   {
+    "q": "Is our data safe?",
+    "a": "We use providers' business APIs and only connect the data the assistant needs."
+   },
+   {
+    "q": "Which channels?",
+    "a": "Your website, WhatsApp, Telegram, or inside your own app."
+   },
+   {
+    "q": "Can it take actions, like bookings?",
+    "a": "Yes, by connecting it to your systems."
+   }
+  ],
+  "related": [
+   "chatbots-telegram-whatsapp",
+   "ai-automation",
+   "api-integration"
+  ],
+  "short": "AI chatbots & assistants"
+ },
+ {
+  "slug": "ai-automation",
+  "group": "ai",
+  "name": "AI workflow automation",
+  "metaTitle": "AI Automation Agency | Workflow Automation | Maple Journey",
+  "metaDesc": "Automate repetitive work — data entry, emails, reports and approvals — with AI and smart workflows.",
+  "h1": "AI workflow automation",
+  "intro": "Hand the repetitive work to software, so your team can do the work that matters.",
+  "who": "Teams spending hours on data entry, copying between tools, sorting emails or building the same reports.",
+  "get": "Automations that run reliably in the background, with alerts when something needs a human.",
+  "included": [
+   "Process review to find what to automate",
+   "Document and email processing with AI",
+   "Data entry and syncing between tools",
+   "Automated reports and alerts",
+   "Approval workflows",
+   "Lead routing and follow-ups",
+   "Monitoring and error alerts"
+  ],
+  "techLabel": "Tech",
+  "tech": [
+   "n8n",
+   "Make",
+   "Zapier",
+   "OpenAI",
+   "Anthropic Claude",
+   "Python",
+   "Node.js",
+   "Google Workspace and Microsoft 365 APIs"
+  ],
+  "faq": [
+   {
+    "q": "What can be automated?",
+    "a": "Most repeated, rule-based tasks. We start with a review and show you where the time goes."
+   },
+   {
+    "q": "Do we need new software?",
+    "a": "Usually not — we connect the tools you already use."
+   },
+   {
+    "q": "What if an automation fails?",
+    "a": "It alerts your team and logs what happened."
+   },
+   {
+    "q": "Who maintains it?",
+    "a": "We can, on a care plan, or we train your team."
+   }
+  ],
+  "related": [
+   "ai-chatbots-assistants",
+   "api-integration",
+   "custom-software-development"
+  ],
+  "short": "AI workflow automation"
+ },
+ {
+  "slug": "ai-content-product-photos",
+  "group": "ai",
+  "name": "AI content & product photos",
+  "metaTitle": "AI Product Photography & Content | Maple Journey",
+  "metaDesc": "Studio-quality product photos and marketing content made with AI — faster and more affordable than a photoshoot.",
+  "h1": "AI content & product photos",
+  "intro": "Studio-quality product photos and marketing content, made with AI in a fraction of the time.",
+  "who": "Online stores, brands and marketers who need lots of good images and content without a photoshoot for every product.",
+  "get": "Clean, on-brand product images and content ready for your store, ads and social media.",
+  "included": [
+   "Background removal and studio backdrops",
+   "Lifestyle scenes for products",
+   "Consistent brand style across images",
+   "Social media and ad visuals",
+   "Product descriptions and captions",
+   "Bulk processing for whole catalogues",
+   "Delivery via web app or WhatsApp"
+  ],
+  "techLabel": "Tech",
+  "tech": [
+   "Image generation and editing models",
+   "our own AI photo app",
+   "Figma",
+   "Canva"
+  ],
+  "faq": [
+   {
+    "q": "Will it look like my real product?",
+    "a": "We start from your own product photos so the product stays accurate."
+   },
+   {
+    "q": "Can I use the images in ads?",
+    "a": "Yes, they're yours to use."
+   },
+   {
+    "q": "How fast is it?",
+    "a": "Much faster than a traditional shoot; timelines depend on volume."
+   },
+   {
+    "q": "Can you also write the captions?",
+    "a": "Yes."
+   }
+  ],
+  "related": [
+   "content-video-ads",
+   "social-media-marketing",
+   "ecommerce-development"
+  ],
+  "short": "AI content & product photos"
+ },
+ {
+  "slug": "seo",
+  "group": "grow",
+  "name": "SEO",
+  "metaTitle": "SEO Agency | Search Engine Optimisation | Maple Journey",
+  "metaDesc": "Technical SEO, content and local SEO that help customers in Canada, Ghana and worldwide find you on Google.",
+  "h1": "SEO",
+  "intro": "Get found by the people already searching for what you sell.",
+  "who": "Businesses that want steady leads from Google without paying for every click — locally or worldwide.",
+  "get": "A site Google understands and trusts, content that answers what buyers search for, and a monthly report showing what changed.",
+  "included": [
+   "SEO audit",
+   "Keyword research",
+   "Technical SEO (speed, indexing, schema)",
+   "On-page optimisation",
+   "Content plan and writing",
+   "Local SEO and Google Business Profile",
+   "Link building through quality listings and partners",
+   "Monthly reporting"
+  ],
+  "techLabel": "Tech",
+  "tech": [
+   "Google Search Console",
+   "Google Analytics 4",
+   "Ahrefs or Semrush",
+   "Screaming Frog",
+   "PageSpeed Insights"
+  ],
+  "faq": [
+   {
+    "q": "How long does SEO take?",
+    "a": "SEO builds over months, not days. We show progress in monthly reports."
+   },
+   {
+    "q": "Can you guarantee first place on Google?",
+    "a": "No one honest can. We guarantee the work and the reporting."
+   },
+   {
+    "q": "Do you do local SEO?",
+    "a": "Yes — Google Business Profile, local pages and listings."
+   },
+   {
+    "q": "Do you write the content?",
+    "a": "Yes, or we guide your team."
+   }
+  ],
+  "related": [
+   "web-development",
+   "content-video-ads",
+   "ppc-advertising"
+  ],
+  "short": "SEO"
+ },
+ {
+  "slug": "social-media-marketing",
+  "group": "grow",
+  "name": "Social media marketing",
+  "metaTitle": "Social Media Marketing Agency | Maple Journey",
+  "metaDesc": "Strategy, content and community management for Instagram, TikTok, Facebook, LinkedIn and X.",
+  "h1": "Social media marketing",
+  "intro": "Content that gets your brand seen — and turns followers into customers.",
+  "who": "Brands that post without a plan, businesses with no time for social, and launches that need attention fast.",
+  "get": "A clear strategy, a steady flow of on-brand content, and monthly results you can understand.",
+  "included": [
+   "Strategy and content calendar",
+   "Content creation (posts, reels, short videos)",
+   "Captions and hashtags",
+   "Scheduling and posting",
+   "Community management",
+   "Influencer and creator outreach",
+   "Monthly analytics report"
+  ],
+  "techLabel": "Platforms",
+  "tech": [
+   "Instagram",
+   "TikTok",
+   "Facebook",
+   "LinkedIn",
+   "X",
+   "YouTube Shorts"
+  ],
+  "faq": [
+   {
+    "q": "Which platforms should I be on?",
+    "a": "Where your customers are. We'll recommend 2–3 to focus on."
+   },
+   {
+    "q": "Do you create the content?",
+    "a": "Yes — design, video and copy."
+   },
+   {
+    "q": "Do you reply to comments and messages?",
+    "a": "Yes, with community management."
+   },
+   {
+    "q": "How do I know it's working?",
+    "a": "Monthly reports on reach, engagement and leads."
+   }
+  ],
+  "related": [
+   "content-video-ads",
+   "ppc-advertising",
+   "branding-logo-design"
+  ],
+  "short": "Social media marketing"
+ },
+ {
+  "slug": "ppc-advertising",
+  "group": "grow",
+  "name": "PPC advertising",
+  "metaTitle": "PPC Management | Google, Meta & TikTok Ads | Maple Journey",
+  "metaDesc": "Paid ads on Google, Meta, TikTok and LinkedIn, managed to bring leads and sales at a cost that makes sense.",
+  "h1": "PPC advertising",
+  "intro": "Paid ads that bring leads and sales — tracked to the last click.",
+  "who": "Businesses that want customers now, launches that need traffic, and advertisers spending without clear results.",
+  "get": "Campaigns set up properly, tracked end to end, and improved every week to lower your cost per lead.",
+  "included": [
+   "Account and tracking set-up",
+   "Audience and keyword research",
+   "Ad copy and creatives",
+   "Landing page advice or build",
+   "Google Search, Display and YouTube",
+   "Meta (Facebook, Instagram) ads",
+   "TikTok and LinkedIn ads",
+   "Weekly optimisation and monthly reports"
+  ],
+  "techLabel": "Tech",
+  "tech": [
+   "Google Ads",
+   "Meta Ads Manager",
+   "TikTok Ads",
+   "LinkedIn Ads",
+   "GA4",
+   "Google Tag Manager"
+  ],
+  "faq": [
+   {
+    "q": "How much should I spend on ads?",
+    "a": "We'll suggest a test budget based on your goals and market, then scale what works."
+   },
+   {
+    "q": "Is the ad spend included in your fee?",
+    "a": "No — ad spend is paid to the platforms; our management fee is separate."
+   },
+   {
+    "q": "Who owns the ad accounts?",
+    "a": "You do. We work inside your accounts."
+   },
+   {
+    "q": "How soon will I see results?",
+    "a": "Ads can bring traffic within days; results improve as we optimise."
+   }
+  ],
+  "related": [
+   "seo",
+   "content-video-ads",
+   "social-media-marketing"
+  ],
+  "short": "PPC advertising"
+ },
+ {
+  "slug": "content-video-ads",
+  "group": "grow",
+  "name": "Content & video ads",
+  "metaTitle": "Video Ad Production & Content Creation | Maple Journey",
+  "metaDesc": "Short video ads, product videos, blog content and copy that make people stop scrolling and take action.",
+  "h1": "Content & video ads",
+  "intro": "Short videos and content that make people stop scrolling and take action.",
+  "who": "Brands running ads, apps that need to explain themselves fast, and businesses that need regular content.",
+  "get": "Ready-to-post videos and content made for each platform's format, with variations to test.",
+  "included": [
+   "Scripts and storyboards",
+   "Short-form video ads (TikTok, Reels, Shorts)",
+   "Product and app demo videos",
+   "Motion graphics",
+   "Blog articles and website copy",
+   "Email newsletters",
+   "Variations for ad testing"
+  ],
+  "techLabel": "Tech",
+  "tech": [
+   "CapCut",
+   "Adobe Premiere Pro",
+   "After Effects",
+   "Figma",
+   "AI voice and editing tools"
+  ],
+  "faq": [
+   {
+    "q": "Do you film, or edit only?",
+    "a": "Both — we can direct a shoot, use your footage, or create with motion graphics and AI."
+   },
+   {
+    "q": "Which formats do you deliver?",
+    "a": "Vertical, square and wide, sized for each platform."
+   },
+   {
+    "q": "Can you make daily content?",
+    "a": "Yes, on a monthly content plan."
+   },
+   {
+    "q": "Do you write scripts?",
+    "a": "Yes."
+   }
+  ],
+  "related": [
+   "social-media-marketing",
+   "ppc-advertising",
+   "ai-content-product-photos"
+  ],
+  "short": "Content & video ads"
+ },
+ {
+  "slug": "cloud-hosting-devops",
+  "group": "run",
+  "name": "Cloud hosting & DevOps",
+  "metaTitle": "Cloud Hosting & DevOps Services | Maple Journey",
+  "metaDesc": "Reliable hosting, automated deployments, backups and monitoring for websites, apps and platforms.",
+  "h1": "Cloud hosting & DevOps",
+  "intro": "Keep your product fast, online and safe — with deployments that just work.",
+  "who": "Teams with slow or unreliable hosting, products without backups or monitoring, and developers who want push-to-deploy.",
+  "get": "Hosting matched to your traffic and budget, automated deployments, backups you've tested, and alerts before your users notice a problem.",
+  "included": [
+   "Hosting set-up and migration",
+   "CI/CD (automatic deploys)",
+   "Domains, SSL and email records",
+   "Databases and backups",
+   "Monitoring, uptime and alerts",
+   "Security hardening",
+   "Scaling and cost optimisation"
+  ],
+  "techLabel": "Tech",
+  "tech": [
+   "Railway",
+   "AWS",
+   "Google Cloud",
+   "Vercel",
+   "Cloudflare",
+   "Docker",
+   "GitHub Actions",
+   "PostgreSQL"
+  ],
+  "faq": [
+   {
+    "q": "Can you move my site to better hosting?",
+    "a": "Yes, with a plan to avoid downtime."
+   },
+   {
+    "q": "Who owns the hosting account?",
+    "a": "You do; we manage it for you if you like."
+   },
+   {
+    "q": "Do you set up backups?",
+    "a": "Yes, and we test restoring them."
+   },
+   {
+    "q": "Can you reduce our hosting bill?",
+    "a": "Often — we review usage and right-size it."
+   }
+  ],
+  "related": [
+   "maintenance-support",
+   "custom-software-development",
+   "web-development"
+  ],
+  "short": "Cloud hosting & DevOps"
+ },
+ {
+  "slug": "maintenance-support",
+  "group": "run",
+  "name": "Maintenance & support",
+  "metaTitle": "Website & App Maintenance Services | Maple Journey",
+  "metaDesc": "Updates, security patches, fixes and small improvements for your website or app, on a simple monthly care plan.",
+  "h1": "Maintenance & support",
+  "intro": "Updates, fixes and improvements on a simple monthly plan — so your product never falls behind.",
+  "who": "Businesses whose site or app was built by someone who's no longer around, and teams who want a reliable partner after launch.",
+  "get": "A team that keeps your product secure and up to date, fixes issues quickly, and makes small improvements every month.",
+  "included": [
+   "Security and software updates",
+   "Bug fixes",
+   "Uptime monitoring",
+   "Backups",
+   "Content and small feature changes",
+   "Monthly health report",
+   "Priority support channel"
+  ],
+  "techLabel": "Tech",
+  "tech": [
+   "Works with most stacks: WordPress",
+   "Shopify",
+   "React/Next.js",
+   "Node.js",
+   "Laravel",
+   "Flutter",
+   "React Native"
+  ],
+  "faq": [
+   {
+    "q": "Can you support a site you didn't build?",
+    "a": "Yes. We start with a review to understand it."
+   },
+   {
+    "q": "How fast do you respond?",
+    "a": "Response times are set in your plan."
+   },
+   {
+    "q": "Is there a contract length?",
+    "a": "Plans are monthly; owner to confirm minimum term."
+   },
+   {
+    "q": "What if I need a bigger feature?",
+    "a": "We quote it separately as a small project."
+   }
+  ],
+  "related": [
+   "cloud-hosting-devops",
+   "web-development",
+   "dedicated-developers"
+  ],
+  "short": "Maintenance & support"
+ },
+ {
+  "slug": "dedicated-developers",
+  "group": "run",
+  "name": "Dedicated developers",
+  "metaTitle": "Hire Dedicated Developers | Maple Journey Technologies",
+  "metaDesc": "Add full-time developers, designers or marketers from our team to yours — managed by us, working for you.",
+  "h1": "Dedicated developers",
+  "intro": "Add skilled people to your team without the hiring process.",
+  "who": "Companies with a long-term product, agencies needing capacity, and teams that can't find local talent fast enough.",
+  "get": "A developer (or designer, or marketer) working full-time on your product, in your tools, with our team behind them.",
+  "included": [
+   "Matching to your stack and needs",
+   "Trial period",
+   "Full-time or part-time options",
+   "Works in your tools (Slack, Jira, GitHub)",
+   "Overlapping hours with your time zone",
+   "Replacement if it's not a fit",
+   "Monthly billing"
+  ],
+  "techLabel": "Roles",
+  "tech": [
+   "Front-end",
+   "back-end and full-stack developers · Mobile developers · UI/UX designers · QA testers · DevOps · Digital marketers"
+  ],
+  "faq": [
+   {
+    "q": "How quickly can someone start?",
+    "a": "We'll confirm availability when you enquire."
+   },
+   {
+    "q": "Do they work my hours?",
+    "a": "We agree overlapping hours with your time zone."
+   },
+   {
+    "q": "Who manages them?",
+    "a": "You direct the work; we handle HR, equipment and backup."
+   },
+   {
+    "q": "What if it isn't working?",
+    "a": "We'll replace them."
+   }
+  ],
+  "related": [
+   "custom-software-development",
+   "maintenance-support",
+   "/agencies"
+  ],
+  "short": "Dedicated developers"
+ }
+]

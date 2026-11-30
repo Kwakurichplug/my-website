@@ -1,0 +1,149 @@
+'use strict';
+const { html, raw, jsonLd } = require('../lib/html');
+const { company, groups, services } = require('../content/site');
+const { locations: locs } = require('../content/locations');
+
+const waLink = (text) => company.whatsapp
+  ? `https://wa.me/${company.whatsapp}?text=${encodeURIComponent(text || 'Hi Maple Journey, I have a project in mind.')}`
+  : '';
+
+const waIcon = (size = 20, color = '#006B3F') => raw(`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.6-4.7A8.5 8.5 0 1 1 8 19.6L3 21z"/><path d="M9 9.5c.5 2 2.5 4 4.5 4.5l1-1.2 2 .8c-.3 1.4-1.5 2.1-2.8 1.9-3-.5-5.7-3.2-6.2-6.2-.2-1.3.5-2.5 1.9-2.8l.8 2z"/></svg>`);
+
+function orgSchema() {
+  const addresses = [];
+  if (company.addressGhana) addresses.push({ '@type': 'PostalAddress', addressCountry: 'GH', streetAddress: company.addressGhana });
+  if (company.addressCanada) addresses.push({ '@type': 'PostalAddress', addressCountry: 'CA', streetAddress: company.addressCanada });
+  const sameAs = Object.values(company.socials).filter(Boolean);
+  const o = { '@context': 'https://schema.org', '@type': 'Organization', name: company.name, url: company.siteUrl, logo: company.siteUrl + '/img/logo.png' };
+  if (company.email) o.email = company.email;
+  if (sameAs.length) o.sameAs = sameAs;
+  if (addresses.length) o.address = addresses;
+  return o;
+}
+
+function header(path) {
+  const cur = p => (path === p || path.startsWith(p + '/')) ? 'page' : 'false';
+  const wa = waLink();
+  return html`
+<header class="site-header" id="top">
+  <div class="wrap hdr">
+    <a class="brand" href="/"><img src="/img/logo.svg" alt="${company.name}" width="178" height="48"></a>
+    <nav class="nav" id="nav" aria-label="Main">
+      <details>
+        <summary>Services</summary>
+        <div class="mega">
+          ${groups.map(g => html`<div><h4>${g.name}</h4>${services.filter(s => s.group === g.id).map(s => html`<a href="/services/${s.slug}">${s.short}</a>`)}</div>`)}
+          <div class="mega-foot"><a href="/services">All services →</a><a href="/agencies">Agency? Work with us white-label →</a></div>
+        </div>
+      </details>
+      <a href="/work" aria-current="${cur('/work')}">Work</a>
+      <a href="/industries" aria-current="${cur('/industries')}">Industries</a>
+      <a href="/process" aria-current="${cur('/process')}">Process</a>
+      <a href="/about" aria-current="${cur('/about')}">About</a>
+      <a href="/blog" aria-current="${cur('/blog')}">Blog</a>
+      <a href="/contact" aria-current="${cur('/contact')}">Contact</a>
+      <div class="mobile-cta btns"><a class="btn btn-primary btn-lg" href="/start-a-project">Start a project</a></div>
+    </nav>
+    <div class="hdr-cta">
+      ${wa ? html`<a class="icon-btn" href="${wa}" aria-label="Chat on WhatsApp" data-ev="whatsapp_click">${waIcon()}</a>` : ''}
+      <a class="btn btn-primary" href="/start-a-project">Start a project</a>
+      <button class="icon-btn menu-toggle" type="button" aria-controls="nav" aria-expanded="false" aria-label="Open menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#14161A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </div>
+</header>`;
+}
+
+function ctaBand() {
+  return html`
+<section class="red band-sm" aria-labelledby="cta-h">
+  <div class="wrap cta">
+    <div><h2 id="cta-h">Tell us what you need.</h2><p>${company.replyPromise}</p></div>
+    <div class="btns">
+      <a class="btn btn-white btn-lg" href="/start-a-project">Start a project</a>
+      ${company.bookingUrl ? html`<a class="btn btn-ghost-white btn-lg" href="${company.bookingUrl}" data-ev="book_call_click">Book a call</a>` : (waLink() ? html`<a class="btn btn-ghost-white btn-lg" href="${waLink()}" data-ev="whatsapp_click">Chat on WhatsApp</a>` : '')}
+    </div>
+  </div>
+</section>`;
+}
+
+function footer() {
+  const s = company.socials;
+  const socials = [['LinkedIn', s.linkedin], ['Instagram', s.instagram], ['TikTok', s.tiktok], ['X', s.x], ['Facebook', s.facebook]].filter(x => x[1]);
+  const year = new Date().getFullYear();
+  return html`
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="brand" href="/"><img src="/img/logo-white.svg" alt="${company.name}" width="185" height="50"></a>
+        <p>Full-service digital studio. Software, apps, AI and marketing for clients worldwide.</p>
+        ${socials.length ? html`<div class="socials">${socials.map(([n, u]) => html`<a href="${u}" rel="noopener">${n}</a>`)}</div>` : ''}
+      </div>
+      <div><h4>Services</h4><ul>${groups.map(g => html`<li><a href="/services#${g.id}">${g.name}</a></li>`)}<li><a href="/agencies">For agencies</a></li></ul></div>
+      <div><h4>Company</h4><ul><li><a href="/about">About</a></li><li><a href="/work">Work</a></li><li><a href="/process">Process</a></li><li><a href="/industries">Industries</a></li><li><a href="/blog">Blog</a></li><li><a href="/careers">Careers</a></li><li><a href="/company-profile">Company profile</a></li><li><a href="/contact">Contact</a></li></ul></div>
+      <div><h4>Where we work</h4><ul>${locs.map(l => html`<li><a href="/locations/${l.slug}">${l.name}</a></li>`)}<li><a href="/locations">Worldwide →</a></li></ul></div>
+      <div><h4>Contact</h4><ul>
+        ${company.addressCanada ? html`<li>${company.addressCanada}</li>` : ''}
+        ${company.addressGhana ? html`<li>${company.addressGhana}</li>` : ''}
+        ${company.email ? html`<li><a href="mailto:${company.email}">${company.email}</a></li>` : ''}
+        ${company.whatsapp ? html`<li><a href="${waLink()}">WhatsApp ${company.whatsappDisplay}</a></li>` : ''}
+        <li><a href="/start-a-project">Start a project →</a></li>
+      </ul></div>
+    </div>
+    <div class="foot-bottom">
+      <span>© ${year} ${company.name}. All rights reserved.</span>
+      <span class="btns" style="gap:20px"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/cookies">Cookies</a></span>
+    </div>
+  </div>
+</footer>`;
+}
+
+function page({ title, description, path, body, schema = [], noindex = false, bare = false, ogImage }) {
+  const url = company.siteUrl + (path === '/' ? '' : path);
+  const og = company.siteUrl + (ogImage || '/img/og-image.png');
+  const ga = company.gaId;
+  const wa = waLink();
+  return html`<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+<meta name="description" content="${description}">
+<link rel="canonical" href="${url}">
+${noindex ? raw('<meta name="robots" content="noindex, nofollow">') : ''}
+<meta name="theme-color" content="#FFFFFF">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${company.name}">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${description}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${og}">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="/css/site.css?v=5">
+<script type="application/ld+json">${jsonLd(orgSchema())}</script>
+${schema.map(s => html`<script type="application/ld+json">${jsonLd(s)}</script>`)}
+${ga ? html`<script>window.MJ_GA=${jsonLd(ga)}</script>` : ''}
+<script src="/js/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+${bare ? html`<header class="site-header"><div class="wrap hdr"><a class="brand" href="/"><img src="/img/logo.svg" alt="${company.name}" width="178" height="48"></a><a href="/" style="margin-left:auto;font-weight:600">← Back to site</a></div></header>` : header(path)}
+<main id="main">
+${body}
+</main>
+${bare ? '' : ctaBand()}
+${footer()}
+${wa && !bare ? html`<a class="wa-float" href="${wa}" aria-label="Chat on WhatsApp" data-ev="whatsapp_click">${waIcon(28, '#fff')}</a>` : ''}
+</body>
+</html>`;
+}
+
+module.exports = { page, waLink, waIcon };
