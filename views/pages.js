@@ -53,7 +53,7 @@ function home() {
     <div class="fade">
       <h1>We build <span class="hl-red">anything</span> digital. For <span class="hl-green">anyone</span>, anywhere.</h1>
       <span class="tricolour" aria-hidden="true"></span>
-      <p class="lead">Software, apps, AI and marketing — one team, from idea to launch.</p>
+      <p class="lead">Software, apps, AI and marketing. One team, from idea to launch.</p>
       <div class="btns"><a class="btn btn-primary btn-lg" href="/start-a-project">Start a project</a><a class="btn btn-outline btn-lg" href="/work">See our work</a></div>
       <ul class="hero-points">
         <li>${icon('check', { tone: 'green', size: 14 })}Live products we run</li>
@@ -74,7 +74,7 @@ function home() {
 
 <section class="band soft" aria-labelledby="work-h">
   <div class="wrap">
-    <div class="sec-head"><div class="stack"><h2 id="work-h">Products we've built and run</h2><p class="lead">Live products — click through and try them.</p></div><a class="more" href="/work">All work →</a></div>
+    <div class="sec-head"><div class="stack"><h2 id="work-h">Products we've built and run</h2><p class="lead">Live products. Click through and try them.</p></div><a class="more" href="/work">All work →</a></div>
     <div class="grid g2">${work.map(caseCard)}</div>
   </div>
 </section>
@@ -301,9 +301,9 @@ function agenciesPage() {
 function aboutPage() {
   const initials = n => n.split(' ').filter(Boolean).map(p => p[0]).slice(0, 2).join('');
   const body = html`
-<section class="page-hero"><div class="wrap">${crumbs([['Home', '/'], ['About', '/about']])}<h1>About Maple Journey Technologies</h1><p class="lead">We design, build and run software for businesses anywhere — and we run our own live products too.</p></div></section>
+<section class="page-hero"><div class="wrap">${crumbs([['Home', '/'], ['About', '/about']])}<h1>About Maple Journey Technologies</h1><p class="lead">We design, build and run software for businesses anywhere, and we run our own live products too.</p></div></section>
 <section class="band"><div class="wrap grid g2" style="gap:56px;align-items:center">
-<div class="stack"><h2>Our story</h2><p>Maple Journey started with a simple idea: the best way to prove you can build is to build. Our team built and launched our own products — <a href="/work/surepay">SurePay</a>, a mobile-money escrow platform, and <a href="/work/ultra-blaze">Ultra Blaze</a>, a delivery store with its own Telegram ordering bot. Today we bring that same hands-on experience to businesses around the world, from first sketch to live product and beyond.</p></div>
+<div class="stack"><h2>Our story</h2><p>Maple Journey started with a simple idea: the best way to prove you can build is to build. Our team built and launched our own products: <a href="/work/surepay">SurePay</a>, a mobile-money escrow platform, and <a href="/work/ultra-blaze">Ultra Blaze</a>, a delivery store with its own Telegram ordering bot. Today we bring that same hands-on experience to businesses around the world, from first sketch to live product and beyond.</p></div>
 <img src="/img/hero-leaf.svg" alt="" width="600" height="560" loading="lazy">
 </div></section>
 <section class="band soft"><div class="wrap"><h2 style="margin-bottom:22px">What we stand for</h2><div class="grid g4">

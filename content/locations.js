@@ -13,13 +13,13 @@ const locations = [
     intro: 'From a single-location shop in Scarborough to a growing team downtown, Toronto businesses need software that works the way they do. We design, build and run websites, apps and tools for GTA companies, and we help customers find them on Google.',
     context: [
       'Toronto is a crowded market. Whatever you sell, there are a dozen businesses within a few kilometres selling something similar, and customers decide in seconds which one looks trustworthy. A slow site, a clunky booking form or a missing Google Business Profile quietly sends them to someone else.',
-      'We focus on the things that move that decision: fast pages, clear service and price information, booking or ordering that works on a phone, and local search done properly — so you show up for “near me” searches in your part of the city, not just your business name.',
+      'We focus on the things that move that decision: fast pages, clear service and price information, booking or ordering that works on a phone, and local search done properly, so you show up for “near me” searches in your part of the city, not just your business name.',
       'If you already have a site or app, we can take it over, fix what is broken and keep it running. If you are starting from nothing, we can take you from idea to launch and stay on for support and growth afterwards.'
     ],
     why: [
       ['Your working hours', "We agree working hours that overlap your business day in Eastern Time, so calls and fixes happen while you're at work."],
       ['Local search that counts', 'Google Business Profile, local landing pages, a review-request flow and technical SEO for GTA neighbourhoods and nearby cities.'],
-      ['Built for ordering and booking', 'We built and run Ultra Blaze, a delivery store with a Telegram ordering bot — so we know what makes local ordering fast.']
+      ['Built for ordering and booking', 'We built and run Ultra Blaze, a delivery store with a Telegram ordering bot, so we know what makes local ordering fast.']
     ],
     services: ['web-development', 'ecommerce-development', 'seo', 'mobile-app-development', 'chatbots-telegram-whatsapp', 'maintenance-support'],
     payments: ['Stripe', 'Square', 'Moneris', 'Apple Pay & Google Pay', 'Interac e-Transfer order flows', 'PayPal'],
@@ -37,7 +37,7 @@ const locations = [
     metaTitle: 'Software Development for Canadian Businesses | Maple Journey',
     metaDesc: 'Custom software, web apps, mobile apps and marketing for businesses across Canada. Fixed-price or dedicated-team models, Canadian time zones.',
     h1: 'Software development for Canadian businesses',
-    intro: 'We build custom software, web apps and mobile apps for businesses across Canada — from Vancouver to Halifax — and we stay on to host, support and grow what we build.',
+    intro: 'We build custom software, web apps and mobile apps for businesses across Canada, from Vancouver to Halifax, and we stay on to host, support and grow what we build.',
     context: [
       'Many Canadian businesses run on a patchwork of spreadsheets, off-the-shelf tools that almost fit, and manual steps that eat hours every week. Custom software is not always the answer, but when the same workaround is costing you time every day, a tool built around your process usually pays for itself.',
       'We start by understanding how your business actually works, then recommend the smallest thing that solves the problem: sometimes an integration between tools you already pay for, sometimes a client portal or internal dashboard, sometimes a full platform.',
@@ -62,18 +62,18 @@ const locations = [
     slug: 'ghana',
     name: 'Ghana',
     metaTitle: 'Software & Web Development in Ghana | Maple Journey',
-    metaDesc: 'Websites, apps and payment systems for Ghanaian businesses — with MTN MoMo, Telecel Cash, AT Money, Paystack and Hubtel built in.',
+    metaDesc: 'Websites, apps and payment systems for Ghanaian businesses, with MTN MoMo, Telecel Cash, AT Money, Paystack and Hubtel built in.',
     h1: 'Software, web and payment development for Ghanaian businesses',
-    intro: 'We build websites, apps and payment systems for businesses across Ghana — with mobile money built in from day one, because that is how your customers pay.',
+    intro: 'We build websites, apps and payment systems for businesses across Ghana, with mobile money built in from day one, because that is how your customers pay.',
     context: [
       'In Ghana, a website or app that cannot take mobile money loses a large share of its customers at checkout. Card-first platforms built for other markets often treat MoMo as an afterthought, if they support it at all.',
       'We build mobile money in from the start, through providers such as Paystack and Hubtel, and we design for the way people really pay: prompts on the phone, payment confirmations that sometimes arrive late, and customers who want proof that their money went through.',
-      'We know this from running our own product. SurePay, our mobile-money escrow platform, holds a buyer’s payment until delivery is confirmed — so we have dealt first-hand with payment callbacks, refunds, disputes and the trust problems of buying from strangers online.'
+      'We know this from running our own product. SurePay, our mobile-money escrow platform, holds a buyer’s payment until delivery is confirmed, so we have dealt first-hand with payment callbacks, refunds, disputes and the trust problems of buying from strangers online.'
     ],
     why: [
       ['Mobile money, done properly', 'MTN MoMo, Telecel Cash and AT Money through Paystack or Hubtel, with clear confirmations and reconciliation.'],
       ['Proof we can do it', 'SurePay is our own fintech product, and you can see it at surepayghana.com.'],
-      ['For every size of organisation', 'Shops, schools, churches, SMEs, startups and larger companies — the same care for each.']
+      ['For every size of organisation', 'Shops, schools, churches, SMEs, startups and larger companies. The same care for each.']
     ],
     services: ['fintech-payment-integration', 'web-development', 'ecommerce-development', 'mobile-app-development', 'chatbots-telegram-whatsapp', 'seo'],
     payments: ['MTN MoMo', 'Telecel Cash', 'AT Money', 'Paystack', 'Hubtel', 'Visa & Mastercard'],
@@ -89,13 +89,13 @@ const locations = [
     slug: 'nigeria',
     name: 'Nigeria',
     metaTitle: 'Software & Fintech Development in Nigeria | Maple Journey',
-    metaDesc: 'Web apps, mobile apps and fintech for Nigerian businesses — Paystack, Flutterwave, bank transfer and USSD flows, built for real-world networks.',
+    metaDesc: 'Web apps, mobile apps and fintech for Nigerian businesses: Paystack, Flutterwave, bank transfer and USSD flows, built for real-world networks.',
     h1: 'Software and fintech development for Nigerian businesses',
-    intro: 'We build web apps, mobile apps and payment products for Nigerian businesses — designed for local payment methods and for customers on patchy mobile networks.',
+    intro: 'We build web apps, mobile apps and payment products for Nigerian businesses, designed for local payment methods and for customers on patchy mobile networks.',
     context: [
       'Nigeria has one of the most active fintech scenes in the world, and customers have high expectations. They compare your checkout with the best apps on their phone, and they leave if a payment hangs or a page takes too long to load on a slow connection.',
       'We build with that in mind: lightweight pages, flows that recover when a connection drops, and payment journeys that confirm clearly whether money moved. We integrate the providers your customers already trust, such as Paystack and Flutterwave, and support bank transfer and USSD flows where they make sense.',
-      'Our own escrow product, SurePay, taught us how to handle the hard parts of payments — callbacks that arrive late, duplicate notifications, refunds and disputes — and we bring those lessons to every payment project.'
+      'Our own escrow product, SurePay, taught us how to handle the hard parts of payments (callbacks that arrive late, duplicate notifications, refunds and disputes), and we bring those lessons to every payment project.'
     ],
     why: [
       ['West African payments experience', 'We have built and run a live mobile-money escrow product, not just read the documentation.'],
@@ -118,7 +118,7 @@ const locations = [
     metaTitle: 'Software Development for US Businesses | Maple Journey',
     metaDesc: 'A development partner for US companies: custom software, web and mobile apps, AI automation and dedicated developers, with hours that overlap yours.',
     h1: 'Your software development partner for US businesses',
-    intro: 'We build custom software, web and mobile apps and AI automation for US companies — as a fixed-price project or as dedicated developers who join your team.',
+    intro: 'We build custom software, web and mobile apps and AI automation for US companies, as a fixed-price project or as dedicated developers who join your team.',
     context: [
       'US companies usually need one of two things: they need something built and want a partner who will own it end to end, or they need more development capacity without the cost and delay of hiring.',
       'For projects, we agree a clear scope, timeline and price before any build starts, then show working software every week so there are no surprises at the end. For capacity, our dedicated developers join your stand-ups, work in your tools and follow your process.',
@@ -153,7 +153,7 @@ const locations = [
     ],
     why: [
       ['UK hours overlap', 'We agree overlap hours with UK business hours at the start, so calls, updates and releases happen during your day.'],
-      ['Takeovers welcome', 'A short audit, an honest report, then a plan — no lock-in.'],
+      ['Takeovers welcome', 'A short audit, an honest report, then a plan. No lock-in.'],
       ['Privacy-first builds', 'Minimal data collection, access controls and clear records of where data is stored.']
     ],
     services: ['custom-software-development', 'web-development', 'ecommerce-development', 'maintenance-support', 'ui-ux-design', 'dedicated-developers'],

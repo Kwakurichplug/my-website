@@ -6,7 +6,7 @@
   "metaTitle": "Custom Software Development Company | Maple Journey",
   "metaDesc": "Custom software built around how your business works: platforms, dashboards, portals and internal tools, for clients worldwide.",
   "h1": "Custom software development",
-  "intro": "Software built around how your business actually works — not the other way round.",
+  "intro": "Software built around how your business actually works, not the other way round.",
   "who": "Businesses that have outgrown spreadsheets and off-the-shelf tools, startups building a platform, and organisations that need a portal, dashboard or internal system made for them.",
   "get": "A secure, fast system your team and customers enjoy using, with clean code you own and documentation for whoever works on it next.",
   "included": [
@@ -63,9 +63,9 @@
   "group": "build",
   "name": "Web development",
   "metaTitle": "Web Development | Websites & Web Apps | Maple Journey",
-  "metaDesc": "Fast, search-friendly websites and web apps that turn visitors into customers. Built by Maple Journey for clients worldwide.",
+  "metaDesc": "Fast, search-friendly websites and web apps, built to load quickly on any phone and bring in enquiries.",
   "h1": "Web development",
-  "intro": "Fast, good-looking websites and web apps that turn visitors into customers.",
+  "intro": "Fast websites and web apps that load quickly on any phone and get people to contact you.",
   "who": "Businesses that need a new website, a redesign, a booking or member site, or a full web application.",
   "get": "A site that loads fast on any phone, ranks on Google, and that your team can update without calling a developer.",
   "included": [
@@ -122,7 +122,7 @@
   "metaTitle": "Mobile App Development | iOS & Android | Maple Journey",
   "metaDesc": "iOS and Android apps from idea to App Store and Google Play. Cross-platform and native development by Maple Journey.",
   "h1": "Mobile app development",
-  "intro": "iOS and Android apps people keep on their phones — from idea to App Store and Google Play.",
+  "intro": "iOS and Android apps people keep on their phones, from first idea to the App Store and Google Play.",
   "who": "Startups launching an app, businesses adding a customer app, and teams who need an app connected to their existing system.",
   "get": "One codebase for iOS and Android where it makes sense (saving time and cost), native where it doesn't, and a store-ready app with an admin to run it.",
   "included": [
@@ -180,7 +180,7 @@
   "metaTitle": "E-commerce Development | Online Stores | Maple Journey",
   "metaDesc": "Online stores that sell: fast checkout, local and global payments, delivery and order management. Built by Maple Journey.",
   "h1": "E-commerce development",
-  "intro": "Online stores built to sell — fast checkout, the right payments, and orders you can manage easily.",
+  "intro": "Online stores built to sell: quick checkout, the payments your customers use, and orders that are easy to manage.",
   "who": "Retailers, brands and delivery businesses selling online for the first time or moving to a better platform.",
   "get": "A store your customers trust, with payments that work where they live, and an admin that makes orders, stock and delivery simple.",
   "included": [
@@ -215,7 +215,7 @@
    },
    {
     "q": "Can customers order through chat?",
-    "a": "Yes — we build ordering bots on Telegram and WhatsApp."
+    "a": "Yes. We build ordering bots on Telegram and WhatsApp."
    },
    {
     "q": "Can you move my store from another platform?",
@@ -236,9 +236,9 @@
   "metaTitle": "Fintech & Mobile Money Development | Maple Journey",
   "metaDesc": "Payment, escrow and wallet products, plus mobile money, card and payment API integrations. We build fintech we run ourselves.",
   "h1": "Payments & fintech",
-  "intro": "We build fintech we run ourselves — escrow, wallets, payment APIs and mobile-money integrations.",
+  "intro": "Escrow, wallets, payment APIs and mobile money, built by a team that runs its own payment product.",
   "who": "Businesses that need to accept or send payments, startups building a fintech product, and platforms adding wallets, payouts or escrow.",
-  "get": "Payment flows that are secure, reliable and easy for your customers — from a team that has built and operates its own escrow and payment products.",
+  "get": "Payment flows that are secure, reliable and easy for your customers, from a team that built and runs its own escrow product.",
   "included": [
    "Mobile-money collections and payouts",
    "Card payments and subscriptions",
@@ -264,11 +264,11 @@
   "faq": [
    {
     "q": "Have you built payment products before?",
-    "a": "Yes — SurePay, our mobile-money escrow platform, is live. See the case study."
+    "a": "Yes. SurePay, our mobile-money escrow platform, is live. See the case study."
    },
    {
     "q": "Which payment providers do you work with?",
-    "a": "The ones that fit your market — commonly Paystack, Flutterwave, Stripe and mobile-money networks."
+    "a": "Whichever fits your market. Commonly Paystack, Flutterwave, Hubtel, Stripe and the mobile-money networks."
    },
    {
     "q": "Is it secure?",
@@ -293,7 +293,7 @@
   "metaTitle": "API Integration | Connect Your Systems | Maple Journey",
   "metaDesc": "Connect your website, app, CRM, payments and tools. API development and integration that keeps your data in sync.",
   "h1": "APIs & integrations",
-  "intro": "Make your tools talk to each other — so data moves automatically and your team stops copying and pasting.",
+  "intro": "Connect the tools you already use so data moves by itself and your team stops copying and pasting.",
   "who": "Businesses using several tools that don't connect, and products that need their own API for partners or mobile apps.",
   "get": "Reliable connections between your systems, plus clear API documentation if others will build on you.",
   "included": [
@@ -382,7 +382,7 @@
    },
    {
     "q": "Can it answer in natural language?",
-    "a": "Yes, with AI — see AI chatbots & assistants."
+    "a": "Yes, with AI. See AI chatbots & assistants."
    },
    {
     "q": "Do I need a WhatsApp Business account?",
@@ -403,7 +403,7 @@
   "metaTitle": "UI/UX Design Agency | App & Web Design | Maple Journey",
   "metaDesc": "User research, wireframes and interface design for apps and websites that people understand at first glance.",
   "h1": "UI/UX design",
-  "intro": "Interfaces people understand at first glance — designed, tested and ready to build.",
+  "intro": "Screens people understand at first glance, designed and tested before anyone writes code.",
   "who": "Teams starting a new product, products with users getting lost, and developers who need clear designs to build from.",
   "get": "Clickable designs your users can test, a reusable design system, and files your developers can build from directly.",
   "included": [
@@ -425,7 +425,7 @@
   "faq": [
    {
     "q": "Do you design and build, or design only?",
-    "a": "Both — or design only, handed to your developers."
+    "a": "Both. Or design only, handed to your developers."
    },
    {
     "q": "How many revisions?",
@@ -452,9 +452,9 @@
   "group": "design",
   "name": "Branding & logo design",
   "metaTitle": "Branding & Logo Design Agency | Maple Journey",
-  "metaDesc": "Logos, colours, typography and brand guidelines that make your business look as good as it is.",
+  "metaDesc": "Logos, colours, typography and brand guidelines your team can use consistently everywhere.",
   "h1": "Branding & logos",
-  "intro": "A brand that makes your business look as good as it is — everywhere it appears.",
+  "intro": "A logo and brand kit that look right everywhere: your site, your packaging, your social pages.",
   "who": "New businesses, companies outgrowing a DIY logo, and products that need their own identity.",
   "get": "A logo and a full brand kit your team and partners can use consistently.",
   "included": [
@@ -505,7 +505,7 @@
   "metaTitle": "MVP & Prototype Development for Startups | Maple Journey",
   "metaDesc": "Turn your idea into a clickable prototype or a working MVP to test with users and show investors.",
   "h1": "Prototyping & MVPs",
-  "intro": "Test your idea with real users — and show investors — before you spend on the full build.",
+  "intro": "Test your idea with real users, and show investors, before you pay for the full build.",
   "who": "Founders with an idea, teams validating a new product, and startups preparing to raise.",
   "get": "A clickable prototype or a lean working product with just the features that prove your idea.",
   "included": [
@@ -527,7 +527,7 @@
   ],
   "faq": [
    {
-    "q": "Prototype or MVP — which do I need?",
+    "q": "Prototype or MVP: which do I need?",
     "a": "A prototype to test the idea quickly; an MVP when real users need to use it. We'll help you decide."
    },
    {
@@ -555,9 +555,9 @@
   "group": "ai",
   "name": "AI chatbots & assistants",
   "metaTitle": "AI Chatbot Development Company | Maple Journey",
-  "metaDesc": "AI assistants that answer customers, support staff and search your documents — on your website, WhatsApp or Telegram.",
+  "metaDesc": "AI assistants that answer customers, support staff and search your documents, on your website, WhatsApp or Telegram.",
   "h1": "AI chatbots & assistants",
-  "intro": "AI that answers customers and supports your team — trained on your own information.",
+  "intro": "An assistant that answers customers and helps your team, using your own information.",
   "who": "Businesses answering the same questions all day, support teams under pressure, and companies wanting staff to search internal knowledge quickly.",
   "get": "An assistant that gives accurate answers from your content, knows when to hand over to a person, and keeps your data private.",
   "included": [
@@ -609,9 +609,9 @@
   "group": "ai",
   "name": "AI workflow automation",
   "metaTitle": "AI Automation Agency | Workflow Automation | Maple Journey",
-  "metaDesc": "Automate repetitive work — data entry, emails, reports and approvals — with AI and smart workflows.",
+  "metaDesc": "Automate repetitive work like data entry, emails, reports and approvals with AI and well-built workflows.",
   "h1": "AI workflow automation",
-  "intro": "Hand the repetitive work to software, so your team can do the work that matters.",
+  "intro": "Hand the repetitive work to software so your team gets hours back every week.",
   "who": "Teams spending hours on data entry, copying between tools, sorting emails or building the same reports.",
   "get": "Automations that run reliably in the background, with alerts when something needs a human.",
   "included": [
@@ -641,7 +641,7 @@
    },
    {
     "q": "Do we need new software?",
-    "a": "Usually not — we connect the tools you already use."
+    "a": "Usually not. We connect the tools you already use."
    },
    {
     "q": "What if an automation fails?",
@@ -664,7 +664,7 @@
   "group": "ai",
   "name": "AI content & product photos",
   "metaTitle": "AI Product Photography & Content | Maple Journey",
-  "metaDesc": "Studio-quality product photos and marketing content made with AI — faster and more affordable than a photoshoot.",
+  "metaDesc": "Studio-quality product photos and marketing content made with AI, faster and cheaper than a photoshoot.",
   "h1": "AI content & product photos",
   "intro": "Studio-quality product photos and marketing content, made with AI in a fraction of the time.",
   "who": "Online stores, brands and marketers who need lots of good images and content without a photoshoot for every product.",
@@ -700,7 +700,7 @@
    },
    {
     "q": "Can you also write the captions?",
-    "a": "Yes — product descriptions, captions and ad copy written in your brand's tone."
+    "a": "Yes: product descriptions, captions and ad copy written in your brand's tone."
    }
   ],
   "related": [
@@ -718,7 +718,7 @@
   "metaDesc": "Technical SEO, content and local SEO that help customers in Canada, Ghana and worldwide find you on Google.",
   "h1": "SEO",
   "intro": "Get found by the people already searching for what you sell.",
-  "who": "Businesses that want steady leads from Google without paying for every click — locally or worldwide.",
+  "who": "Businesses that want steady leads from Google without paying for every click, locally or worldwide.",
   "get": "A site Google understands and trusts, content that answers what buyers search for, and a monthly report showing what changed.",
   "included": [
    "SEO audit",
@@ -749,7 +749,7 @@
    },
    {
     "q": "Do you do local SEO?",
-    "a": "Yes — Google Business Profile, local pages and listings."
+    "a": "Yes. Google Business Profile, local pages and listings."
    },
    {
     "q": "Do you write the content?",
@@ -770,7 +770,7 @@
   "metaTitle": "Social Media Marketing Agency | Maple Journey",
   "metaDesc": "Strategy, content and community management for Instagram, TikTok, Facebook, LinkedIn and X.",
   "h1": "Social media marketing",
-  "intro": "Content that gets your brand seen — and turns followers into customers.",
+  "intro": "Posts and short videos that get your brand seen and bring in customers, not just likes.",
   "who": "Brands that post without a plan, businesses with no time for social, and launches that need attention fast.",
   "get": "A clear strategy, a steady flow of on-brand content, and monthly results you can understand.",
   "included": [
@@ -797,7 +797,7 @@
    },
    {
     "q": "Do you create the content?",
-    "a": "Yes — design, video and copy."
+    "a": "Yes: design, video and copy."
    },
    {
     "q": "Do you reply to comments and messages?",
@@ -822,7 +822,7 @@
   "metaTitle": "PPC Management | Google, Meta & TikTok Ads | Maple Journey",
   "metaDesc": "Paid ads on Google, Meta, TikTok and LinkedIn, managed to bring leads and sales at a cost that makes sense.",
   "h1": "PPC advertising",
-  "intro": "Paid ads that bring leads and sales — with tracking that shows what each one costs you.",
+  "intro": "Paid ads that bring leads and sales, with tracking that shows what each one costs you.",
   "who": "Businesses that want customers now, launches that need traffic, and advertisers spending without clear results.",
   "get": "Campaigns set up properly, tracked end to end, and improved every week to lower your cost per lead.",
   "included": [
@@ -851,7 +851,7 @@
    },
    {
     "q": "Is the ad spend included in your fee?",
-    "a": "No — ad spend is paid to the platforms; our management fee is separate."
+    "a": "No. Ad spend is paid to the platforms; our management fee is separate."
    },
    {
     "q": "Who owns the ad accounts?",
@@ -899,7 +899,7 @@
   "faq": [
    {
     "q": "Do you film, or edit only?",
-    "a": "Both — we can direct a shoot, use your footage, or create with motion graphics and AI."
+    "a": "Both. We can direct a shoot, use your footage, or create with motion graphics and AI."
    },
    {
     "q": "Which formats do you deliver?",
@@ -928,7 +928,7 @@
   "metaTitle": "Cloud Hosting & DevOps Services | Maple Journey",
   "metaDesc": "Reliable hosting, automated deployments, backups and monitoring for websites, apps and platforms.",
   "h1": "Cloud hosting & DevOps",
-  "intro": "Keep your product fast, online and safe — with deployments that just work.",
+  "intro": "Hosting, automatic deployments, backups and monitoring, so your product stays fast and online.",
   "who": "Teams with slow or unreliable hosting, products without backups or monitoring, and developers who want push-to-deploy.",
   "get": "Hosting matched to your traffic and budget, automated deployments, backups you've tested, and alerts before your users notice a problem.",
   "included": [
@@ -966,7 +966,7 @@
    },
    {
     "q": "Can you reduce our hosting bill?",
-    "a": "Often — we review usage and right-size it."
+    "a": "Often. We review what you use and size it properly."
    }
   ],
   "related": [
@@ -983,7 +983,7 @@
   "metaTitle": "Website & App Maintenance Services | Maple Journey",
   "metaDesc": "Updates, security patches, fixes and small improvements for your website or app, on a simple monthly care plan.",
   "h1": "Maintenance & support",
-  "intro": "Updates, fixes and improvements on a simple monthly plan — so your product never falls behind.",
+  "intro": "Updates, fixes and small improvements on a simple monthly plan.",
   "who": "Businesses whose site or app was built by someone who's no longer around, and teams who want a reliable partner after launch.",
   "get": "A team that keeps your product secure and up to date, fixes issues quickly, and makes small improvements every month.",
   "included": [
@@ -1036,7 +1036,7 @@
   "group": "run",
   "name": "Dedicated developers",
   "metaTitle": "Hire Dedicated Developers | Maple Journey Technologies",
-  "metaDesc": "Add a dedicated developer or designer from our team to yours — working in your tools, on your product, billed monthly.",
+  "metaDesc": "Add a dedicated developer or designer from our team to yours, working in your tools on your product, billed monthly.",
   "h1": "Dedicated developers",
   "intro": "Add skilled people to your team without the hiring process.",
   "who": "Companies with a long-term product, agencies needing capacity, and teams that can't find local talent fast enough.",

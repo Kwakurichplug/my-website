@@ -113,10 +113,10 @@ function startProject({ values = {}, errors = null, query = {} } = {}) {
 function contact({ values = {}, errors = null, sent = false } = {}) {
   const v = values;
   const body = html`
-<section class="page-hero"><div class="wrap"><h1>Contact us</h1><p class="lead">Questions, partnerships or a quick hello — we're listening.</p></div></section>
+<section class="page-hero"><div class="wrap"><h1>Contact us</h1><p class="lead">Questions, partnerships or a quick hello. We read every message.</p></div></section>
 <section class="band"><div class="wrap form-layout">
   <div>
-    ${sent ? html`<p class="notice" role="status">Thanks — your message is in. We'll reply soon.</p>` : html`
+    ${sent ? html`<p class="notice" role="status">Thanks, your message is in. We'll reply soon.</p>` : html`
     ${errors ? html`<p class="notice bad" role="alert" style="margin-bottom:20px">Please check the highlighted fields.</p>` : ''}
     <form class="form" method="post" action="/api/leads" novalidate>
       <input type="hidden" name="type" value="CONTACT">${hidden(v)}
@@ -153,7 +153,7 @@ function careers({ values = {}, errors = null, sent = false } = {}) {
 <section class="band"><div class="wrap">
   <h2 style="margin-bottom:22px">Working with us</h2>
   <div class="grid g3">
-    <div class="card"><h3>Real products</h3><p class="muted">You work on live products people use, including our own — like <a href="/work/surepay">SurePay</a> and <a href="/work/ultra-blaze">Ultra Blaze</a>.</p></div>
+    <div class="card"><h3>Real products</h3><p class="muted">You work on live products people use, including our own, like <a href="/work/surepay">SurePay</a> and <a href="/work/ultra-blaze">Ultra Blaze</a>.</p></div>
     <div class="card"><h3>Every kind of work</h3><p class="muted">Software, apps, payments, bots, AI, design and marketing, for clients in many industries and countries.</p></div>
     <div class="card"><h3>Remote team</h3><p class="muted">We work remotely across time zones, with clear tasks, weekly demos and written updates.</p></div>
   </div>
@@ -165,7 +165,7 @@ function careers({ values = {}, errors = null, sent = false } = {}) {
 <section class="band"><div class="wrap form-layout">
   <div>
     <h2 style="margin-bottom:24px">Apply</h2>
-    ${sent ? html`<p class="notice" role="status">Thanks — your application is in. We'll be in touch if there's a fit.</p>` : html`
+    ${sent ? html`<p class="notice" role="status">Thanks, your application is in. We'll be in touch if there's a fit.</p>` : html`
     ${errors ? html`<p class="notice bad" role="alert" style="margin-bottom:20px">Please check the highlighted fields.</p>` : ''}
     <form class="form" method="post" action="/api/leads" novalidate>
       <input type="hidden" name="type" value="CAREERS">${hidden(v)}
@@ -192,14 +192,14 @@ function profile({ values = {}, errors = null, sent = false } = {}) {
   const v = values;
   const url = brochureUrl();
   const body = html`
-<section class="page-hero"><div class="wrap"><h1>Company profile</h1><p class="lead">A short PDF with everything about Maple Journey Technologies — useful for sharing with your team or procurement.</p></div></section>
+<section class="page-hero"><div class="wrap"><h1>Company profile</h1><p class="lead">A short PDF with everything about Maple Journey Technologies, useful for sharing with your team or procurement.</p></div></section>
 <section class="band"><div class="wrap form-layout">
   <div class="stack" style="gap:16px">
     <h2 style="font-size:20px">What's inside</h2>
     <ul class="checklist" style="grid-template-columns:1fr"><li>Who we are and how we work</li><li>Everything we build, grow and run</li><li>Our own products: SurePay and Ultra Blaze</li><li>Our six-step delivery process</li><li>Industries we serve</li></ul>
   </div>
   <div>
-    ${sent ? html`<div class="notice" role="status"><p style="margin:0 0 12px">Thanks — ${url ? 'your copy is ready.' : "we'll email your copy shortly."}</p>${url ? html`<a class="btn btn-primary" href="${url}" target="_blank" rel="noopener" data-ev="profile_download">Download the company profile</a>` : ''}</div>` : html`
+    ${sent ? html`<div class="notice" role="status"><p style="margin:0 0 12px">Thanks, ${url ? 'your copy is ready.' : "we'll email your copy shortly."}</p>${url ? html`<a class="btn btn-primary" href="${url}" target="_blank" rel="noopener" data-ev="profile_download">Download the company profile</a>` : ''}</div>` : html`
     ${errors ? html`<p class="notice bad" role="alert" style="margin-bottom:20px">Please check the highlighted fields.</p>` : ''}
     <form class="form" method="post" action="/api/leads" novalidate>
       <input type="hidden" name="type" value="PROFILE">${hidden(v)}
@@ -215,7 +215,7 @@ function profile({ values = {}, errors = null, sent = false } = {}) {
 }
 
 function thankYou() {
-  const body = html`<section class="band"><div class="wrap stack" style="max-width:760px;gap:20px"><h1>Thanks — we've got your brief.</h1><p class="lead">We're reading it now. You'll hear from us with questions or next steps, usually within one business day.</p><div class="btns">${waLink() ? html`<a class="btn btn-primary" href="${waLink('Hi, I just sent a brief on your website.')}">Chat on WhatsApp</a>` : ''}<a class="btn btn-outline" href="/work">See our work</a></div></div></section>`;
+  const body = html`<section class="band"><div class="wrap stack" style="max-width:760px;gap:20px"><h1>Thanks, we've got your brief.</h1><p class="lead">We're reading it now. You'll hear from us with questions or next steps, usually within one business day.</p><div class="btns">${waLink() ? html`<a class="btn btn-primary" href="${waLink('Hi, I just sent a brief on your website.')}">Chat on WhatsApp</a>` : ''}<a class="btn btn-outline" href="/work">See our work</a></div></div></section>`;
   return page({ title: 'Thank you | Maple Journey Technologies', description: 'Your brief was received.', path: '/thank-you', body, noindex: true });
 }
 

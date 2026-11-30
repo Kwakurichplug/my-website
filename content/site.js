@@ -57,7 +57,7 @@ const industries = [
 ];
 
 const whys = [
-  { t: 'We build fintech ourselves.', d: "Mobile money, escrow and payment APIs aren't theory to us — our own products run on them." },
+  { t: 'We build fintech ourselves.', d: "Mobile money, escrow and payment APIs aren't theory to us. Our own product runs on them." },
   { t: 'One team, start to finish.', d: 'Strategy, design, development, launch and marketing under one roof. One point of contact.' },
   { t: 'Your hours, agreed upfront.', d: 'We agree overlap hours with you at the start, so calls, updates and fixes happen during your working day.' },
   { t: 'You own everything.', d: 'Your code, your accounts, your data. We hand over cleanly, every time.' }
@@ -94,7 +94,7 @@ const team = [
 const work = [
   {
     slug: 'surepay', name: 'SurePay', url: 'https://surepayghana.com', cover: '/img/work/surepay-og.jpg', shots: { desktop: '/img/work/surepay-desktop.jpg', mobile: '/img/work/surepay-mobile.jpg' },
-    summary: 'A mobile-money escrow platform that holds the buyer\'s payment until delivery is confirmed — so buyers and sellers can trade with confidence.',
+    summary: 'A mobile-money escrow platform that holds the buyer\'s payment until delivery is confirmed, so buyers and sellers can trade with confidence.',
     tags: ['Fintech & payments', 'Web app', 'Payments integration', 'Ghana'],
     industry: 'Fintech & payments', platform: 'Web app', country: 'Ghana',
     services: ['fintech-payment-integration', 'custom-software-development', 'web-development'],
@@ -109,7 +109,7 @@ const work = [
   },
   {
     slug: 'ultra-blaze', name: 'Ultra Blaze', url: 'https://ultrablaze.store', cover: '/img/work/ultrablaze-og.jpg', shots: { desktop: '/img/work/ultrablaze-desktop.jpg', mobile: '/img/work/ultrablaze-mobile.jpg' },
-    summary: 'A GTA delivery store with its own Telegram ordering bot — customers order on the site or in chat, and it comes to their door.',
+    summary: 'A GTA delivery store with its own Telegram ordering bot. Customers order on the site or in chat, and it comes to their door.',
     tags: ['E-commerce & delivery', 'Online store', 'Telegram bot', 'Canada'],
     industry: 'E-commerce & delivery', platform: 'Online store + Telegram bot', country: 'Canada',
     services: ['ecommerce-development', 'chatbots-telegram-whatsapp', 'branding-logo-design'],

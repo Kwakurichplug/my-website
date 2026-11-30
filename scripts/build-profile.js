@@ -106,7 +106,7 @@ raw(`<section class="page cover-page">
   <div class="mid">
     <span class="tag">Company profile · ${year}</span>
     <h1>We build anything digital. For anyone, anywhere.</h1>
-    <p class="sub">Software, apps, websites, AI and marketing — for clients worldwide.</p>
+    <p class="sub">Software, apps, websites, AI and marketing for clients worldwide.</p>
   </div>
   <div class="bottom"><span>Software · Apps · AI · Marketing</span><span>${e(site)}</span></div>
 </section>`);
@@ -118,11 +118,11 @@ raw('');
 // About
 interior(SEC.about, 'About us', `
   <h2>The best way to prove you can build is to build.</h2>
-  <p class="lead">Maple Journey Technologies designs, builds and runs software for businesses anywhere — and we run our own live products too.</p>
+  <p class="lead">Maple Journey Technologies designs, builds and runs software for businesses anywhere, and we run our own live products too.</p>
   <div class="cols c-62">
     <div>
       <h3>Our story</h3>
-      <p>Maple Journey started with a simple idea: the best way to prove you can build is to build. Our team built and launched our own products — SurePay, a mobile-money escrow platform, and Ultra Blaze, a delivery store with its own Telegram ordering bot.</p>
+      <p>Maple Journey started with a simple idea: the best way to prove you can build is to build. Our team built and launched our own products: SurePay, a mobile-money escrow platform, and Ultra Blaze, a delivery store with its own Telegram ordering bot.</p>
       <p>Today we bring that same hands-on experience to businesses around the world, from first sketch to live product and beyond. We take on any digital job, of any size, from any country: custom software, websites, mobile apps, e-commerce, payments and fintech, bots, AI and automation, UI/UX and branding, SEO, social media, paid ads, hosting and ongoing support.</p>
     </div>
     <img class="illus" src="${img('img/hero-leaf.svg')}" alt="">
@@ -151,7 +151,7 @@ const svcBlock = g => `<div class="sg"><div class="sg-head">${ico(I.group[g.id],
   <div class="sg-list">${g.items.map(s => `<div class="si">${ico(I.svc[s.slug])}<div><h4>${e(s.name)}</h4><p>${e(s.intro)}</p></div></div>`).join('')}</div></div>`;
 interior(SEC.services, 'Services', `
   <h2>One team for everything digital.</h2>
-  <p class="lead">Strategy, design, development, launch and marketing under one roof — with one point of contact.</p>
+  <p class="lead">Strategy, design, development, launch and marketing under one roof, with one point of contact.</p>
   <div class="overview">${S.groups.map(g => `<div>${ico(I.group[g.id])}<b>${e(g.name)}</b><span>${e(g.card)}</span></div>`).join('')}</div>
   ${svcBlock(groupOf('build'))}
 `);
@@ -206,13 +206,13 @@ S.work.forEach(w => interior(SEC.work, `Our work · ${w.industry}`, `
 interior(SEC.process, 'How we work', `
   <h2>Six clear steps, from first call to growth.</h2>
   <p class="lead">You always know what's happening, what's next and what you'll get.</p>
-  <div class="steps">${S.stops.map((s, i) => `<div class="step"><div class="n">${ico(I.stop[s.name], 'lg solid')}<span>${String(i + 1).padStart(2, '0')}</span></div><div><h3>${e(s.name)} — ${e(s.line)}</h3><p>${e(s.what)}</p></div><div class="get"><small>You get</small>${e(s.get)}</div></div>`).join('')}</div>
+  <div class="steps">${S.stops.map((s, i) => `<div class="step"><div class="n">${ico(I.stop[s.name], 'lg solid')}<span>${String(i + 1).padStart(2, '0')}</span></div><div><h3>${e(s.name)}: ${e(s.line)}</h3><p>${e(s.what)}</p></div><div class="get"><small>You get</small>${e(s.get)}</div></div>`).join('')}</div>
 `);
 
 // Engagement + agencies
 interior(SEC.engage, 'Working together', `
   <h2>Flexible ways to work with us.</h2>
-  <p class="lead">Pick the model that fits your project, budget and team. You own everything — your code, your accounts, your data.</p>
+  <p class="lead">Pick the model that fits your project, budget and team. You own everything: your code, your accounts, your data.</p>
   <div class="grid2">${S.models.map((m, i) => `<div class="card">${ico(I.models[i])}<h3>${e(m.t)}</h3><p>${e(m.d)}</p></div>`).join('')}</div>
   <div class="agency">
     <div class="ag-head"><span class="kicker" style="color:var(--gold)">For agencies</span><h3>Your extra development team</h3><p>Win more work without hiring. We build under your brand, to your standards, and your client never needs to know we exist.</p></div>
@@ -263,7 +263,7 @@ pages[TOC_INDEX] = `<section class="page">
       <div><small>What we are</small>A full-service digital studio</div>
       <div><small>What we do</small>Software, apps, websites, payments, AI and marketing</div>
       <div><small>Who we serve</small>Businesses and agencies, anywhere in the world</div>
-      <div><small>Our proof</small>${S.work.map(w => e(w.name)).join(' and ')} — products we built and run</div>
+      <div><small>Our proof</small>${S.work.map(w => e(w.name)).join(' and ')}, products we built and run</div>
     </div>
   </div>
   <footer class="foot"><span>Maple Journey Technologies · Company profile ${year}</span><span>${e(site)}</span><span class="pn">02</span></footer>
@@ -457,7 +457,7 @@ a{color:var(--red);text-decoration:none}
 `;
 
 const htmlDoc = `<!doctype html><html lang="en"><head><meta charset="utf-8">
-<title>Maple Journey Technologies — Company Profile</title>
+<title>Maple Journey Technologies | Company Profile</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
 <style>${css}</style></head><body>${pages.join('\n')}</body></html>`;
