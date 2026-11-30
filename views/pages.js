@@ -7,6 +7,7 @@ const { techChip } = require('../lib/tech');
 const { icon, SERVICE, GROUP, INDUSTRY, STOP } = require('../lib/icons');
 
 const svc = slug => services.find(s => s.slug === slug);
+const indId = n => n.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const tick = html`<span class="tick" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#D62828" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>`;
 const crumbs = items => html`<nav class="crumbs" aria-label="Breadcrumb">${items.map((it, i) => i < items.length - 1 ? html`<a href="${it[1]}">${it[0]}</a><span aria-hidden="true">›</span>` : html`<span aria-current="page">${it[0]}</span>`)}</nav>`;
 const crumbSchema = items => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it[0], item: company.siteUrl + it[1] })) });
@@ -66,7 +67,7 @@ function home() {
 
 <section class="band" aria-labelledby="svc-h">
   <div class="wrap">
-    <div class="sec-head"><div class="stack"><h2 id="svc-h">What we do</h2><p class="lead">If it's digital, we take it on.</p></div><a class="more" href="/services">All 20 services →</a></div>
+    <div class="sec-head"><div class="stack"><h2 id="svc-h">What we do</h2><p class="lead">If it's digital, we take it on.</p></div><a class="more" href="/services">All ${services.length} services →</a></div>
     <div class="tiles">${feat.map(s => html`<a class="tile" href="/services/${s.slug}">${icon(SERVICE[s.slug])}<span>${s.short}</span></a>`)}</div>
   </div>
 </section>
@@ -88,7 +89,7 @@ function home() {
 <section class="band soft" aria-labelledby="ind-h">
   <div class="wrap">
     <div class="sec-head"><div class="stack"><h2 id="ind-h">Industries we build for</h2><p class="lead">We learn your rules before we build.</p></div><a class="more" href="/industries">Explore industries →</a></div>
-    <div class="tiles tiles-sm">${industries.map(i => html`<a class="tile" href="/industries">${icon(INDUSTRY[i.name] || 'briefcase', { tone: 'green' })}<span>${i.name}</span></a>`)}<a class="tile tile-gold" href="/start-a-project">${icon('rocket', { tone: 'ink' })}<span>Yours? We take on any industry</span></a></div>
+    <div class="tiles tiles-sm">${industries.map(i => html`<a class="tile" href="/industries#${indId(i.name)}">${icon(INDUSTRY[i.name] || 'briefcase', { tone: 'green' })}<span>${i.name}</span></a>`)}<a class="tile tile-gold" href="/start-a-project">${icon('rocket', { tone: 'ink' })}<span>Yours? We take on any industry</span></a></div>
   </div>
 </section>
 
@@ -245,7 +246,7 @@ function industriesPage() {
   const body = html`
 <section class="page-hero"><div class="wrap">${crumbs([['Home', '/'], ['Industries', '/industries']])}<h1>Industries we serve</h1><p class="lead">Every industry has its own customers, rules and risks. We learn yours first, then build.</p></div></section>
 <section class="band"><div class="wrap grid g3">
-${industries.map(i => { const w = i.work && work.find(x => x.slug === i.work); return html`<div class="card card-ico">${icon(INDUSTRY[i.name] || 'briefcase', { tone: 'green' })}<h3>${i.name}</h3><ul class="checklist" style="grid-template-columns:1fr;font-size:16px">${i.items.map(x => html`<li>${x}</li>`)}</ul>${w ? html`<a class="more" href="/work/${w.slug}">See ${w.name} →</a>` : ''}</div>`; })}
+${industries.map(i => { const w = i.work && work.find(x => x.slug === i.work); return html`<div class="card card-ico" id="${indId(i.name)}">${icon(INDUSTRY[i.name] || 'briefcase', { tone: 'green' })}<h3>${i.name}</h3><ul class="checklist" style="grid-template-columns:1fr;font-size:16px">${i.items.map(x => html`<li>${x}</li>`)}</ul>${w ? html`<a class="more" href="/work/${w.slug}">See ${w.name} →</a>` : ''}</div>`; })}
 <div class="card" style="background:var(--gold);border-color:var(--gold)"><h3>Don't see yours?</h3><p>We take on any industry. Tell us about your business.</p><a class="btn btn-outline" href="/start-a-project" style="align-self:flex-start">Start a project</a></div>
 </div></section>`;
   return page({ title: 'Industries We Serve | Maple Journey Technologies', description: 'Software, apps and marketing for fintech, e-commerce, recruitment, legal, travel, education, health, real estate, media, government and startups.', path: '/industries', body });
@@ -312,10 +313,7 @@ function aboutPage() {
 <div class="card card-ico">${icon('shield')}<h3>Built to last</h3><p class="muted">Clean code, documentation and a proper handover.</p></div>
 </div></div></section>
 <section class="band"><div class="wrap"><h2 style="margin-bottom:22px">The team</h2><div class="grid g3">${team.map(t => html`<div class="card" style="flex-direction:row;align-items:center;gap:18px"><span class="avatar" aria-hidden="true">${initials(t.name)}</span><div><h3>${t.name}</h3>${t.role ? html`<p class="muted">${t.role}</p>` : ''}</div></div>`)}</div></div></section>
-${company.addressCanada || company.addressGhana ? html`<section class="band soft"><div class="wrap"><h2 style="margin-bottom:22px">Where to find us</h2><div class="grid g2">
-${company.addressCanada ? html`<div class="card"><p class="label">Canada office</p><p style="font-weight:600">${company.addressCanada}</p></div>` : ''}
-${company.addressGhana ? html`<div class="card"><p class="label">Ghana office</p><p style="font-weight:600">${company.addressGhana}</p></div>` : ''}
-</div></div></section>` : ''}`;
+`;
   return page({ title: 'About Maple Journey Technologies', description: 'Maple Journey Technologies is a full-service digital studio building software, apps and marketing for clients worldwide.', path: '/about', body });
 }
 

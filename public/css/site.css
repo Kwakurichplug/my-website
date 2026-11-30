@@ -76,6 +76,10 @@ ul{margin:0;padding:0;list-style:none}
 .hdr-cta{display:flex;align-items:center;gap:10px}
 .icon-btn{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;color:var(--green)}
 .menu-toggle{display:none}
+.menu-toggle .i-close{display:none}.site-header.open .menu-toggle .i-close{display:inline}.site-header.open .menu-toggle .i-open{display:none}
+.nav details[open]>summary::after{transform:rotate(225deg) translateY(-2px)}
+.card[id]{scroll-margin-top:90px}
+@media (max-width:700px){.marquee{display:none}}
 @media (max-width:1000px){
   .nav,.hdr-cta .btn{display:none}
   .menu-toggle{display:inline-flex;margin-left:auto;background:none;cursor:pointer}

@@ -31,6 +31,7 @@ function leads({ rows, stats, status, q, user, storeKind }) {
   const sCount = k => (stats.byStatus[k] || 0);
   return shell({ title: 'Leads', user, body: html`
 <div class="sec-head" style="margin-bottom:24px"><h1 style="font-size:24px">Leads</h1><a class="btn btn-outline" href="/admin/leads.csv">Export CSV</a></div>
+${!process.env.SMTP_HOST ? html`<p class="notice bad" style="margin-bottom:20px">Email is not set up, so nobody is notified about new leads. Add SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM and LEAD_NOTIFY_TO in Railway.</p>` : ''}
 ${storeKind === 'file' ? html`<p class="notice bad" style="margin-bottom:20px">Development mode: leads are saved to a local file. Set DATABASE_URL to use PostgreSQL.</p>` : ''}
 <div class="stats" style="margin-bottom:24px">
 <div class="stat"><span class="label">Total</span><b>${stats.total}</b></div>

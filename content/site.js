@@ -10,9 +10,6 @@ const company = {
   email: env.COMPANY_EMAIL || '',
   whatsapp: (env.COMPANY_WHATSAPP || '').replace(/[^0-9]/g, ''), // digits with country code
   whatsappDisplay: env.COMPANY_WHATSAPP_DISPLAY || env.COMPANY_WHATSAPP || '',
-  addressGhana: env.ADDRESS_GHANA || '',
-  addressCanada: env.ADDRESS_CANADA || '',
-  regNo: env.REGISTRATION_NUMBER || '',
   hours: env.BUSINESS_HOURS || '',
   bookingUrl: env.BOOKING_URL || '',
   replyPromise: env.REPLY_PROMISE || "We reply with clear next steps, usually within one business day.",
@@ -76,10 +73,10 @@ const models = [
 // Tech stack, grouped. Drawn from the service pages (services.json); JavaScript, Dart and
 // PHP are the languages behind React/Node, Flutter and Laravel/WordPress; Redis runs SurePay.
 const techStack = [
-  { name: 'Languages', items: ['TypeScript', 'JavaScript', 'Python', 'Swift', 'Kotlin', 'Dart', 'PHP'] },
+  { name: 'Languages', items: ['TypeScript', 'JavaScript', 'Python', 'Dart', 'PHP'] },
   { name: 'Web & front-end', items: ['React', 'Next.js', 'Tailwind CSS', 'WordPress', 'Shopify', 'WooCommerce'] },
   { name: 'Mobile', items: ['Flutter', 'React Native', 'Swift', 'Kotlin', 'Firebase'] },
-  { name: 'Back-end & data', items: ['Node.js', 'Python', 'Laravel', 'PostgreSQL', 'MongoDB', 'Redis', 'Supabase', 'GraphQL'] },
+  { name: 'Back-end & data', items: ['Node.js', 'Laravel', 'PostgreSQL', 'MongoDB', 'Redis', 'Supabase', 'GraphQL'] },
   { name: 'Cloud & DevOps', items: ['AWS', 'Google Cloud', 'Railway', 'Vercel', 'Cloudflare', 'Docker', 'GitHub Actions'] },
   { name: 'Payments', items: ['Stripe', 'Paystack', 'Flutterwave', 'MTN MoMo', 'Telecel Cash', 'Hubtel'] },
   { name: 'AI, bots & automation', items: ['OpenAI', 'Anthropic Claude', 'LangChain', 'Telegram Bot API', 'WhatsApp Cloud API', 'n8n', 'Make', 'Zapier'] },

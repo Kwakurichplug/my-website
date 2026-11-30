@@ -11,7 +11,7 @@ const posts = [
     metaTitle: 'What Is an Escrow Payment App and How Does It Work?',
     metaDesc: 'A plain-English guide to escrow payment apps: how money is held, when it is released, how disputes work, and what it takes to build one.',
     category: 'Fintech & payments',
-    date: '2026-11-30',
+    date: '2026-10-06',
     author: 'Maple Journey Technologies',
     excerpt: 'Escrow apps hold a buyer’s money until the seller delivers. Here is how they work, step by step, and what goes into building one.',
     cover: '/img/cover-surepay.png',
@@ -75,7 +75,7 @@ const posts = [
     metaTitle: 'How to Accept Mobile Money on Your Website in Ghana',
     metaDesc: 'A practical guide to accepting MTN MoMo, Telecel Cash and AT Money on your website or app in Ghana: providers, steps and common pitfalls.',
     category: 'Fintech & payments',
-    date: '2026-11-30',
+    date: '2026-10-20',
     author: 'Maple Journey Technologies',
     excerpt: 'Your customers want to pay with MoMo. Here is how to add mobile money to your website, which providers to look at, and what to watch out for.',
     cover: '/img/blog-momo.png',
@@ -115,7 +115,7 @@ const posts = [
 </ul>
 
 <h2>Step 5: Never trust the browser alone</h2>
-<p>A page saying “payment successful” is not proof of payment. Before you release goods or services, your server should confirm the payment with the provider directly, using the transaction reference. This one rule prevents most payment fraud on small sites.</p>
+<p>A page saying “payment successful” is not proof of payment. Before you release goods or services, your server should confirm the payment with the provider directly, using the transaction reference. This one rule closes the most common way small sites get tricked into releasing unpaid orders.</p>
 
 <h2>Step 6: Reconcile every day</h2>
 <p>Each day, compare the payments your system recorded with the provider’s report. When they disagree, you want to find out the same day, not at the end of the month.</p>
@@ -133,7 +133,7 @@ const posts = [
     metaTitle: 'Website vs Web App: Which Does Your Business Need?',
     metaDesc: 'The difference between a website and a web app, explained simply, with examples and questions to help you decide what to build.',
     category: 'Development',
-    date: '2026-11-30',
+    date: '2026-11-03',
     author: 'Maple Journey Technologies',
     excerpt: 'A website tells people about you. A web app lets them do something. Here is how to tell which one you need — and when you need both.',
     cover: '/img/blog-web-vs-app.png',
@@ -196,7 +196,7 @@ const posts = [
     metaTitle: 'Telegram & WhatsApp Bots for Small Business: A Guide',
     metaDesc: 'What a chat bot can do for a small business, Telegram vs WhatsApp, how ordering and payments work, and how to avoid a bot customers hate.',
     category: 'AI & automation',
-    date: '2026-11-30',
+    date: '2026-11-17',
     author: 'Maple Journey Technologies',
     excerpt: 'Your customers already live in their chat apps. A bot can answer questions, take orders and accept payments right there. Here is how to do it well.',
     cover: '/img/cover-ultrablaze.png',
@@ -265,7 +265,7 @@ const posts = [
     metaTitle: 'How to Brief a Development Agency (Free Template)',
     metaDesc: 'What to include in a software or website brief so you get accurate quotes and a better result — with a copy-and-paste template.',
     category: 'Development',
-    date: '2026-11-30',
+    date: '2026-11-27',
     author: 'Maple Journey Technologies',
     excerpt: 'A clear brief gets you better quotes, fewer surprises and a better product. Here is what to include, plus a template you can copy.',
     cover: '/img/blog-brief.png',

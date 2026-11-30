@@ -16,7 +16,7 @@ const SERVICE_TO_NEED = {
 const BUDGETS = (process.env.BUDGET_RANGES || 'Under $1,000|$1,000–5,000|$5,000–15,000|$15,000–50,000|$50,000+|Not sure yet').split('|');
 const CURRENCIES = ['USD', 'CAD', 'GHS', 'GBP', 'EUR', 'NGN'];
 const TIMELINES = ['As soon as possible', '1–3 months', '3–6 months', 'Flexible'];
-const HEARD = ['Google', 'Clutch', 'LinkedIn', 'Referral', 'Social media', 'Other'];
+const HEARD = ['Google', 'LinkedIn', 'Referral', 'Social media', 'Other'];
 const ROLES = ['Development', 'Design', 'Marketing & SEO', 'Sales & partnerships', 'Something else'];
 const COUNTRIES = ['Canada', 'Ghana', 'United States', 'United Kingdom', 'Nigeria', 'Kenya', 'South Africa', 'Côte d\'Ivoire', 'Togo', 'Germany', 'France', 'Netherlands', 'Ireland', 'United Arab Emirates', 'India', 'Australia', 'Other'];
 
@@ -72,8 +72,8 @@ function startProject({ values = {}, errors = null, query = {} } = {}) {
         <div class="step" data-step="3">
           <p class="step-title">Step 3 of 4</p>
           <div class="grid g2" style="gap:20px">
-            ${select('budget', 'Budget', BUDGETS, v.budget, errors, false)}
             ${select('currency', 'Currency', CURRENCIES, v.currency, errors, false)}
+            ${select('budget', 'Budget (approx. in USD)', BUDGETS, v.budget, errors, false)}
           </div>
           ${select('timeline', 'Timeline', TIMELINES, v.timeline, errors, false)}
         </div>
@@ -107,7 +107,7 @@ function startProject({ values = {}, errors = null, query = {} } = {}) {
     </aside>
   </div>
 </section>`;
-  return page({ title: 'Start a Project | Maple Journey Technologies', description: "Tell us what you need built or grown. Send your brief and we'll reply with a plan.", path: '/start-a-project', body, bare: true });
+  return page({ title: 'Start a Project | Maple Journey Technologies', description: "Tell us what you need built or grown. Send your brief and we'll reply with clear next steps.", path: '/start-a-project', body, bare: true });
 }
 
 function contact({ values = {}, errors = null, sent = false } = {}) {
@@ -133,8 +133,6 @@ function contact({ values = {}, errors = null, sent = false } = {}) {
     ${(company.email || company.whatsapp || company.hours || SOC.list(company.socials).length) ? html`<h2 style="font-size:18px">Reach us directly</h2>` : ''}
     ${company.email ? html`<p><span class="label">Email</span><br><a href="mailto:${company.email}">${company.email}</a></p>` : ''}
     ${company.whatsapp ? html`<p><span class="label">WhatsApp</span><br><a href="${waLink()}">${company.whatsappDisplay}</a></p>` : ''}
-    ${company.addressCanada ? html`<p><span class="label">Canada office</span><br>${company.addressCanada}</p>` : ''}
-    ${company.addressGhana ? html`<p><span class="label">Ghana office</span><br>${company.addressGhana}</p>` : ''}
     ${company.hours ? html`<p><span class="label">Hours</span><br>${company.hours}</p>` : ''}
     ${SOC.list(company.socials).length ? html`<div><span class="label">Follow us</span>${SOC.badges(company.socials)}</div>` : ''}
     <a class="btn btn-primary" href="/start-a-project">Have a project? Start here</a>
@@ -217,7 +215,7 @@ function profile({ values = {}, errors = null, sent = false } = {}) {
 }
 
 function thankYou() {
-  const body = html`<section class="band"><div class="wrap stack" style="max-width:760px;gap:20px"><h1>Thanks — we've got your brief.</h1><p class="lead">A member of our team will reply soon with next steps. ${company.replyPromise}</p><div class="btns">${waLink() ? html`<a class="btn btn-primary" href="${waLink('Hi, I just sent a brief on your website.')}">Chat on WhatsApp</a>` : ''}<a class="btn btn-outline" href="/work">See our work</a></div></div></section>`;
+  const body = html`<section class="band"><div class="wrap stack" style="max-width:760px;gap:20px"><h1>Thanks — we've got your brief.</h1><p class="lead">We're reading it now. You'll hear from us with questions or next steps, usually within one business day.</p><div class="btns">${waLink() ? html`<a class="btn btn-primary" href="${waLink('Hi, I just sent a brief on your website.')}">Chat on WhatsApp</a>` : ''}<a class="btn btn-outline" href="/work">See our work</a></div></div></section>`;
   return page({ title: 'Thank you | Maple Journey Technologies', description: 'Your brief was received.', path: '/thank-you', body, noindex: true });
 }
 

@@ -248,7 +248,7 @@ raw(`<section class="page back">
   <table>${contactRows.map(([k, v]) => `<tr><td>${k === 'WhatsApp' ? `<span class="ic sm">${SOC.svg('whatsapp', 13, '#fff')}</span>` : ico(I.contact[k] || 'globe', 'sm')}${k}</td><td>${v}</td></tr>`).join('')}</table>
   ${socialRow}
   <a class="cta" href="${e(C.siteUrl)}/start-a-project">Start a project →</a>
-  <div class="end"><img src="${LOGO_W}" alt="Maple Journey Technologies"><span>© ${year} Maple Journey Technologies${C.regNo ? ' · Reg. ' + e(C.regNo) : ''}</span></div>
+  <div class="end"><img src="${LOGO_W}" alt="Maple Journey Technologies"><span>© ${year} Maple Journey Technologies</span></div>
 </section>`);
 
 // Contents

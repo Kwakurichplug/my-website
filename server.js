@@ -130,8 +130,10 @@ const cookieAttrs = `Path=/admin; HttpOnly; SameSite=Strict${PROD ? '; Secure' :
 function sitemap() {
   const base = S.company.siteUrl;
   const urls = ['/', '/services', ...S.services.map(s => '/services/' + s.slug), '/work', ...S.work.map(w => '/work/' + w.slug), '/industries', '/process', '/agencies', '/about', '/contact', '/start-a-project', '/careers', '/company-profile', '/locations', ...X.locations.map(l => '/locations/' + l.slug), '/blog', ...X.posts.map(b => '/blog/' + b.slug), '/privacy', '/terms', '/cookies'];
-  const today = new Date().toISOString().slice(0, 10);
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${base}${u === '/' ? '/' : u}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`;
+  // Real change dates, not today's date on every request.
+  const SITE_UPDATED = '2026-11-30';
+  const postDate = Object.fromEntries(X.posts.map(b => ['/blog/' + b.slug, b.date]));
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${base}${u === '/' ? '/' : u}</loc><lastmod>${postDate[u] || SITE_UPDATED}</lastmod></url>`).join('\n')}\n</urlset>\n`;
 }
 const robots = () => `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api\nDisallow: /thank-you\n\nSitemap: ${S.company.siteUrl}/sitemap.xml\n`;
 

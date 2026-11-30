@@ -12,14 +12,10 @@ const waLink = (text) => company.whatsapp
 const waIcon = (size = 20, color = '#006B3F') => raw(`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.6-4.7A8.5 8.5 0 1 1 8 19.6L3 21z"/><path d="M9 9.5c.5 2 2.5 4 4.5 4.5l1-1.2 2 .8c-.3 1.4-1.5 2.1-2.8 1.9-3-.5-5.7-3.2-6.2-6.2-.2-1.3.5-2.5 1.9-2.8l.8 2z"/></svg>`);
 
 function orgSchema() {
-  const addresses = [];
-  if (company.addressGhana) addresses.push({ '@type': 'PostalAddress', addressCountry: 'GH', streetAddress: company.addressGhana });
-  if (company.addressCanada) addresses.push({ '@type': 'PostalAddress', addressCountry: 'CA', streetAddress: company.addressCanada });
   const sameAs = Object.values(company.socials).filter(Boolean);
   const o = { '@context': 'https://schema.org', '@type': 'Organization', name: company.name, url: company.siteUrl, logo: company.siteUrl + '/img/logo.png' };
   if (company.email) o.email = company.email;
   if (sameAs.length) o.sameAs = sameAs;
-  if (addresses.length) o.address = addresses;
   return o;
 }
 
@@ -49,7 +45,7 @@ function header(path) {
     <div class="hdr-cta">
       ${wa ? html`<a class="icon-btn" href="${wa}" aria-label="Chat on WhatsApp" data-ev="whatsapp_click">${waIcon()}</a>` : ''}
       <a class="btn btn-primary" href="/start-a-project">Start a project</a>
-      <button class="icon-btn menu-toggle" type="button" aria-controls="nav" aria-expanded="false" aria-label="Open menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#14161A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <button class="icon-btn menu-toggle" type="button" aria-controls="nav" aria-expanded="false" aria-label="Open menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#14161A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="i-open" d="M4 7h16M4 12h16M4 17h16"/><path class="i-close" d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
   </div>
 </header>`;
@@ -83,8 +79,6 @@ function footer() {
       <div><h4>Company</h4><ul><li><a href="/about">About</a></li><li><a href="/work">Work</a></li><li><a href="/process">Process</a></li><li><a href="/industries">Industries</a></li><li><a href="/blog">Blog</a></li><li><a href="/careers">Careers</a></li><li><a href="/company-profile">Company profile</a></li><li><a href="/contact">Contact</a></li></ul></div>
       <div><h4>Where we work</h4><ul>${locs.map(l => html`<li><a href="/locations/${l.slug}">${l.name}</a></li>`)}<li><a href="/locations">Worldwide →</a></li></ul></div>
       <div><h4>Contact</h4><ul>
-        ${company.addressCanada ? html`<li>${company.addressCanada}</li>` : ''}
-        ${company.addressGhana ? html`<li>${company.addressGhana}</li>` : ''}
         ${company.email ? html`<li><a class="ci" href="mailto:${company.email}">${icon('send', { badge: false, size: 15 })}${company.email}</a></li>` : ''}
         ${company.whatsapp ? html`<li><a class="ci" href="${waLink()}">${raw(SOC.svg('whatsapp', 15))}${company.whatsappDisplay}</a></li>` : ''}
         <li><a href="/start-a-project">Start a project →</a></li>
