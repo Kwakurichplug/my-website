@@ -8,7 +8,7 @@ const locations = [
     slug: 'toronto',
     name: 'Toronto',
     metaTitle: 'Software & Web Development in Toronto | Maple Journey',
-    metaDesc: 'Websites, apps, custom software and local SEO for Toronto and GTA businesses. Eastern Time hours, clear quotes, products we run ourselves.',
+    metaDesc: 'Websites, apps, custom software and local SEO for Toronto and GTA businesses. Hours that overlap yours, clear quotes, products we run ourselves.',
     h1: 'Software, web and app development for Toronto businesses',
     intro: 'From a single-location shop in Scarborough to a growing team downtown, Toronto businesses need software that works the way they do. We design, build and run websites, apps and tools for GTA companies, and we help customers find them on Google.',
     context: [
@@ -17,7 +17,7 @@ const locations = [
       'If you already have a site or app, we can take it over, fix what is broken and keep it running. If you are starting from nothing, we can take you from idea to launch and stay on for support and growth afterwards.'
     ],
     why: [
-      ['Your working hours', 'We work Eastern Time hours, so calls, updates and fixes happen during your business day.'],
+      ['Your working hours', "We agree working hours that overlap your business day in Eastern Time, so calls and fixes happen while you're at work."],
       ['Local search that counts', 'Google Business Profile, local landing pages, a review-request flow and technical SEO for GTA neighbourhoods and nearby cities.'],
       ['Built for ordering and booking', 'We built and run Ultra Blaze, a delivery store with a Telegram ordering bot — so we know what makes local ordering fast.']
     ],
@@ -44,7 +44,7 @@ const locations = [
       'Canadian customers expect privacy to be handled with care. We build privacy-first: we collect only the data a feature needs, restrict who can see it, and document where it is stored so you can answer your customers’ questions with confidence.'
     ],
     why: [
-      ['Canadian time zones', 'We overlap with Eastern, Central and Pacific business hours for calls and releases.'],
+      ['Canadian time zones', 'We agree overlap hours with your team across Eastern, Central and Pacific time for calls and releases.'],
       ['Two ways to work', 'A fixed-price project with a clear scope, or dedicated developers who work as part of your team month to month.'],
       ['We run what we build', 'Hosting, monitoring, backups and updates are part of the offer, not an afterthought.']
     ],
@@ -52,7 +52,7 @@ const locations = [
     payments: ['Stripe', 'Square', 'Moneris', 'Apple Pay & Google Pay', 'PayPal', 'Subscription billing'],
     work: ['ultra-blaze'],
     faq: [
-      { q: 'Do you work with businesses outside Toronto?', a: 'Yes. We work with clients anywhere in Canada. Most work happens over video calls, shared boards and a weekly demo, so distance makes no difference to the project.' },
+      { q: 'Do you work with businesses across Canada?', a: 'Yes. We work with clients anywhere in Canada. Most work happens over video calls, shared boards and a weekly demo, so distance makes no difference to the project.' },
       { q: 'Should I hire you for a fixed project or as a dedicated team?', a: 'If you can describe what you need and it has a clear finish line, a fixed-price project is usually best. If your needs change week to week or you have a long roadmap, dedicated developers give you more flexibility.' },
       { q: 'Who owns the code?', a: 'You do. On full payment, the code, designs and content we create for you belong to you, and we hand over access to repositories and hosting accounts.' },
       { q: 'Can you build in French as well as English?', a: 'We can build sites and apps that support more than one language. Tell us which languages you need at the start so we plan for them from the first design.' }
@@ -72,7 +72,7 @@ const locations = [
     ],
     why: [
       ['Mobile money, done properly', 'MTN MoMo, Telecel Cash and AT Money through Paystack or Hubtel, with clear confirmations and reconciliation.'],
-      ['Proof we can do it', 'SurePay is our own live fintech product. You can try it before you hire us.'],
+      ['Proof we can do it', 'SurePay is our own fintech product, and you can see it at surepayghana.com.'],
       ['For every size of organisation', 'Shops, schools, churches, SMEs, startups and larger companies — the same care for each.']
     ],
     services: ['fintech-payment-integration', 'web-development', 'ecommerce-development', 'mobile-app-development', 'chatbots-telegram-whatsapp', 'seo'],
@@ -116,16 +116,16 @@ const locations = [
     slug: 'usa',
     name: 'United States',
     metaTitle: 'Software Development for US Businesses | Maple Journey',
-    metaDesc: 'A development partner for US companies: custom software, web and mobile apps, AI automation and dedicated developers, working Eastern Time hours.',
+    metaDesc: 'A development partner for US companies: custom software, web and mobile apps, AI automation and dedicated developers, with hours that overlap yours.',
     h1: 'Your software development partner for US businesses',
     intro: 'We build custom software, web and mobile apps and AI automation for US companies — as a fixed-price project or as dedicated developers who join your team.',
     context: [
-      'US companies come to us for two reasons: they need something built and want a partner who will own it end to end, or they need more development capacity without the cost and delay of hiring.',
+      'US companies usually need one of two things: they need something built and want a partner who will own it end to end, or they need more development capacity without the cost and delay of hiring.',
       'For projects, we agree a clear scope, timeline and price before any build starts, then show working software every week so there are no surprises at the end. For capacity, our dedicated developers join your stand-ups, work in your tools and follow your process.',
       'Either way, you get one point of contact, written updates you can forward to your stakeholders, and code that belongs to you.'
     ],
     why: [
-      ['Overlapping hours', 'We work Eastern Time hours, with overlap for Central and Pacific teams.'],
+      ['Overlapping hours', "We agree overlap hours with your team, whether you're on Eastern, Central or Pacific time."],
       ['Clear contracts', 'Written scope, NDAs on request, and IP that transfers to you on payment.'],
       ['Flexible models', 'Fixed-price projects, monthly retainers or dedicated developers.']
     ],
@@ -147,12 +147,12 @@ const locations = [
     h1: 'Software development for UK businesses',
     intro: 'We build custom software, web apps and e-commerce for UK businesses, and we take over existing projects that need a reliable team to keep them moving.',
     context: [
-      'A lot of UK work we see starts with an existing product: a platform built by a freelancer who moved on, an agency that became too expensive, or an in-house project that stalled. We are comfortable picking these up.',
-      'We begin with a short, fixed-price audit of the code, hosting and access. You get a plain-English report of what is working, what is risky and what we would fix first, so you can decide what to do next with full information.',
+      'Many UK projects start with an existing product: a platform built by a freelancer who moved on, an agency that became too expensive, or an in-house project that stalled. We are comfortable picking these up.',
+      'We begin with a short audit of the code, hosting and access. You get a plain-English report of what is working, what is risky and what we would fix first, so you can decide what to do next with full information.',
       'For new builds, we follow the same route as every project: discover, plan, design, build in short sprints with weekly demos, launch, and support. We build privacy-first, collecting only the data a feature needs and documenting where it lives.'
     ],
     why: [
-      ['UK hours overlap', 'Our working day overlaps with UK business hours for calls and releases.'],
+      ['UK hours overlap', 'We agree overlap hours with UK business hours at the start, so calls, updates and releases happen during your day.'],
       ['Takeovers welcome', 'A short audit, an honest report, then a plan — no lock-in.'],
       ['Privacy-first builds', 'Minimal data collection, access controls and clear records of where data is stored.']
     ],
@@ -161,7 +161,7 @@ const locations = [
     work: ['ultra-blaze', 'surepay'],
     faq: [
       { q: 'Can you take over a project another team built?', a: 'Yes. We start with a short audit, give you an honest written report and a prioritised plan, and then quote for the work.' },
-      { q: 'Do you work UK hours?', a: 'Our working day overlaps with UK business hours, so calls, updates and releases happen during your day.' },
+      { q: 'Do you work UK hours?', a: 'We agree overlap hours with UK business hours at the start, so calls, updates and releases happen during your day.' },
       { q: 'How do you handle personal data?', a: 'We build privacy-first: we collect only what each feature needs, restrict access, and document where data is stored. If you have specific compliance requirements, tell us at the start and we will plan for them.' },
       { q: 'What currency do you quote in?', a: 'Tell us your preferred currency when you start a project and we will confirm it in your quote.' }
     ]

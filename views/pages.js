@@ -81,7 +81,7 @@ function home() {
 
 <section class="band" aria-labelledby="proc-h">
   <div class="wrap">
-    <div class="sec-head"><div class="stack"><h2 id="proc-h">How we work</h2><p class="lead">You always know what's happening and what's next.</p></div><a class="more" href="/process">Our process →</a></div>
+    <div class="sec-head"><div class="stack"><h2 id="proc-h">Your route from idea to launch</h2><p class="lead">You always know what's happening and what's next.</p></div><a class="more" href="/process">Our process →</a></div>
     ${route()}
   </div>
 </section>
@@ -89,7 +89,7 @@ function home() {
 <section class="band soft" aria-labelledby="ind-h">
   <div class="wrap">
     <div class="sec-head"><div class="stack"><h2 id="ind-h">Industries we build for</h2><p class="lead">We learn your rules before we build.</p></div><a class="more" href="/industries">Explore industries →</a></div>
-    <div class="tiles tiles-sm">${industries.map(i => html`<a class="tile" href="/industries#${indId(i.name)}">${icon(INDUSTRY[i.name] || 'briefcase', { tone: 'green' })}<span>${i.name}</span></a>`)}<a class="tile tile-gold" href="/start-a-project">${icon('rocket', { tone: 'ink' })}<span>Yours? We take on any industry</span></a></div>
+    <div class="tiles tiles-sm">${industries.map(i => html`<a class="tile" href="/industries#${indId(i.name)}">${icon(INDUSTRY[i.name] || 'briefcase', { tone: 'green' })}<span>${i.name}</span></a>`)}<a class="tile tile-gold" href="/start-a-project">${icon('rocket', { tone: 'ink' })}<span>Don't see yours? We take on any industry</span></a></div>
   </div>
 </section>
 
@@ -109,7 +109,7 @@ function home() {
 
 <section class="band-sm" aria-labelledby="tech-h">
   <div class="wrap stack" style="gap:18px">
-    <div><h2 id="tech-h">Our tech stack</h2><p class="lead" style="margin-top:8px">The languages, platforms and tools our team works in every day.</p></div>
+    <div><h2 id="tech-h">Our tech stack</h2><p class="lead" style="margin-top:8px">The languages, platforms and tools we build with.</p></div>
     <div class="marquee" aria-hidden="true"><div class="mq-track">${[0, 1].map(() => html`<div class="mq-set">${["AWS", "Google Cloud", "Node.js", "Python", "TypeScript", "React", "Next.js", "Flutter", "PostgreSQL", "MongoDB", "Docker", "Stripe", "OpenAI", "Anthropic Claude", "Telegram Bot API", "WhatsApp Cloud API", "Figma", "Firebase", "Cloudflare", "Swift", "Kotlin", "Tailwind CSS"].map(t => techChip(t))}</div>`)}</div></div>
     <div class="stack-grid">${techStack.map(g => html`<div class="stack-group"><h3>${g.name}</h3><div class="chips">${g.items.map(t => techChip(t))}</div></div>`)}</div>
   </div>
@@ -259,7 +259,7 @@ const processFaq = [
   { q: 'Do I own the code?', a: 'Yes. On final payment, the code, designs and accounts are yours.' },
   { q: 'Do you sign NDAs?', a: 'Yes, before we see anything confidential.' },
   { q: 'Can you work with my existing team or code?', a: 'Yes. We can join an existing project, audit your code, or take it over.' },
-  { q: 'What time zone do you work in?', a: 'Our team works across time zones, so we overlap with clients in Africa, Europe and North America.' },
+  { q: 'What time zone do you work in?', a: 'We agree overlap hours with you at the start of the project, wherever you are.' },
   { q: 'What happens after launch?', a: 'You can take it from there, or keep us on a care plan for hosting, updates and fixes.' }
 ];
 function processPage() {
@@ -276,9 +276,9 @@ function processPage() {
 
 // ---------- Agencies ----------
 const agencyFaq = [
-  { q: 'Will you contact our client directly?', a: 'No, unless you ask us to.' },
-  { q: 'Can you join calls as part of our team?', a: 'Yes, under your brand.' },
-  { q: 'Who owns the work?', a: 'You (and your client), on payment.' }
+  { q: 'Will you contact our client directly?', a: 'No. We only speak to your client if you ask us to, and then under your brand.' },
+  { q: 'Can you join calls as part of our team?', a: 'Yes. We join as part of your team, under your brand and, if you prefer, your email.' },
+  { q: 'Who owns the work?', a: 'Your agency and your client, once the work is paid for. We keep no rights to reuse it.' }
 ];
 function agenciesPage() {
   const body = html`
@@ -290,7 +290,7 @@ function agenciesPage() {
 <div class="card card-ico">${icon('wrench')}<h3>Maintenance</h3><p class="muted">Ongoing updates and fixes for your client sites.</p></div>
 </div></div></section>
 <section class="band soft"><div class="wrap grid g2" style="gap:56px">
-<div class="stack"><h2>How it works</h2><ol style="padding-left:22px;display:flex;flex-direction:column;gap:10px"><li>You send the brief, or bring us into a call under your brand.</li><li>We send a quote and timeline.</li><li>NDA and agreement signed.</li><li>We build; you present to your client.</li><li>We hand over cleanly and support as needed.</li></ol></div>
+<div class="stack"><h2>How it works</h2><ol style="padding-left:22px;display:flex;flex-direction:column;gap:10px"><li>You send the brief, or bring us into a call under your brand.</li><li>We send a quote and timeline.</li><li>We both sign an NDA and a short agreement.</li><li>We build; you present to your client.</li><li>We hand over cleanly and support as needed.</li></ol></div>
 <div class="stack"><h2>Our promises</h2><ul class="checklist" style="grid-template-columns:1fr"><li>NDA by default</li><li>Your brand only</li><li>No contact with your client unless you ask</li><li>Clean code and documentation</li><li>Clear pricing that protects your margin</li></ul></div>
 </div></section>
 <section class="band"><div class="wrap" style="max-width:880px"><h2 style="margin-bottom:24px">Questions</h2>${faqBlock(agencyFaq)}</div></section>`;
@@ -301,16 +301,16 @@ function agenciesPage() {
 function aboutPage() {
   const initials = n => n.split(' ').filter(Boolean).map(p => p[0]).slice(0, 2).join('');
   const body = html`
-<section class="page-hero"><div class="wrap">${crumbs([['Home', '/'], ['About', '/about']])}<h1>About Maple Journey Technologies</h1><p class="lead">We're a full-service digital studio. We build for clients anywhere — and we build our own products too.</p></div></section>
+<section class="page-hero"><div class="wrap">${crumbs([['Home', '/'], ['About', '/about']])}<h1>About Maple Journey Technologies</h1><p class="lead">We design, build and run software for businesses anywhere — and we run our own live products too.</p></div></section>
 <section class="band"><div class="wrap grid g2" style="gap:56px;align-items:center">
-<div class="stack"><h2>Our story</h2><p>Maple Journey started with a simple idea: the best way to prove you can build is to build. Our team built and launched our own products — a mobile-money escrow app, an online delivery store, payment tools and more. Today we bring that same hands-on experience to businesses around the world, from first sketch to live product and beyond.</p></div>
+<div class="stack"><h2>Our story</h2><p>Maple Journey started with a simple idea: the best way to prove you can build is to build. Our team built and launched our own products — <a href="/work/surepay">SurePay</a>, a mobile-money escrow platform, and <a href="/work/ultra-blaze">Ultra Blaze</a>, a delivery store with its own Telegram ordering bot. Today we bring that same hands-on experience to businesses around the world, from first sketch to live product and beyond.</p></div>
 <img src="/img/hero-leaf.svg" alt="" width="600" height="560" loading="lazy">
 </div></section>
 <section class="band soft"><div class="wrap"><h2 style="margin-bottom:22px">What we stand for</h2><div class="grid g4">
-<div class="card card-ico">${icon('handshake')}<h3>Honest</h3><p class="muted">Clear quotes, clear timelines, no hidden costs, no fake promises.</p></div>
-<div class="card card-ico">${icon('zap')}<h3>Fast</h3><p class="muted">Quick replies, weekly progress, no projects left waiting.</p></div>
-<div class="card card-ico">${icon('key')}<h3>Owner-minded</h3><p class="muted">We treat your product like it's ours, because we run products too.</p></div>
-<div class="card card-ico">${icon('shield')}<h3>Built to last</h3><p class="muted">Clean code, documentation and a proper handover.</p></div>
+<div class="card card-ico">${icon('handshake')}<h3>Honest pricing</h3><p class="muted">A written quote before work starts. If the scope changes, you see the new price before we build it.</p></div>
+<div class="card card-ico">${icon('zap')}<h3>Weekly progress</h3><p class="muted">A working demo every week and a short written update you can forward.</p></div>
+<div class="card card-ico">${icon('key')}<h3>Owner-minded</h3><p class="muted">We run SurePay and Ultra Blaze ourselves, so we build what we'd want to maintain.</p></div>
+<div class="card card-ico">${icon('shield')}<h3>Built to hand over</h3><p class="muted">Clean, documented code, and a full handover of code, accounts and logins at the end.</p></div>
 </div></div></section>
 <section class="band"><div class="wrap"><h2 style="margin-bottom:22px">The team</h2><div class="grid g3">${team.map(t => html`<div class="card" style="flex-direction:row;align-items:center;gap:18px"><span class="avatar" aria-hidden="true">${initials(t.name)}</span><div><h3>${t.name}</h3>${t.role ? html`<p class="muted">${t.role}</p>` : ''}</div></div>`)}</div></div></section>
 `;

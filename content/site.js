@@ -27,7 +27,7 @@ const company = {
 
 const groups = [
   { id: 'build', name: 'Build', line: 'Software, apps and platforms that work on day one and keep working as you grow.', card: 'Custom software, websites, mobile apps, e-commerce, payments, APIs and bots.' },
-  { id: 'design', name: 'Design', line: 'Clear interfaces and strong brands, tested with real users before we write code.', card: 'UI/UX, branding and prototypes people understand at first glance.' },
+  { id: 'design', name: 'Design', line: 'Clear interfaces and strong brands, agreed with you before we write code.', card: 'UI/UX, branding and prototypes people understand at first glance.' },
   { id: 'ai', name: 'AI & Automation', line: 'Practical AI that answers customers, handles routine work and creates content.', card: 'Chatbots, assistants and automations that save your team hours.' },
   { id: 'grow', name: 'Grow', line: 'Marketing that brings in customers you can measure, not just likes.', card: 'SEO, social media, paid ads and content that bring in customers.' },
   { id: 'run', name: 'Run', line: 'Hosting, updates and people to keep your product fast, safe and moving.', card: 'Hosting, maintenance and dedicated developers to keep you moving.' }
@@ -52,21 +52,21 @@ const industries = [
   { name: 'Health & wellness', items: ['Clinic websites', 'Appointment booking', 'Patient portals, privacy first'] },
   { name: 'Real estate', items: ['Listing sites', 'Lead capture', 'Agent dashboards'] },
   { name: 'Media & entertainment', items: ['Streaming and content platforms', 'Creator tools', 'Fan apps'] },
-  { name: 'Government & NGOs', items: ['Public portals', 'Records and ID systems', 'Reporting dashboards'] },
+  { name: 'Government & NGOs', items: ['Public portals', 'Application and registration portals', 'Reporting dashboards'] },
   { name: 'Startups', items: ['MVPs', 'Pitch-ready prototypes', 'Scaling from first users to growth'] }
 ];
 
 const whys = [
   { t: 'We build fintech ourselves.', d: "Mobile money, escrow and payment APIs aren't theory to us — our own products run on them." },
   { t: 'One team, start to finish.', d: 'Strategy, design, development, launch and marketing under one roof. One point of contact.' },
-  { t: 'Global team, your hours.', d: 'We work across time zones, so we overlap with clients in Africa, Europe and North America.' },
+  { t: 'Your hours, agreed upfront.', d: 'We agree overlap hours with you at the start, so calls, updates and fixes happen during your working day.' },
   { t: 'You own everything.', d: 'Your code, your accounts, your data. We hand over cleanly, every time.' }
 ];
 
 const models = [
   { t: 'Fixed-price project', d: 'Clear scope, fixed quote, agreed milestones. Best for defined builds.' },
   { t: 'Monthly retainer', d: 'Ongoing design, development or marketing for a set monthly fee.' },
-  { t: 'Dedicated developer', d: 'A full-time developer from our team, working as part of yours.' },
+  { t: 'Dedicated developer', d: 'A developer from our team who works in your tools, on your product, month to month.' },
   { t: 'White-label for agencies', d: 'We build under your brand. Your client never needs to know.', href: '/agencies' }
 ];
 
@@ -119,7 +119,7 @@ const work = [
     built: 'One store with two ways in: a fast website with checkout, and a Telegram bot that lets regulars reorder without leaving the chat. Both feed the same order dashboard, so nothing gets missed.',
     features: ['Online store with product catalogue and checkout', 'Telegram bot for browsing and ordering in chat', 'Order notifications for the store team', 'Admin dashboard for products and orders', 'Order tracking for customers', 'Brand identity and logo'],
     stack: (env.STACK_ULTRABLAZE || '').split(',').map(s => s.trim()).filter(Boolean),
-    parts: ['Online store', 'Telegram ordering bot', 'Shipping API', 'Stripe checkout service', 'Channel posting service', 'Hosted on Railway']
+    parts: ['Online store', 'Telegram ordering bot', 'Delivery and shipping API', 'Stripe checkout service', 'Telegram channel auto-posting', 'Hosted on Railway']
   }
 ];
 

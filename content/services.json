@@ -332,7 +332,7 @@
    },
    {
     "q": "Can you build an API for our mobile app?",
-    "a": "Yes."
+    "a": "Yes. We design the API around what the app needs, document it with OpenAPI and secure it with proper authentication."
    }
   ],
   "related": [
@@ -407,12 +407,12 @@
   "who": "Teams starting a new product, products with users getting lost, and developers who need clear designs to build from.",
   "get": "Clickable designs your users can test, a reusable design system, and files your developers can build from directly.",
   "included": [
-   "User research and interviews",
+   "User journeys built from your customer insight",
    "User journeys and flows",
    "Wireframes",
    "High-fidelity UI design",
    "Clickable prototypes",
-   "Usability testing",
+   "Click-through review with you and real users",
    "Design system and components",
    "Developer hand-off in Figma"
   ],
@@ -420,7 +420,6 @@
   "tech": [
    "Figma",
    "FigJam",
-   "Maze",
    "Lottie"
   ],
   "faq": [
@@ -434,7 +433,7 @@
    },
    {
     "q": "Do I own the design files?",
-    "a": "Yes."
+    "a": "Yes. On final payment you get the Figma files and every exported asset."
    },
    {
     "q": "Can you improve our existing app?",
@@ -489,7 +488,7 @@
    },
    {
     "q": "Can you refresh an existing brand?",
-    "a": "Yes."
+    "a": "Yes. We keep what people already recognise and modernise the rest, so you don't lose the trust you've built."
    }
   ],
   "related": [
@@ -701,7 +700,7 @@
    },
    {
     "q": "Can you also write the captions?",
-    "a": "Yes."
+    "a": "Yes — product descriptions, captions and ad copy written in your brand's tone."
    }
   ],
   "related": [
@@ -780,7 +779,6 @@
    "Captions and hashtags",
    "Scheduling and posting",
    "Community management",
-   "Influencer and creator outreach",
    "Monthly analytics report"
   ],
   "techLabel": "Platforms",
@@ -824,7 +822,7 @@
   "metaTitle": "PPC Management | Google, Meta & TikTok Ads | Maple Journey",
   "metaDesc": "Paid ads on Google, Meta, TikTok and LinkedIn, managed to bring leads and sales at a cost that makes sense.",
   "h1": "PPC advertising",
-  "intro": "Paid ads that bring leads and sales — tracked to the last click.",
+  "intro": "Paid ads that bring leads and sales — with tracking that shows what each one costs you.",
   "who": "Businesses that want customers now, launches that need traffic, and advertisers spending without clear results.",
   "get": "Campaigns set up properly, tracked end to end, and improved every week to lower your cost per lead.",
   "included": [
@@ -913,7 +911,7 @@
    },
    {
     "q": "Do you write scripts?",
-    "a": "Yes."
+    "a": "Yes. Every video starts with a short script and storyboard you approve before we produce it."
    }
   ],
   "related": [
@@ -1015,11 +1013,11 @@
    },
    {
     "q": "How fast do you respond?",
-    "a": "Response times are set in your plan."
+    "a": "Your plan sets one response time for urgent issues and one for everyday requests, so you always know what to expect."
    },
    {
     "q": "Is there a contract length?",
-    "a": "Plans are monthly; owner to confirm minimum term."
+    "a": "Plans run month to month. Any minimum term is agreed with you and written into your plan before you start."
    },
    {
     "q": "What if I need a bigger feature?",
@@ -1038,35 +1036,30 @@
   "group": "run",
   "name": "Dedicated developers",
   "metaTitle": "Hire Dedicated Developers | Maple Journey Technologies",
-  "metaDesc": "Add full-time developers, designers or marketers from our team to yours — managed by us, working for you.",
+  "metaDesc": "Add a dedicated developer or designer from our team to yours — working in your tools, on your product, billed monthly.",
   "h1": "Dedicated developers",
   "intro": "Add skilled people to your team without the hiring process.",
   "who": "Companies with a long-term product, agencies needing capacity, and teams that can't find local talent fast enough.",
-  "get": "A developer (or designer, or marketer) working full-time on your product, in your tools, with our team behind them.",
+  "get": "A developer or designer working on your product, in your tools, with our team behind them.",
   "included": [
    "Matching to your stack and needs",
-   "Trial period",
    "Full-time or part-time options",
    "Works in your tools (Slack, Jira, GitHub)",
    "Overlapping hours with your time zone",
-   "Replacement if it's not a fit",
    "Monthly billing"
   ],
   "techLabel": "Roles",
   "tech": [
+   "Full-stack developers",
    "Front-end developers",
    "Back-end developers",
-   "Full-stack developers",
    "Mobile developers",
-   "UI/UX designers",
-   "QA testers",
-   "DevOps engineers",
-   "Digital marketers"
+   "UI/UX designers"
   ],
   "faq": [
    {
     "q": "How quickly can someone start?",
-    "a": "We'll confirm availability when you enquire."
+    "a": "It depends on the skills you need. Tell us your stack and start date, and we'll confirm who is available and when."
    },
    {
     "q": "Do they work my hours?",
@@ -1074,11 +1067,11 @@
    },
    {
     "q": "Who manages them?",
-    "a": "You direct the work; we handle HR, equipment and backup."
+    "a": "You direct the day-to-day work; we handle the contract, billing and cover when they're away."
    },
    {
     "q": "What if it isn't working?",
-    "a": "We'll replace them."
+    "a": "Tell us early and we'll agree a fix together. Billing is monthly, so you're never locked in for long."
    }
   ],
   "related": [

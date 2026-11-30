@@ -47,14 +47,14 @@ const LOGO_W = img('img/logo-white.svg');
 
 // Copy below is taken from the live site (About, Agencies pages) — no new claims.
 const values = [
-  ['Honest', 'Clear quotes, clear timelines, no hidden costs, no fake promises.'],
-  ['Fast', 'Quick replies, weekly progress, no projects left waiting.'],
-  ['Owner-minded', "We treat your product like it's ours, because we run products too."],
-  ['Built to last', 'Clean code, documentation and a proper handover.']
+  ['Honest pricing', 'A written quote before work starts. If the scope changes, you see the new price before we build it.'],
+  ['Weekly progress', 'A working demo every week and a short written update you can forward.'],
+  ['Owner-minded', "We run SurePay and Ultra Blaze ourselves, so we build what we'd want to maintain."],
+  ['Built to hand over', 'Clean, documented code, and a full handover of code, accounts and logins at the end.']
 ];
 const agency = {
   take: [['Overflow projects', 'When your team is full, we deliver.'], ['Full builds', 'Websites, web apps, mobile apps and platforms from scratch.'], ['Specialist work', 'Payments, mobile money, bots, AI and integrations.'], ['Maintenance', 'Ongoing updates and fixes for your client sites.']],
-  how: ['You send the brief, or bring us into a call under your brand.', 'We send a quote and timeline.', 'NDA and agreement signed.', 'We build; you present to your client.', 'We hand over cleanly and support as needed.'],
+  how: ['You send the brief, or bring us into a call under your brand.', 'We send a quote and timeline.', 'We both sign an NDA and a short agreement.', 'We build; you present to your client.', 'We hand over cleanly and support as needed.'],
   promises: ['NDA by default', 'Your brand only', 'No contact with your client unless you ask', 'Clean code and documentation', 'Clear pricing that protects your margin']
 };
 
@@ -118,11 +118,11 @@ raw('');
 // About
 interior(SEC.about, 'About us', `
   <h2>The best way to prove you can build is to build.</h2>
-  <p class="lead">Maple Journey Technologies is a full-service digital studio. We build for clients anywhere — and we build our own products too.</p>
+  <p class="lead">Maple Journey Technologies designs, builds and runs software for businesses anywhere — and we run our own live products too.</p>
   <div class="cols c-62">
     <div>
       <h3>Our story</h3>
-      <p>Maple Journey started with a simple idea: the best way to prove you can build is to build. Our team built and launched our own products — a mobile-money escrow app, an online delivery store, payment tools and more.</p>
+      <p>Maple Journey started with a simple idea: the best way to prove you can build is to build. Our team built and launched our own products — SurePay, a mobile-money escrow platform, and Ultra Blaze, a delivery store with its own Telegram ordering bot.</p>
       <p>Today we bring that same hands-on experience to businesses around the world, from first sketch to live product and beyond. We take on any digital job, of any size, from any country: custom software, websites, mobile apps, e-commerce, payments and fintech, bots, AI and automation, UI/UX and branding, SEO, social media, paid ads, hosting and ongoing support.</p>
     </div>
     <img class="illus" src="${img('img/hero-leaf.svg')}" alt="">
@@ -143,7 +143,7 @@ interior(SEC.why, 'Why Maple Journey', `
     <div><b>${S.stops.length}</b><span>clear delivery steps, from first call to growth</span></div>
   </div>
   <div class="whys">${S.whys.map((w, i) => `<div class="why">${ico(I.whys[i], 'lg')}<div><h3>${e(w.t)}</h3><p>${e(w.d)}</p></div></div>`).join('')}</div>
-  <div class="band-dark"><div><b>Africa, Europe and North America — same working day.</b><br>Our team works across time zones, so you get answers while you're still at your desk.</div><img src="${img('img/hero-devices.svg')}" alt=""></div>
+  <div class="band-dark"><div><b>Your hours, agreed upfront.</b><br>We agree overlap hours at the start, so you get answers during your working day.</div><img src="${img('img/hero-devices.svg')}" alt=""></div>
 `);
 
 // Services
@@ -235,7 +235,7 @@ interior(SEC.industries, 'Who we work with', `
 // Tech stack with brand logos
 interior(SEC.tech, 'Technology', `
   <h2>Our tech stack.</h2>
-  <p class="lead">The languages, platforms and tools our team works in every day.</p>
+  <p class="lead">The languages, platforms and tools we build with.</p>
   <div class="tstack">${S.techStack.map(g => `<div class="tg"><h4>${e(g.name)}</h4><div class="tchips">${g.items.map(t => `<span>${logo(t, 13, { inline: true })}${e(t)}</span>`).join('')}</div></div>`).join('')}</div>
 `);
 
