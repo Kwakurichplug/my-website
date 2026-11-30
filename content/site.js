@@ -115,11 +115,11 @@ const work = [
     services: ['ecommerce-development', 'chatbots-telegram-whatsapp', 'branding-logo-design'],
     metaTitle: 'Ultra Blaze | Delivery Store & Telegram Bot | Maple Journey',
     metaDesc: 'How we built Ultra Blaze, a GTA door-to-door delivery store with checkout, order tracking and a Telegram ordering bot.',
-    challenge: 'A local delivery business lives or dies on speed. Customers want to order in under a minute, from the app they already use, pay without friction and know exactly when their order will arrive. The store team needs every order in one place, not spread across DMs.',
+    challenge: 'Delivery customers want to order in under a minute, from the app they already use, pay without friction and know exactly when their order will arrive. The store team needs every order in one place, not spread across DMs.',
     built: 'One store with two ways in: a fast website with checkout, and a Telegram bot that lets regulars reorder without leaving the chat. Both feed the same order dashboard, so nothing gets missed.',
     features: ['Online store with product catalogue and checkout', 'Telegram bot for browsing and ordering in chat', 'Order notifications for the store team', 'Admin dashboard for products and orders', 'Order tracking for customers', 'Brand identity and logo'],
     stack: (env.STACK_ULTRABLAZE || '').split(',').map(s => s.trim()).filter(Boolean),
-    parts: ['Online store', 'Telegram ordering bot', 'Delivery and shipping API', 'Stripe checkout service', 'Telegram channel auto-posting', 'Hosted on Railway']
+    parts: ['Online store', 'Telegram ordering bot', 'Shipping API', 'Stripe checkout service', 'Telegram auto-posting', 'Hosted on Railway']
   }
 ];
 
