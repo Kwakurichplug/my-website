@@ -359,3 +359,12 @@ input,select,textarea{font-size:16px}
 .route-v{padding-left:0}
 .route{padding-top:8px}.route::before{top:35px}
 @media (max-width:860px){.route::before{top:36px;bottom:28px}}
+
+/* ---- Tech stack logos (v7) ---- */
+.tchip{display:inline-flex;align-items:center;gap:8px;background:#fff!important;border:1px solid var(--line);padding:6px 12px 6px 10px;font-weight:500;line-height:1.2}
+.tchip .tlogo{flex:none;display:block}
+.stack-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.stack-group{background:var(--bg-2);border-radius:var(--radius);padding:18px}
+.stack-group h3{font-size:13px;font-family:var(--body);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);margin-bottom:12px}
+.stack-group .chips{gap:8px}
+@media (max-width:560px){.tchip{font-size:13.5px;padding:5px 10px 5px 8px}.stack-group{padding:16px}}

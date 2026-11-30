@@ -1,4 +1,5 @@
 'use strict';
+const { techChip } = require('../lib/tech');
 const { html, raw } = require('../lib/html');
 const { page } = require('./layout');
 const S = require('../content/site');
@@ -59,7 +60,7 @@ function locationPage(l) {
 <section class="band soft"><div class="wrap">
   <h2 style="margin-bottom:12px">Payments we can connect</h2>
   <p class="muted" style="margin-bottom:24px">We connect your site or app to the payment methods your customers already use.</p>
-  <div class="chips">${l.payments.map(p => html`<span class="chip" style="background:#fff">${p}</span>`)}</div>
+  <div class="chips">${l.payments.map(p => techChip(p))}</div>
 </div></section>
 ${rel.length ? html`<section class="band"><div class="wrap"><h2 style="margin-bottom:32px">Related work</h2><div class="grid g2">${rel.map(miniCase)}</div></div></section>` : ''}
 <section class="band soft"><div class="wrap" style="max-width:880px">

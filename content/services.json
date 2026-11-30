@@ -998,15 +998,16 @@
    "Monthly health report",
    "Priority support channel"
   ],
-  "techLabel": "Tech",
+  "techLabel": "Stacks we support",
   "tech": [
-   "Works with most stacks: WordPress",
+   "WordPress",
    "Shopify",
-   "React/Next.js",
+   "React / Next.js",
    "Node.js",
    "Laravel",
    "Flutter",
-   "React Native"
+   "React Native",
+   "and most others"
   ],
   "faq": [
    {
@@ -1054,8 +1055,14 @@
   ],
   "techLabel": "Roles",
   "tech": [
-   "Front-end",
-   "back-end and full-stack developers · Mobile developers · UI/UX designers · QA testers · DevOps · Digital marketers"
+   "Front-end developers",
+   "Back-end developers",
+   "Full-stack developers",
+   "Mobile developers",
+   "UI/UX designers",
+   "QA testers",
+   "DevOps engineers",
+   "Digital marketers"
   ],
   "faq": [
    {

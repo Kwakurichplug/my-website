@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const S = require('../content/site');
 const { esc } = require('../lib/html');
+const { logo } = require('../lib/tech');
 
 const ROOT = path.join(__dirname, '..');
 const img = f => 'data:' + (f.endsWith('.svg') ? 'image/svg+xml' : 'image/png') + ';base64,' + fs.readFileSync(path.join(ROOT, 'public', f)).toString('base64');
@@ -91,7 +92,8 @@ const SEC = {
   work: { no: '04', name: 'Our work' },
   process: { no: '05', name: 'How we work' },
   engage: { no: '06', name: 'Working together' },
-  industries: { no: '07', name: 'Industries & team' }
+  industries: { no: '07', name: 'Industries & team' },
+  tech: { no: '08', name: 'Tech stack' }
 };
 
 // Cover
@@ -206,10 +208,15 @@ interior(SEC.engage, 'Working together', `
 interior(SEC.industries, 'Who we work with', `
   <h2>Industries we serve.</h2>
   <div class="ind">${S.industries.map(x => `<div${x.work ? ' class="proof"' : ''}><h3>${ico(I.ind[x.name], 'sm')}${e(x.name)}</h3><p>${e(x.items.join(' · '))}</p>${x.work ? `<span class="pf">Proof: ${e(S.work.find(w => w.slug === x.work).name)}</span>` : ''}</div>`).join('')}</div>
-  <h3 style="margin-top:8mm">Technology we use</h3>
-  <div class="chips">${S.tech.map(t => `<span>${e(t)}</span>`).join('')}</div>
-  <h3 style="margin-top:8mm">The team</h3>
+  <h3 style="margin-top:10mm">The team</h3>
   <div class="team">${S.team.map(t => `<div><span class="av">${t.name.split(' ').map(p => p[0]).slice(0, 2).join('')}</span><div><b>${e(t.name)}</b>${t.role ? `<span>${e(t.role)}</span>` : ''}</div></div>`).join('')}</div>
+`);
+
+// Tech stack with brand logos
+interior(SEC.tech, 'Technology', `
+  <h2>Our tech stack.</h2>
+  <p class="lead">The languages, platforms and tools our team works in every day.</p>
+  <div class="tstack">${S.techStack.map(g => `<div class="tg"><h4>${e(g.name)}</h4><div class="tchips">${g.items.map(t => `<span>${logo(t, 13)}${e(t)}</span>`).join('')}</div></div>`).join('')}</div>
 `);
 
 // Back cover
@@ -366,6 +373,12 @@ a{color:var(--red);text-decoration:none}
 .back .cta{align-self:flex-start;margin-top:10mm;background:var(--red);color:#fff;font:600 12pt/1 Inter;padding:5mm 8mm;border-radius:8px}
 .back .end{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;font-size:8.5pt;color:#C9CDD4}
 .back .end img{width:62mm}
+.tstack{display:grid;grid-template-columns:repeat(3,1fr);gap:3.5mm;margin-top:3mm}
+.tg{background:var(--bg-2);border-radius:10px;padding:4mm}
+.tg h4{font:600 7.5pt/1 Inter;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);margin-bottom:3mm}
+.tchips{display:flex;flex-wrap:wrap;gap:1.8mm}
+.tchips span{display:inline-flex;align-items:center;gap:1.6mm;background:#fff;border:1px solid var(--line);border-radius:999px;padding:1.1mm 2.6mm 1.1mm 2.2mm;font-size:8pt;font-weight:500}
+.tchips svg{flex:none}
 /* icons */
 .ic{display:inline-grid;place-items:center;flex:none;width:8.5mm;height:8.5mm;border-radius:2.4mm;background:var(--red-50);color:var(--red-dark)}
 .ic svg{width:4.6mm;height:4.6mm}

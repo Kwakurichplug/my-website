@@ -18,6 +18,8 @@
     "pg": "^8.13.1"
   },
   "devDependencies": {
-    "lucide-static": "^0.460.0"
+    "devicon": "^2.16.0",
+    "lucide-static": "^0.460.0",
+    "simple-icons": "^13.21.0"
   }
 }

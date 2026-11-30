@@ -2,7 +2,8 @@
 const { html } = require('../lib/html');
 const { page, waLink } = require('./layout');
 const S = require('../content/site');
-const { company, groups, stops, industries, whys, models, tech, team, work, services } = S;
+const { company, groups, stops, industries, whys, models, tech, techStack, team, work, services } = S;
+const { techChip } = require('../lib/tech');
 const { icon, SERVICE, GROUP, INDUSTRY, STOP } = require('../lib/icons');
 
 const svc = slug => services.find(s => s.slug === slug);
@@ -96,8 +97,8 @@ function home() {
 
 <section class="band-sm" aria-labelledby="tech-h">
   <div class="wrap stack" style="gap:18px">
-    <h2 id="tech-h" style="font-size:18px">Tools we build with</h2>
-    <div class="chips">${tech.map(t => html`<span class="chip">${t}</span>`)}</div>
+    <div><h2 id="tech-h">Our tech stack</h2><p class="lead" style="margin-top:8px">The languages, platforms and tools our team works in every day.</p></div>
+    <div class="stack-grid">${techStack.map(g => html`<div class="stack-group"><h3>${g.name}</h3><div class="chips">${g.items.map(t => techChip(t))}</div></div>`)}</div>
   </div>
 </section>`;
   return page({
@@ -162,7 +163,7 @@ function servicePage(s) {
   <div class="wrap">
     <h2 style="margin-bottom:22px">What's included</h2>
     <ul class="checklist">${s.included.map(i => html`<li>${i}</li>`)}</ul>
-    <div class="stack" style="margin-top:32px;gap:16px"><h3>${s.techLabel === 'Tech' ? 'What we build with' : s.techLabel}</h3><div class="chips">${s.tech.map(t => html`<span class="chip" style="background:#fff">${t}</span>`)}</div></div>
+    <div class="stack" style="margin-top:32px;gap:16px"><h3>${s.techLabel === 'Tech' ? 'What we build with' : s.techLabel}</h3><div class="chips">${s.tech.map(t => techChip(t))}</div></div>
   </div>
 </section>
 <section class="band">
@@ -221,7 +222,7 @@ function caseStudy(w) {
   <div class="stack"><h2>The challenge</h2><p>${w.challenge}</p></div>
   <div class="stack"><h2>What we built</h2><p>${w.built}</p><ul class="checklist" style="grid-template-columns:1fr;margin-top:8px">${w.features.map(f => html`<li>${f}</li>`)}</ul></div>
 </div></section>
-${w.stack.length ? html`<section class="band-sm soft"><div class="wrap stack" style="gap:16px"><h2 style="font-size:21px">Tech stack</h2><div class="chips">${w.stack.map(t => html`<span class="chip" style="background:#fff">${t}</span>`)}</div></div></section>` : ''}
+${w.stack.length ? html`<section class="band-sm soft"><div class="wrap stack" style="gap:16px"><h2 style="font-size:21px">Tech stack</h2><div class="chips">${w.stack.map(t => techChip(t))}</div></div></section>` : ''}
 <section class="band"><div class="wrap"><h2 style="margin-bottom:22px">Next project</h2><div class="grid g2">${caseCard(next)}</div></div></section>`;
   const cw = { '@context': 'https://schema.org', '@type': 'CreativeWork', name: w.name, description: w.summary, url: company.siteUrl + path, creator: { '@type': 'Organization', name: company.name } };
   return page({ title: w.metaTitle, description: w.metaDesc, path, body, schema: [cw, crumbSchema(bc)], ogImage: w.cover });

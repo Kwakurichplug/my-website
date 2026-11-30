@@ -71,7 +71,20 @@ const models = [
   { t: 'White-label for agencies', d: 'We build under your brand. Your client never needs to know.', href: '/agencies' }
 ];
 
-const tech = ['React', 'Next.js', 'Node.js', 'TypeScript', 'Flutter', 'React Native', 'PostgreSQL', 'MongoDB', 'Railway', 'AWS', 'Stripe', 'Paystack', 'MTN MoMo', 'OpenAI', 'Anthropic Claude', 'Figma', 'Google Ads', 'Meta Ads'];
+// Tech stack, grouped. Drawn from the service pages (services.json); JavaScript, Dart and
+// PHP are the languages behind React/Node, Flutter and Laravel/WordPress; Redis runs SurePay.
+const techStack = [
+  { name: 'Languages', items: ['TypeScript', 'JavaScript', 'Python', 'Swift', 'Kotlin', 'Dart', 'PHP'] },
+  { name: 'Web & front-end', items: ['React', 'Next.js', 'Tailwind CSS', 'WordPress', 'Shopify', 'WooCommerce'] },
+  { name: 'Mobile', items: ['Flutter', 'React Native', 'Swift', 'Kotlin', 'Firebase'] },
+  { name: 'Back-end & data', items: ['Node.js', 'Python', 'Laravel', 'PostgreSQL', 'MongoDB', 'Redis', 'Supabase', 'GraphQL'] },
+  { name: 'Cloud & DevOps', items: ['AWS', 'Google Cloud', 'Railway', 'Vercel', 'Cloudflare', 'Docker', 'GitHub Actions'] },
+  { name: 'Payments', items: ['Stripe', 'Paystack', 'Flutterwave', 'MTN MoMo', 'Telecel Cash', 'Hubtel'] },
+  { name: 'AI, bots & automation', items: ['OpenAI', 'Anthropic Claude', 'LangChain', 'Telegram Bot API', 'WhatsApp Cloud API', 'n8n', 'Make', 'Zapier'] },
+  { name: 'Design', items: ['Figma', 'Adobe Photoshop', 'Adobe Illustrator', 'Canva'] },
+  { name: 'Marketing & analytics', items: ['Google Ads', 'Meta Ads', 'TikTok Ads', 'Google Analytics 4', 'Google Search Console', 'Semrush'] }
+];
+const tech = [...new Set(techStack.flatMap(g => g.items))];
 
 const team = [
   { name: 'Elvis Asamoah Edusei', role: env.ROLE_ELVIS || '' },
@@ -110,4 +123,4 @@ const work = [
 
 const services = require('./services.json');
 
-module.exports = { company, groups, stops, industries, whys, models, tech, team, work, services };
+module.exports = { company, groups, stops, industries, whys, models, tech, techStack, team, work, services };
