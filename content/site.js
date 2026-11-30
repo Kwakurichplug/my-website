@@ -104,7 +104,9 @@ const work = [
     challenge: 'Online buying and selling between strangers is risky. Buyers fear paying and receiving nothing; sellers fear sending goods and not being paid. Mobile money is the most common way to pay, but it offers no protection on its own.',
     built: 'A trusted middle step. The buyer pays into SurePay with mobile money, the money is held safely, and it is released to the seller only when the buyer confirms delivery.',
     features: ['Transaction creation and sharing', 'Mobile-money payments in and out', 'Held-funds status for both sides', 'Delivery confirmation and release', 'Dispute handling', 'Notifications', 'Admin dashboard'],
-    stack: (env.STACK_SUREPAY || '').split(',').map(s => s.trim()).filter(Boolean)
+    stack: (env.STACK_SUREPAY || '').split(',').map(s => s.trim()).filter(Boolean),
+    // Components as deployed on Railway (from the live project).
+    parts: ['Web app', 'API service', 'MongoDB database', 'Redis', 'Hosted on Railway']
   },
   {
     slug: 'ultra-blaze', name: 'Ultra Blaze', url: 'https://ultrablaze.store', cover: '/img/work/ultrablaze-og.jpg', shots: { desktop: '/img/work/ultrablaze-desktop.jpg', mobile: '/img/work/ultrablaze-mobile.jpg' },
@@ -117,7 +119,8 @@ const work = [
     challenge: 'Local delivery customers want to order in seconds, from the app they already use, and get clear updates.',
     built: 'A fast online store paired with a Telegram bot, so customers can browse and order on the web or right inside their chat app.',
     features: ['Online store with product catalogue and checkout', 'Telegram bot for browsing and ordering in chat', 'Order notifications for the store team', 'Admin to manage products and orders', 'Branding'],
-    stack: (env.STACK_ULTRABLAZE || '').split(',').map(s => s.trim()).filter(Boolean)
+    stack: (env.STACK_ULTRABLAZE || '').split(',').map(s => s.trim()).filter(Boolean),
+    parts: ['Online store', 'Telegram ordering bot', 'Shipping API', 'Stripe checkout service', 'Channel posting service', 'Hosted on Railway']
   }
 ];
 

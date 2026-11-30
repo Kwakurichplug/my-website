@@ -168,14 +168,32 @@ interior(SEC.services, 'Spotlight · Payments & fintech', `
   ${fx.faq && fx.faq.length ? `<h3 style="margin-top:9mm">Common questions</h3><div class="faq">${fx.faq.slice(0, 3).map(f => `<div><b>${e(f.q)}</b><p>${e(f.a)}</p></div>`).join('')}</div>` : ''}
 `);
 
+// Services in detail: every service with its "what's included" list (from services.json)
+const detailCard = sv => `<div class="dcard">
+  <div class="dhead">${ico(I.svc[sv.slug])}<h4>${e(sv.name)}</h4></div>
+  <p class="dintro">${e(sv.intro)}</p>
+  <ul class="ticks dl">${sv.included.map(x => `<li>${e(x)}</li>`).join('')}</ul>
+</div>`;
+const groupHead = id => { const g = S.groups.find(x => x.id === id); return `<div class="dgroup">${ico(I.group[id], 'solid sm')}<b>${e(g.name)}</b><span>${e(g.line)}</span></div>`; };
+const detailPage = (kicker, title, ids, skip = []) => interior(SEC.services, kicker, `
+  <h2 class="dtitle">${title}</h2>
+  ${ids.map(id => `${groupHead(id)}<div class="dgrid">${S.services.filter(x => x.group === id && !skip.includes(x.slug)).map(detailCard).join('')}</div>`).join('')}
+`, { secno: false });
+detailPage('Services in detail · Build', 'Build: what\'s included.', ['build'], ['fintech-payment-integration']);
+detailPage('Services in detail · Design', 'Design: what\'s included.', ['design']);
+detailPage('Services in detail · AI & Automation', 'AI and automation: what\'s included.', ['ai']);
+detailPage('Services in detail · Grow', 'Grow: what\'s included.', ['grow']);
+detailPage('Services in detail · Run', 'Run: what\'s included.', ['run']);
+
 // Case studies
 S.work.forEach(w => interior(SEC.work, `Our work · ${w.industry}`, `
   <h2>${e(w.name)}</h2>
   <p class="lead">${e(w.summary)}</p>
-  ${mockup(SHOT_KEY[w.slug], w.url.replace(/^https?:\/\//, ''))}
+  ${mockup(SHOT_KEY[w.slug], w.url.replace(/^https?:\/\//, ''), 'short')}
   <div class="cols">
     <div><h3>The challenge</h3><p>${e(w.challenge)}</p><h3>What we built</h3><p>${e(w.built)}</p>
-      <h3>Services delivered</h3><div class="chips">${w.services.map(svc).filter(Boolean).map(s => `<span>${e(s.name)}</span>`).join('')}</div></div>
+      <h3>Services delivered</h3><div class="chips">${w.services.map(svc).filter(Boolean).map(s => `<span>${e(s.name)}</span>`).join('')}</div>
+      ${w.parts && w.parts.length ? `<h3>Live architecture</h3><div class="chips arch">${w.parts.map(x => `<span>${ico(x.startsWith('Hosted') ? 'cloud' : /bot/i.test(x) ? 'bot' : /database|redis/i.test(x) ? 'database' : /api|service/i.test(x) ? 'server' : 'monitor', 'xs')}${e(x)}</span>`).join('')}</div>` : ''}</div>
     <div class="panel"><h3>Key features</h3><ul class="ticks">${w.features.map(f => `<li>${e(f)}</li>`).join('')}</ul>
       <div class="meta"><div><b>Platform</b>${e(w.platform)}</div><div><b>Market</b>${e(w.country)}</div>${w.stack.length ? `<div><b>Stack</b>${e(w.stack.join(', '))}</div>` : ''}</div>
       <p class="live">Live at <a href="${e(w.url)}">${e(w.url.replace(/^https?:\/\//, ''))}</a></p></div>
@@ -379,6 +397,21 @@ a{color:var(--red);text-decoration:none}
 .tchips{display:flex;flex-wrap:wrap;gap:1.8mm}
 .tchips span{display:inline-flex;align-items:center;gap:1.6mm;background:#fff;border:1px solid var(--line);border-radius:999px;padding:1.1mm 2.6mm 1.1mm 2.2mm;font-size:8pt;font-weight:500}
 .tchips svg{flex:none}
+.chips.arch span{display:inline-flex;align-items:center;gap:1.4mm;padding-left:1.4mm}
+.ic.xs{width:4.6mm;height:4.6mm;border-radius:1.2mm}.ic.xs svg{width:3mm;height:3mm}
+.mock.short .browser img{aspect-ratio:16/6.4}
+.mock.short .phone{width:28mm}
+.mock.short{margin-bottom:3mm}
+.dtitle{font-size:20pt;margin-bottom:4mm}
+.dgroup{display:flex;align-items:center;gap:3mm;margin:3mm 0 3mm;padding-bottom:2mm;border-bottom:2px solid var(--ink)}
+.dgroup b{font:700 12pt Montserrat;color:var(--red-dark)}
+.dgroup span{font-size:8.6pt;color:var(--ink-2)}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:3.5mm;margin-bottom:4mm}
+.dcard{border:1px solid var(--line);border-radius:10px;padding:3.6mm 4mm;break-inside:avoid}
+.dhead{display:flex;align-items:center;gap:2.6mm;margin-bottom:1.6mm}
+.dhead h4{font-size:10.4pt;margin:0}
+.dintro{font-size:8.6pt;color:var(--ink-2);line-height:1.42;margin-bottom:1.8mm}
+.dl li{font-size:8.4pt;margin:.9mm 0;line-height:1.35}
 /* icons */
 .ic{display:inline-grid;place-items:center;flex:none;width:8.5mm;height:8.5mm;border-radius:2.4mm;background:var(--red-50);color:var(--red-dark)}
 .ic svg{width:4.6mm;height:4.6mm}
