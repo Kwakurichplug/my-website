@@ -74,7 +74,7 @@ ${rel.length ? html`<section class="band"><div class="wrap"><h2 style="margin-bo
 // ---------- Blog ----------
 function postCard(p) {
   return html`<article class="post-card">
-  <a href="/blog/${p.slug}" tabindex="-1" aria-hidden="true"><img src="${p.cover}" alt="" width="840" height="472" loading="lazy"></a>
+  <a href="/blog/${p.slug}" tabindex="-1" aria-hidden="true"><img src="${p.cover}" alt="${p.title}" width="1200" height="675" loading="lazy"></a>
   <div class="post-card-body">
     <p class="label">${p.category}</p>
     <h3><a href="/blog/${p.slug}">${p.title}</a></h3>
@@ -116,6 +116,7 @@ function blogPost(p) {
   <p class="label" style="margin-bottom:10px">${p.category}</p>
   <h1>${p.title}</h1>
   <p class="meta" style="margin-top:16px">By ${p.author} · ${fmtDate(p.date)} · ${p.minutes} min read</p>
+  <img class="post-cover" src="${p.cover}" alt="" width="1200" height="675" fetchpriority="high">
 </div></section>
 <section class="band" style="padding-top:24px"><div class="wrap" style="max-width:860px">
   <div class="prose post-body">${raw(p.body)}</div>

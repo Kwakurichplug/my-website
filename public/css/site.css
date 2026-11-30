@@ -526,3 +526,27 @@ input,select,textarea{font-size:16px}
 .social-badges.on-dark .sbadge:hover{background:var(--brand);color:#fff}
 .site-footer a.ci{display:inline-flex;align-items:center;gap:8px}
 .site-footer a.ci svg{flex:none;opacity:.85}
+
+/* Blog: editorial elements */
+.post-body .tldr{background:#F4FAF6;border:1px solid #CFE6D8;border-left:4px solid var(--green);border-radius:12px;padding:18px 20px;margin:0 0 28px}
+.post-body .tldr p{margin:0}
+.post-body .tldr .tldr-h{font:700 13px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--green);margin-bottom:8px}
+.post-body .callout{background:var(--bg-2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:32px 0}
+.post-body .callout p{margin-bottom:10px}
+.post-body ul.checks{list-style:none;padding-left:0;margin:0}
+.post-body ul.checks li{position:relative;padding-left:30px;margin-bottom:8px}
+.post-body ul.checks li::before{content:'';position:absolute;left:2px;top:.45em;width:16px;height:16px;border-radius:4px;border:2px solid var(--green)}
+.post-body .tbl-wrap{overflow-x:auto;margin:16px 0 24px;border:1px solid var(--line);border-radius:12px;-webkit-overflow-scrolling:touch}
+.post-body .tbl{width:100%;border-collapse:collapse;font-size:.92em;min-width:520px}
+.post-body .tbl th{background:var(--bg-2);text-align:left;font-weight:600;padding:10px 14px;border-bottom:1px solid var(--line)}
+.post-body .tbl td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+.post-body .tbl tr:last-child td{border-bottom:0}
+.post-body code{font:.88em/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--bg-2);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+.post-body pre.code{background:#14161A;color:#E8EAED;border-radius:12px;padding:18px 20px;overflow-x:auto;margin:16px 0 24px}
+.post-body pre.code code{background:none;border:0;padding:0;color:inherit;font-size:13.5px;line-height:1.6}
+.post-body .ex{border-radius:10px;padding:12px 16px;margin:8px 0 12px;font-size:.95em}
+.post-body .ex span{display:block;font:700 12px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+.post-body .ex.bad{background:#FDF2F2;border:1px solid #F5D0D0}.post-body .ex.bad span{color:var(--red)}
+.post-body .ex.good{background:#F4FAF6;border:1px solid #CFE6D8}.post-body .ex.good span{color:var(--green)}
+.post-cover{display:block;width:100%;height:auto;border-radius:16px;margin-top:28px}
+@media (max-width:700px){.post-body .tbl{min-width:0;font-size:14px}.post-body .tbl th,.post-body .tbl td{padding:9px 10px}}
