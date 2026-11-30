@@ -344,3 +344,18 @@ input,select,textarea{font-size:16px}
 @media (max-width:860px){.hero-art{max-width:420px!important;justify-self:center}.hero-grid>img.hero-art{max-width:420px}}
 @media (max-width:560px){.tile{padding:12px;font-size:14px}.ico{width:38px;height:38px}}
 @media (max-width:560px){.tiles,.tiles-sm{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{flex-direction:column;align-items:flex-start;gap:8px;font-size:13.5px}.hero-points{flex-direction:row}}
+
+/* ---- Process "crest" badges (v6): solid tile, white icon, step number, hairline route ---- */
+.route::before,.route-v::before{background:linear-gradient(90deg,#F3C4C4,#F3C4C4);height:2px;top:27px;border-radius:1px}
+.route-v::before{width:2px;height:auto;left:27px;top:30px;bottom:30px}
+.stop i.crest,.route-v .step i.crest{position:relative;width:56px;height:56px;border:0;border-radius:16px;background:linear-gradient(155deg,#E23B3B 0%,var(--red) 45%,var(--red-dark) 100%);color:#fff;box-shadow:0 8px 18px -6px rgba(178,31,31,.45),inset 0 1px 0 rgba(255,255,255,.22);display:grid;place-items:center;flex:none}
+.crest b{position:absolute;right:-7px;top:-7px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#fff;color:var(--red-dark);font:700 10.5px/22px var(--body);letter-spacing:.02em;box-shadow:0 0 0 1.5px var(--red-50),0 2px 5px rgba(20,22,26,.12)}
+.route-v .step{grid-template-columns:56px minmax(0,1fr)}
+@media (max-width:860px){
+  .route::before{left:27px;right:auto;top:28px;bottom:28px;width:2px;height:auto}
+  .stop i.crest{width:56px;height:56px}
+}
+@media (max-width:560px){.stop i.crest,.route-v .step i.crest{width:52px;height:52px;border-radius:15px}.route::before{left:25px}.route-v::before{left:25px}.route-v .step{grid-template-columns:52px minmax(0,1fr)}}
+.route-v{padding-left:0}
+.route{padding-top:8px}.route::before{top:35px}
+@media (max-width:860px){.route::before{top:36px;bottom:28px}}

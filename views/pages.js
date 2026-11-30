@@ -25,7 +25,7 @@ function caseCard(w) {
 }
 
 function route() {
-  return html`<ol class="route">${stops.map(s => html`<li class="stop"><i aria-hidden="true">${icon(STOP[s.name], { badge: false, size: 18 })}</i><div><h3>${s.name}</h3><p>${s.line}</p></div></li>`)}</ol>`;
+  return html`<ol class="route">${stops.map(s => html`<li class="stop"><i class="crest" aria-hidden="true">${icon(STOP[s.name], { badge: false, size: 22 })}<b>${String(stops.indexOf(s) + 1).padStart(2, '0')}</b></i><div><h3>${s.name}</h3><p>${s.line}</p></div></li>`)}</ol>`;
 }
 
 // ---------- Home ----------
@@ -251,7 +251,7 @@ const processFaq = [
 function processPage() {
   const body = html`
 <section class="page-hero"><div class="wrap">${crumbs([['Home', '/'], ['Process', '/process']])}<h1>How we work</h1><p class="lead">Six clear stops from idea to launch. You know what's happening, what's next, and what you'll get at every step.</p></div></section>
-<section class="band"><div class="wrap" style="max-width:960px"><ol class="route-v">${stops.map(s => html`<li class="step"><i aria-hidden="true">${icon(STOP[s.name], { badge: false, size: 18 })}</i><div><h2 style="font-size:21px">${s.name}</h2><div class="cols"><div><p class="label">What happens</p><p>${s.what}</p></div><div><p class="label">You get</p><p>${s.get}</p></div></div></div></li>`)}</ol></div></section>
+<section class="band"><div class="wrap" style="max-width:960px"><ol class="route-v">${stops.map(s => html`<li class="step"><i class="crest" aria-hidden="true">${icon(STOP[s.name], { badge: false, size: 22 })}<b>${String(stops.indexOf(s) + 1).padStart(2, '0')}</b></i><div><h2 style="font-size:21px">${s.name}</h2><div class="cols"><div><p class="label">What happens</p><p>${s.what}</p></div><div><p class="label">You get</p><p>${s.get}</p></div></div></div></li>`)}</ol></div></section>
 <section class="band soft"><div class="wrap"><h2 style="margin-bottom:22px">Work with us your way</h2><div class="grid g4">${models.map(m => html`<div class="card"><h3>${m.t}</h3><p class="muted">${m.d}</p></div>`)}</div></div></section>
 <section class="band"><div class="wrap grid g2" style="gap:56px">
   <div class="stack"><h2>How we communicate</h2><ul class="checklist" style="grid-template-columns:1fr"><li>One point of contact for your project</li><li>Weekly demo and written update</li><li>Shared chat (WhatsApp or Slack) for quick questions</li><li>Shared project board so you can see every task</li></ul></div>

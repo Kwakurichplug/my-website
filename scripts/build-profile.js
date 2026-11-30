@@ -184,7 +184,7 @@ S.work.forEach(w => interior(SEC.work, `Our work · ${w.industry}`, `
 interior(SEC.process, 'How we work', `
   <h2>Six clear steps, from first call to growth.</h2>
   <p class="lead">You always know what's happening, what's next and what you'll get.</p>
-  <div class="steps">${S.stops.map((s, i) => `<div class="step"><div class="n">${ico(I.stop[s.name], 'lg')}<span>${String(i + 1).padStart(2, '0')}</span></div><div><h3>${e(s.name)} — ${e(s.line)}</h3><p>${e(s.what)}</p></div><div class="get"><small>You get</small>${e(s.get)}</div></div>`).join('')}</div>
+  <div class="steps">${S.stops.map((s, i) => `<div class="step"><div class="n">${ico(I.stop[s.name], 'lg solid')}<span>${String(i + 1).padStart(2, '0')}</span></div><div><h3>${e(s.name)} — ${e(s.line)}</h3><p>${e(s.what)}</p></div><div class="get"><small>You get</small>${e(s.get)}</div></div>`).join('')}</div>
 `);
 
 // Engagement + agencies
