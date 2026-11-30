@@ -280,7 +280,14 @@ const server = http.createServer((req, res) => {
 store.init().then(() => {
   server.listen(PORT, () => {
     console.log(`Maple Journey site on :${PORT} (store: ${store.kind}${PROD ? ', production' : ''})`);
-    require('./lib/smtp-pool').verifyAll().catch(e => console.warn('[mail:verify] error', e.message));
+    const pool = require('./lib/smtp-pool');
+    pool.verifyAll().then(async () => {
+      // Optional: MAIL_TEST_TO=someone@example.com sends one test email after each start-up.
+      const to = (process.env.MAIL_TEST_TO || '').trim();
+      if (!to || !pool.configured()) return;
+      const r = await pool.sendWithFallback({ to, subject: 'Maple Journey website — email test', text: `This is a test from the Maple Journey website (${new Date().toISOString()}). If you got this, lead emails work.` }, 'Maple Journey Technologies');
+      console.log(`[mail:test] to=${to} ${r.sent ? 'SENT via ' + r.via : 'FAILED'}`);
+    }).catch(e => console.warn('[mail:verify] error', e.message));
   });
 }).catch(err => { console.error('Storage failed to start:', err); process.exit(1); });
 
