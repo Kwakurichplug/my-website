@@ -737,3 +737,8 @@ tr.overdue td:first-child{box-shadow:inset 3px 0 0 #D62828}
 .adm-user .btn:hover{background:#fff;color:var(--ink)}
 .admin .card{background:#fff;border:1px solid var(--line);box-shadow:0 1px 2px rgba(16,24,40,.04)}
 .admin .table-wrap{background:#fff}
+.sig-preview{border:1px dashed var(--line);border-radius:14px;padding:18px;background:#fff;overflow-x:auto}
+.sig-help{margin-top:10px;font-size:14px}.sig-help summary{cursor:pointer;font-weight:600}.sig-help ol{padding-left:20px;margin:10px 0 0}.sig-help li{margin:0 0 8px;line-height:1.5}
+/* Show the signature exactly as mail apps will: ignore the site's own table/link styles */
+.sig-preview *{all:revert}
+.sig-preview{font-size:13px}

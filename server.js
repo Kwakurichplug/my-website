@@ -242,6 +242,7 @@ async function handle(req, res) {
         const [rows, stats] = await Promise.all([store.listLeads({ status, q: str(q.q, 100), assigned: who }), store.stats({ assigned: view === 'all' ? '' : user.email })]);
         return sendHtml(req, res, A.leads({ rows, stats, view, status, q: q.q, who, user, storeKind: store.kind, flash: str(q.flash, 300) }), 200, nc);
       }
+      if (p === '/admin/settings/signature') return send(req, res, 200, A.signaturePage({ user }), 'text/html; charset=utf-8', nc);
       if (p === '/admin/settings') return sendHtml(req, res, A.settings({ user, flash: str(q.flash, 300), error: str(q.error, 300) }), 200, nc);
       if (p === '/admin/team' && own) return sendHtml(req, res, A.team({ user, flash: str(q.flash, 300), error: str(q.error, 300) }), 200, nc);
       const tm = p.match(/^\/admin\/team\/([a-f0-9]{24})$/);
@@ -392,7 +393,9 @@ async function handle(req, res) {
         if (!user.id || user.id === 'env' || !storeReady) return back('/admin/settings', 'Settings are unavailable while the database is offline.', true);
         if (p.endsWith('profile')) {
           const name = str(b.name, 120); if (name.length < 2) return back('/admin/settings', 'Please enter your name.', true);
-          await store.updateUser(user.id, { name, title: str(b.title, 120), signature: str(b.signature, 600) }); await T.refresh();
+          const style = ['full', 'compact', 'plain', 'custom'].includes(str(b.sig_style)) ? str(b.sig_style) : 'full';
+          if (style === 'custom' && !str(b.signature, 600)) return back('/admin/settings', 'Write your own signature text, or pick another style.', true);
+          await store.updateUser(user.id, { name, title: str(b.title, 120), phone: str(b.phone, 40), sig_style: style, signature: str(b.signature, 600) }); await T.refresh();
           return back('/admin/settings', 'Profile saved.');
         }
         if (!sec.verifyPassword(str(b.current, 200), user.hash)) return back('/admin/settings', 'Your current password is not right.', true);

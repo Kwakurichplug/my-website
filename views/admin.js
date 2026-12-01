@@ -179,16 +179,45 @@ function teamEdit({ user, person, flash, error }) {
 <button class="btn btn-primary" type="submit">Save</button></form>` });
 }
 
+function sigBlock(user) {
+  const SIG = require('../lib/signature');
+  const cur = SIG.render(user);
+  return html`<div class="card"><h2 style="font-size:20px">Your email signature</h2>
+<p class="hint" style="margin-top:-6px">This is added to every reply you send from the portal. Copy it into your mailbox too, so emails from your phone or Spacemail match.</p>
+<div class="sig-preview" id="sig-preview">${raw(cur.html)}</div>
+<div class="btns" style="margin-top:14px"><button type="button" class="btn btn-primary" id="sig-copy">Copy signature</button><a class="btn btn-outline" href="/admin/settings/signature" target="_blank" rel="noopener">Open on its own</a></div>
+<p class="hint" id="sig-msg" role="status"></p>
+<details class="sig-help"><summary>How to add it to your mail apps</summary>
+<ol>
+<li><b>Spacemail (webmail):</b> click <b>Copy signature</b>, open Spacemail → <b>Settings</b> → <b>Signatures</b> → new signature, paste, save, and set it as default for ${user.mailbox || 'your address'}.</li>
+<li><b>Gmail:</b> Settings → See all settings → General → Signature → Create new → paste → Save changes at the bottom.</li>
+<li><b>iPhone Mail:</b> open <b>Open on its own</b> in Safari on your phone, select the whole signature and copy. Then Settings → Apps → Mail → Signature → paste. Shake the phone and tap Undo once if iOS removes the formatting.</li>
+<li><b>Android (Gmail app):</b> the app only takes plain text: Gmail → Settings → your account → Mobile signature → paste the <b>Plain text</b> version.</li>
+<li><b>Outlook:</b> Settings → Mail → Compose and reply → Email signature → paste → Save.</li>
+</ol></details>
+<script>(function(){var b=document.getElementById('sig-copy'),m=document.getElementById('sig-msg'),el=document.getElementById('sig-preview');b.addEventListener('click',function(){var h=el.innerHTML,t=${raw(JSON.stringify(cur.text).replace(/</g, '\\u003c'))};function done(){m.textContent='Copied. Paste it into your mail app’s signature settings.';}
+try{if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([h],{type:'text/html'}),'text/plain':new Blob([t],{type:'text/plain'})})]).then(done,fallback);}else fallback();}catch(e){fallback();}
+function fallback(){var r=document.createRange();r.selectNodeContents(el);var s=getSelection();s.removeAllRanges();s.addRange(r);try{document.execCommand('copy');done();}catch(e){m.textContent='Press Ctrl+C (or ⌘C) to copy the selected signature.';}}});})();</script></div>`;
+}
+
 function settings({ user, flash, error }) {
+  const SIG = require('../lib/signature');
+  const style = SIG.styleOf(user);
   return shell({ title: 'My settings', user, active: 'settings', body: html`
 <h1 style="font-size:24px;margin-bottom:20px">My settings</h1>${flashBox(flash)}${errBox(error)}
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;align-items:start">
+<div class="stack" style="gap:24px">
 <form class="card form" method="post" action="/admin/settings/profile"><h2 style="font-size:20px">Profile &amp; signature</h2>
 <div class="field"><label for="s-name">Full name</label><input type="text" id="s-name" name="name" value="${user.name}" required maxlength="120"></div>
-<div class="field"><label for="s-title">Job title</label><input type="text" id="s-title" name="title" value="${user.title || ''}" maxlength="120"></div>
-<div class="field"><label for="s-sig">Email signature</label><textarea id="s-sig" name="signature" style="min-height:110px" maxlength="600" placeholder="${user.name}\n${user.title || 'Your title'}\n${company.name}">${user.signature || ''}</textarea><p class="hint">Added under every reply you send. Leave blank to use your name, title and the company name.</p></div>
+<div class="field"><label for="s-title">Job title</label><input type="text" id="s-title" name="title" value="${user.title || ''}" maxlength="120" placeholder="e.g. Operations Manager"></div>
+<div class="field"><label for="s-phone">Phone / WhatsApp <span class="muted">(optional, shown in your signature)</span></label><input type="tel" id="s-phone" name="phone" value="${user.phone || ''}" maxlength="40" placeholder="+233 …"></div>
+<fieldset class="field" style="border:0;padding:0;margin:0 0 18px"><legend style="font-weight:600;margin-bottom:8px">Signature style</legend>
+${Object.entries(SIG.STYLES).map(([k, v]) => html`<label class="check" style="margin-bottom:6px"><input type="radio" name="sig_style" value="${k}" ${k === style ? raw('checked') : ''}><span>${v}</span></label>`)}</fieldset>
+<div class="field"><label for="s-sig">My own text <span class="muted">(only used with “My own text”)</span></label><textarea id="s-sig" name="signature" style="min-height:100px" maxlength="600" placeholder="${user.name}\n${user.title || 'Your title'}\n${company.name}">${user.signature || ''}</textarea></div>
 <p class="hint">Login: ${user.email}${user.mailbox ? html` · Mailbox: ${user.mailbox}` : ''}</p>
 <button class="btn btn-primary" type="submit">Save profile</button></form>
+${sigBlock(user)}
+</div>
 <form class="card form" method="post" action="/admin/settings/password"><h2 style="font-size:20px">Change password</h2>
 <div class="field"><label for="p-cur">Current password</label><input id="p-cur" name="current" type="password" required autocomplete="current-password"></div>
 <div class="field"><label for="p-new">New password</label><input id="p-new" name="password" type="password" required minlength="10" autocomplete="new-password"><p class="hint">At least 10 characters. Signs you out on other devices.</p></div>
@@ -196,4 +225,10 @@ function settings({ user, flash, error }) {
 <button class="btn btn-primary" type="submit">Change password</button></form></div>` });
 }
 
-module.exports = { login, leads, leadDetail, team, teamEdit, settings };
+// A bare page with only the signature, for copying on a phone.
+function signaturePage({ user }) {
+  const SIG = require('../lib/signature'); const s = SIG.render(user);
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Signature · ${require('../lib/html').esc(user.name)}</title></head><body style="margin:0;padding:28px 20px;background:#fff">${s.html}<p style="margin-top:36px;font:13px/1.5 -apple-system,Segoe UI,Arial,sans-serif;color:#6B7280;max-width:520px">Select the signature above (press and hold, then drag across it), copy, and paste it into your mail app’s signature settings.</p><pre style="margin-top:20px;font:13px/1.5 ui-monospace,Menlo,monospace;color:#1D1F26;background:#F5F6F8;padding:14px;border-radius:10px;white-space:pre-wrap">${require('../lib/html').esc(SIG.render(user, 'plain').text)}</pre></body></html>`;
+}
+
+module.exports = { login, leads, leadDetail, team, teamEdit, settings, signaturePage };
