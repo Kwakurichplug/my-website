@@ -96,7 +96,11 @@ function readBody(req, limit = 64 * 1024) {
 
 // Admin forms must come from this site (CSRF guard alongside SameSite=Strict cookies).
 function sameOrigin(req) {
-  const o = req.headers.origin || req.headers.referer || '';
+  // Browsers set Sec-Fetch-Site themselves and pages can't fake it: trust it when present.
+  const site = req.headers['sec-fetch-site'];
+  if (site) return site === 'same-origin' || site === 'none';
+  const origin = req.headers.origin && req.headers.origin !== 'null' ? req.headers.origin : '';
+  const o = origin || req.headers.referer || '';
   if (!o) return !PROD;
   try { return new URL(o).host === req.headers.host; } catch { return false; }
 }
@@ -232,7 +236,7 @@ async function handle(req, res) {
     if (p === '/admin/login') return sendHtml(req, res, A.login(), 200, { 'Cache-Control': 'no-store' });
     if (p === '/admin/welcome') {
       const person = T.fromInvite(str(q.t, 2000));
-      return sendHtml(req, res, person ? A.welcome({ person, token: str(q.t, 2000) }) : A.welcome({ expired: true }), person ? 200 : 410, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' });
+      return sendHtml(req, res, person ? A.welcome({ person, token: str(q.t, 2000) }) : A.welcome({ expired: true }), person ? 200 : 410, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'same-origin' });
     }
     if (p === '/admin' || p.startsWith('/admin/')) {
       const user = currentUser(req);
@@ -333,7 +337,7 @@ async function handle(req, res) {
 
     if (p === '/admin/login') {
       const ip = clientIp(req);
-      if (!sameOrigin(req)) return send(req, res, 403, 'Forbidden', 'text/plain');
+      if (!sameOrigin(req)) return sendHtml(req, res, A.blocked(), 403);
       // Only failed attempts count, so a shared office connection doesn't lock the team out.
       if (sec.isLimited('login:' + ip, 8)) return sendHtml(req, res, A.login({ error: 'Too many failed attempts. Try again in 15 minutes.' }), 429);
       const b = await readBody(req, 8 * 1024);
@@ -346,7 +350,7 @@ async function handle(req, res) {
     }
 
     if (p === '/admin/welcome') {
-      if (!sameOrigin(req)) return send(req, res, 403, 'Forbidden', 'text/plain');
+      if (!sameOrigin(req)) return sendHtml(req, res, A.blocked(), 403);
       const b = await readBody(req, 8 * 1024); const t = str(b.t, 2000);
       const person = T.fromInvite(t);
       if (!person || !storeReady) return sendHtml(req, res, A.welcome({ expired: true }), 410);
@@ -363,7 +367,7 @@ async function handle(req, res) {
     if (p.startsWith('/admin/')) {
       const user = currentUser(req);
       if (!user) return redirect(res, '/admin/login');
-      if (!sameOrigin(req)) return send(req, res, 403, 'Forbidden', 'text/plain');
+      if (!sameOrigin(req)) return sendHtml(req, res, A.blocked(), 403);
       if (p === '/admin/logout') return redirect(res, '/admin/login', 303, { 'Set-Cookie': `${COOKIE}=; ${cookieAttrs}; Max-Age=0` });
       if (user.must_change && p !== '/admin/settings/password') return redirect(res, '/admin/settings?error=' + encodeURIComponent('Please set your own password first.'));
       if (p === '/admin/assistant/draft' || p === '/admin/assistant/chat') {

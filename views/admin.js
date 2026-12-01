@@ -308,4 +308,8 @@ fetch('/admin/assistant/chat',{method:'POST',headers:{'Content-Type':'applicatio
 .catch(function(err){w.remove();hist.pop();save();add('error',err.message);}).then(function(){btn.disabled=false;inp.focus();});});})();</script>` });
 }
 
-module.exports = { assistantPage, notifications, welcome, login, leads, leadDetail, team, teamEdit, settings, signaturePage };
+function blocked() {
+  return shell({ title: 'Please try again', body: html`<div class="card" style="max-width:480px;margin:40px auto"><h1 style="font-size:21px">That didn’t go through</h1><p>For your security, the portal only accepts forms sent from maplejourney.tech itself. Go back, reload the page and try again. If you opened a link from an email, open it in your normal browser (Safari or Chrome) instead of inside the mail app.</p><p><a class="btn btn-primary" href="/admin">Go to the portal</a></p></div>` });
+}
+
+module.exports = { blocked, assistantPage, notifications, welcome, login, leads, leadDetail, team, teamEdit, settings, signaturePage };
