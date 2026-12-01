@@ -230,6 +230,10 @@ async function handle(req, res) {
 
     // Admin
     if (p === '/admin/login') return sendHtml(req, res, A.login(), 200, { 'Cache-Control': 'no-store' });
+    if (p === '/admin/welcome') {
+      const person = T.fromInvite(str(q.t, 2000));
+      return sendHtml(req, res, person ? A.welcome({ person, token: str(q.t, 2000) }) : A.welcome({ expired: true }), person ? 200 : 410, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' });
+    }
     if (p === '/admin' || p.startsWith('/admin/')) {
       const user = currentUser(req);
       if (!user) return redirect(res, '/admin/login');
@@ -326,6 +330,20 @@ async function handle(req, res) {
       return redirect(res, '/admin', 303, { 'Set-Cookie': `${COOKIE}=${token}; ${cookieAttrs}; Max-Age=43200` });
     }
 
+    if (p === '/admin/welcome') {
+      if (!sameOrigin(req)) return send(req, res, 403, 'Forbidden', 'text/plain');
+      const b = await readBody(req, 8 * 1024); const t = str(b.t, 2000);
+      const person = T.fromInvite(t);
+      if (!person || !storeReady) return sendHtml(req, res, A.welcome({ expired: true }), 410);
+      const pw = str(b.password, 200);
+      const err = pw.length < 10 ? 'Use at least 10 characters.' : pw !== str(b.password2, 200) ? 'The two passwords don’t match.' : '';
+      if (err) return sendHtml(req, res, A.welcome({ person, token: t, error: err }), 422);
+      const hash = sec.hashPassword(pw);
+      await store.updateUser(person.id, { hash, must_change: false, last_login_at: new Date().toISOString() }); await T.refresh();
+      const token = sec.sign({ email: person.email, v: T.pwv({ hash }), exp: Date.now() + 12 * 3600e3 });
+      return redirect(res, '/admin/settings?flash=' + encodeURIComponent('Password set. Welcome aboard! Check your name, title and signature here.'), 303, { 'Set-Cookie': `${COOKIE}=${token}; ${cookieAttrs}; Max-Age=43200` });
+    }
+
     if (p.startsWith('/admin/')) {
       const user = currentUser(req);
       if (!user) return redirect(res, '/admin/login');
@@ -417,6 +435,13 @@ async function handle(req, res) {
         if (!storeReady) return back('/admin/team', 'The database is offline. Try again shortly.', true);
         const b = await readBody(req, 16 * 1024);
         const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+        const inv = p.match(/^\/admin\/team\/([a-f0-9]{24})\/invite$/);
+        if (inv) {
+          const person = T.all().find(u => u.id === inv[1]); const to = str(b.to, 200).toLowerCase();
+          if (!person || !EMAIL_RE.test(to)) return back('/admin/team', 'Enter a valid email to send the link to.', true);
+          const r = await sendInvite(person, to, { reset: !person.must_change });
+          return back('/admin/team/' + person.id, r.sent ? `Link sent to ${to}. It works once and expires in 3 days.` : 'The link could not be sent. Check the email settings.', !r.sent);
+        }
         if (p === '/admin/team/routing') {
           const routing = {}; for (const t of T.TYPES) { const u = T.byEmail(str(b['r_' + t], 200)); routing[t] = u && u.active ? u.email : (T.owner() || {}).email || ''; }
           await store.setSetting('routing', routing);
@@ -425,6 +450,7 @@ async function handle(req, res) {
           return back('/admin/team', 'Routing saved. New leads follow it from now on.');
         }
         const fields = { name: str(b.name, 120), title: str(b.title, 120), mailbox: str(b.mailbox, 200).toLowerCase(), role: str(b.role) === 'owner' ? 'owner' : 'member' };
+        if ('contact_email' in b) { fields.contact_email = str(b.contact_email, 200).toLowerCase(); if (fields.contact_email && !EMAIL_RE.test(fields.contact_email)) return back(p, 'The personal email doesn’t look right.', true); }
         if (fields.name.length < 2) return back(p, 'Please enter a name.', true);
         if (fields.mailbox && !EMAIL_RE.test(fields.mailbox)) return back(p, 'The mailbox must be an email address.', true);
         const pw = str(b.password, 200);
@@ -463,10 +489,32 @@ const server = http.createServer((req, res) => {
 // retrying, so a database blip at deploy time can't take the whole site offline.
 let storeReady = false;
 function initStore(attempt = 1) {
-  store.init().then(async () => { await T.init(store); storeReady = true; console.log(`[store] ready (${store.kind})${attempt > 1 ? ' after ' + attempt + ' attempts' : ''}`); startOverdueChecks(); })
+  store.init().then(async () => { await T.init(store); storeReady = true; console.log(`[store] ready (${store.kind})${attempt > 1 ? ' after ' + attempt + ' attempts' : ''}`); startOverdueChecks(); setTimeout(() => sendStartupInvites().catch(e => console.error('[invite]', e.message)), 5000); })
     .catch(err => { console.error(`[store] not ready (attempt ${attempt}): ${err.message}`); setTimeout(() => initStore(attempt + 1), Math.min(30000, 2000 * attempt)); });
 }
 initStore();
+
+// One-time set-password link by email.
+async function sendInvite(person, to, opts = {}) {
+  const M = require('./lib/mail');
+  const link = `${S.company.siteUrl}/admin/welcome?t=${encodeURIComponent(T.inviteToken(person))}`;
+  const e = M.inviteEmail(person, link, opts);
+  const r = await M.send({ to, ...e });
+  console.log(`[invite] ${person.email} → ${to}: ${r.sent ? 'sent' : 'NOT sent'}`);
+  return r;
+}
+// INVITE_SEND="login→personal@email;…": send each person their link once (remembered in settings).
+async function sendStartupInvites() {
+  const sent = { ...(T.settings().invites_sent || {}) }; let changed = false;
+  for (const pair of String(process.env.INVITE_SEND || '').split(';')) {
+    const [login, to] = pair.split(/\s*(?:->|→|>)\s*/).map(x => String(x || '').trim().toLowerCase());
+    const person = T.byEmail(login);
+    if (!person || !to || sent[login + '>' + to]) continue;
+    const r = await sendInvite(person, to, { reset: !person.must_change && person.role !== 'owner' });
+    if (r.sent) { sent[login + '>' + to] = new Date().toISOString(); changed = true; }
+  }
+  if (changed) { await store.setSetting('invites_sent', sent); await T.refresh(); }
+}
 
 // Every 15 minutes: leads with no reply after one business day are flagged to the owner, once.
 let overdueTimer = null;

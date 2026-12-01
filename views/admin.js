@@ -173,10 +173,15 @@ function teamEdit({ user, person, flash, error }) {
 <div class="field"><label for="e-name">Full name</label><input type="text" id="e-name" name="name" value="${u.name}" required maxlength="120"></div>
 <div class="field"><label for="e-title">Job title</label><input type="text" id="e-title" name="title" value="${u.title || ''}" maxlength="120"></div>
 <div class="field"><label for="e-mailbox">Company mailbox</label><input id="e-mailbox" name="mailbox" type="email" value="${u.mailbox || ''}" maxlength="200"></div>
+<div class="field"><label for="e-contact">Personal email <span class="muted">(alerts go here until their company mailbox is set)</span></label><input type="email" id="e-contact" name="contact_email" value="${u.contact_email || ''}" maxlength="200"></div>
 <div class="field"><label for="e-role">Role</label><select id="e-role" name="role"><option value="member" ${u.role !== 'owner' ? raw('selected') : ''}>Member</option><option value="owner" ${u.role === 'owner' ? raw('selected') : ''}>Owner</option></select></div>
 <label class="check"><input type="checkbox" name="active" value="yes" ${u.active ? raw('checked') : ''}><span>Active (can sign in and receive leads)</span></label>
 <div class="field"><label for="e-pw">New password <span class="muted">(leave blank to keep)</span></label><input id="e-pw" name="password" type="text" minlength="10" autocomplete="off"><p class="hint">Setting a password signs them out everywhere.</p></div>
-<button class="btn btn-primary" type="submit">Save</button></form>` });
+<button class="btn btn-primary" type="submit">Save</button></form>
+<form class="card form" method="post" action="/admin/team/${u.id}/invite" style="max-width:640px;margin-top:24px"><h2 style="font-size:20px">Send a set-password link</h2>
+<p class="hint" style="margin-top:-6px">Emails ${firstName(u.name)} a one-time link (valid 3 days) to set their own password. Use it for new people or forgotten passwords.</p>
+<div class="field"><label for="i-to">Send to</label><input type="email" id="i-to" name="to" value="${u.mailbox || u.contact_email || u.email}" required maxlength="200"></div>
+<button class="btn btn-outline" type="submit">Send link</button></form>` });
 }
 
 function sigBlock(user) {
@@ -231,4 +236,17 @@ function signaturePage({ user }) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Signature · ${require('../lib/html').esc(user.name)}</title></head><body style="margin:0;padding:28px 20px;background:#fff">${s.html}<p style="margin-top:36px;font:13px/1.5 -apple-system,Segoe UI,Arial,sans-serif;color:#6B7280;max-width:520px">Select the signature above (press and hold, then drag across it), copy, and paste it into your mail app’s signature settings.</p><pre style="margin-top:20px;font:13px/1.5 ui-monospace,Menlo,monospace;color:#1D1F26;background:#F5F6F8;padding:14px;border-radius:10px;white-space:pre-wrap">${require('../lib/html').esc(SIG.render(user, 'plain').text)}</pre></body></html>`;
 }
 
-module.exports = { login, leads, leadDetail, team, teamEdit, settings, signaturePage };
+function welcome({ person, token, error, expired }) {
+  if (expired) return shell({ title: 'Link expired', body: html`<div class="card" style="max-width:480px;margin:40px auto"><h1 style="font-size:21px">This link has expired or was already used</h1><p>Ask the owner to send you a new one from <b>Team &amp; routing</b>, or <a href="/admin/login">sign in</a> if you already set your password.</p></div>` });
+  return shell({ title: 'Set your password', body: html`<div class="card" style="max-width:480px;margin:40px auto">
+<h1 style="font-size:22px">Welcome, ${firstName(person.name)}</h1><p class="muted" style="margin-top:4px">Set your password for the Maple Journey portal.</p>
+${error ? html`<p class="notice bad" role="alert">${error}</p>` : ''}
+<form class="form" method="post" action="/admin/welcome">
+<input type="hidden" name="t" value="${token}">
+<div class="field"><label for="w-login">Your login</label><input type="email" id="w-login" value="${person.email}" readonly autocomplete="username"></div>
+<div class="field"><label for="w-pw">New password</label><input type="password" id="w-pw" name="password" required minlength="10" autocomplete="new-password"><p class="hint">At least 10 characters. A short sentence works well.</p></div>
+<div class="field"><label for="w-pw2">New password again</label><input type="password" id="w-pw2" name="password2" required minlength="10" autocomplete="new-password"></div>
+<button class="btn btn-primary btn-lg" type="submit">Set password and sign in</button></form></div>` });
+}
+
+module.exports = { welcome, login, leads, leadDetail, team, teamEdit, settings, signaturePage };
