@@ -2,7 +2,7 @@
 // Builds public/company-profile.pdf from the same content the website uses.
 // Facts (email, WhatsApp, team roles, stacks) come from env vars, exactly like the
 // site: anything not set is left out. Re-run after changing content or env:
-//   SITE_URL=https://yourdomain.com COMPANY_EMAIL=... node scripts/build-profile.js
+//   SITE_URL=https://maplejourney.tech COMPANY_EMAIL=... node scripts/build-profile.js
 // Needs Playwright + Chromium (dev only, not a runtime dependency).
 const fs = require('fs');
 const path = require('path');

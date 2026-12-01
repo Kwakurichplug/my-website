@@ -24,7 +24,7 @@ Create an admin password hash:
 
 ```bash
 npm run hash-password -- "a long password"
-# put it in ADMIN_USERS as:  Elvis|elvis@yourdomain.com|scrypt$...;Jeffery|jeffery@yourdomain.com|scrypt$...
+# put it in ADMIN_USERS as:  Elvis|elvis@maplejourney.tech|scrypt$...;Jeffery|jeffery@maplejourney.tech|scrypt$...
 ```
 
 ## Deploy on Railway
@@ -33,7 +33,7 @@ npm run hash-password -- "a long password"
 2. In Railway: **New project → Deploy from GitHub repo**, then **+ New → Database → PostgreSQL**.
 3. In the web service **Variables**, set at least:
    - `NODE_ENV=production`
-   - `SITE_URL=https://yourdomain.com`
+   - `SITE_URL=https://maplejourney.tech`
    - `SESSION_SECRET` (random, e.g. `openssl rand -hex 32`)
    - `DATABASE_URL=${{Postgres.DATABASE_URL}}`
    - `ADMIN_USERS` (see above)

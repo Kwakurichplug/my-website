@@ -79,7 +79,7 @@ Set now (done by deploy):
 | Var | Value |
 |---|---|
 | `NODE_ENV` | `production` |
-| `SITE_URL` | the Railway URL (change to your domain when DNS is live) |
+| `SITE_URL` | `https://maplejourney.tech` (set once DNS is live; the Railway URL and www then redirect here) |
 | `SESSION_SECRET` | random 64-hex |
 | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (already set) |
 | `ADMIN_USERS` | one admin (`admin@maplejourney`), scrypt-hashed |
@@ -104,7 +104,7 @@ and email: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `LEA
 - [ ] Add company facts (section 5) — the site looks sparse without contact details
 - [ ] SMTP (e.g. Resend, Postmark, Zoho, Google Workspace) so leads email you instantly
 - [ ] Submit a real test lead from your phone; confirm it shows in `/admin`
-- [ ] Custom domain: Railway → Settings → Networking → Custom domain → add DNS → then update `SITE_URL`
+- [x] Custom domain `maplejourney.tech` + `www` added on Railway → add DNS records → then set `SITE_URL=https://maplejourney.tech`
 - [ ] Google Search Console: verify domain, submit `/sitemap.xml`
 - [ ] GA4: set `GA_ID`
 - [ ] Have the legal pages (privacy/terms/cookies) reviewed — spec 5.14 says owner must review

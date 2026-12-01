@@ -10,7 +10,7 @@ const clickIf = async (p, re, wait = 0) => { const b = p.getByRole('button', { n
 const SITES = [
   ['surepay', 'https://surepayghana.com', async p => { await clickIf(p, /close/i); await p.keyboard.press('Escape'); await p.waitForTimeout(2500); await clickIf(p, /reject non-essential/i, 6000); }],
   ['ultrablaze', 'https://ultra-blaze-production.up.railway.app', async p => clickIf(p, /let me in/i)],
-  ['maple', process.env.SITE_URL || 'https://website-production-00ce9316.up.railway.app', async p => clickIf(p, /^(accept|decline|reject)/i)]
+  ['maple', process.env.SITE_URL || 'https://maplejourney.tech', async p => clickIf(p, /^(accept|decline|reject)/i)]
 ];
 (async () => {
   const b = await chromium.launch();
