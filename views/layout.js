@@ -18,7 +18,7 @@ function orgSchema() {
   const sameAs = Object.values(company.socials).filter(Boolean);
   const o = { '@context': 'https://schema.org', '@type': 'Organization', '@id': company.siteUrl + '/#org', name: company.name, alternateName: company.short, url: company.siteUrl, logo: company.siteUrl + '/img/logo.png',
     description: 'Full-service digital studio: custom software, websites, mobile apps, payments, AI and marketing for clients worldwide.',
-    areaServed: ['Ghana', 'Canada', 'Nigeria', 'United States', 'United Kingdom', 'Worldwide'],
+    areaServed: [{ '@type': 'Place', name: 'Worldwide' }, ...['Ghana', 'Nigeria', 'Kenya', 'South Africa', 'Canada', 'United States', 'United Kingdom'].map(n => ({ '@type': 'Country', name: n })), { '@type': 'Place', name: 'Europe' }],
     knowsAbout: services.map(x => x.short),
     founder: (require('../content/site').team || []).map(t => ({ '@type': 'Person', name: t.name, ...(t.role ? { jobTitle: t.role } : {}) })) };
   if (company.email) o.email = company.email;
@@ -113,7 +113,7 @@ function page({ title, description, path, body, schema = [], noindex = false, ba
   const ga = company.gaId;
   const wa = waLink();
   return html`<!doctype html>
-<html lang="en-CA">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -121,11 +121,12 @@ ${process.env.GOOGLE_SITE_VERIFICATION ? html`<meta name="google-site-verificati
 <title>${title}</title>
 <meta name="description" content="${description}">
 <link rel="canonical" href="${url}">
+<link rel="alternate" hreflang="en" href="${url}"><link rel="alternate" hreflang="x-default" href="${url}">
 ${noindex ? raw('<meta name="robots" content="noindex, nofollow">') : ''}
 <meta name="theme-color" content="#FFFFFF">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${company.name}">
-<meta property="og:locale" content="en_CA">
+<meta property="og:locale" content="en_GB"><meta property="og:locale:alternate" content="en_US"><meta property="og:locale:alternate" content="en_CA">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${description}">
 <meta property="og:url" content="${url}">

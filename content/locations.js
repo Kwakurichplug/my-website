@@ -165,6 +165,87 @@ const locations = [
       { q: 'How do you handle personal data?', a: 'We build privacy-first: we collect only what each feature needs, restrict access, and document where data is stored. If you have specific compliance requirements, tell us at the start and we will plan for them.' },
       { q: 'What currency do you quote in?', a: 'Tell us your preferred currency when you start a project and we will confirm it in your quote.' }
     ]
+  },
+  {
+    slug: 'kenya',
+    name: 'Kenya',
+    metaTitle: 'Software, App & M-Pesa Development in Kenya | Maple Journey',
+    metaDesc: 'Web apps, mobile apps and M-Pesa payment integrations for Kenyan businesses, built for mobile-first customers and Kenya’s data protection rules.',
+    h1: 'Software, app and M-Pesa development for Kenyan businesses',
+    intro: 'We build websites, web apps, mobile apps and payment flows for Kenyan businesses, with M-Pesa at the centre of checkout because that is how your customers pay.',
+    context: [
+      'In Kenya, a checkout without M-Pesa is a checkout most customers will leave. We build payment journeys around it: the customer confirms an STK push prompt on their phone, your system waits for the confirmation, and both sides see clearly whether the money arrived.',
+      'We can integrate directly with Safaricom’s Daraja API, or through a payment provider such as Paystack or Flutterwave when you also want cards and other wallets in one place. Paybill and Till numbers, payouts to customers and suppliers, and clear receipts are all part of the build.',
+      'Kenya’s Data Protection Act, 2019 sets rules for how you collect and keep customer data, overseen by the Office of the Data Protection Commissioner. We design forms, storage and consent with it in mind, and we work in hours that overlap with East Africa Time.'
+    ],
+    why: [
+      ['Mobile money experience', 'We built and run a live mobile-money product, so we know what customers expect when they pay from their phone.'],
+      ['Mobile-first by default', 'Light pages and apps that work well on everyday Android phones and mobile data.'],
+      ['Privacy built in', 'Consent, data storage and access designed with Kenya’s Data Protection Act in mind.']
+    ],
+    services: ['fintech-payment-integration', 'web-development', 'mobile-app-development', 'ecommerce-development', 'chatbots-telegram-whatsapp', 'seo'],
+    payments: ['M-Pesa (STK push)', 'Paybill & Till numbers', 'Airtel Money', 'Paystack', 'Flutterwave', 'Visa & Mastercard'],
+    work: ['surepay'],
+    faq: [
+      { q: 'Can you integrate M-Pesa into our website or app?', a: 'Yes. We set up M-Pesa payments with STK push so customers approve on their phone, plus confirmations and receipts. We can connect directly through Safaricom’s Daraja API or through a payment provider.' },
+      { q: 'Do you build WhatsApp ordering for Kenyan businesses?', a: 'Yes. Many Kenyan customers prefer to order by chat. We build WhatsApp and Telegram ordering bots that connect to your store and payments.' },
+      { q: 'How do you handle customer data?', a: 'We collect only what you need, store it securely and design consent into your forms, with Kenya’s Data Protection Act, 2019 in mind. We recommend you confirm your own obligations with a local adviser.' },
+      { q: 'Which time zone do you work in?', a: 'We agree working hours that overlap with East Africa Time at the start of the project, so calls and updates happen during your day.' }
+    ]
+  },
+  {
+    slug: 'south-africa',
+    name: 'South Africa',
+    metaTitle: 'Web & E-commerce Development in South Africa | Maple Journey',
+    metaDesc: 'Websites, web apps and online stores for South African businesses, with instant EFT, card and QR payments, built with POPIA in mind.',
+    h1: 'Web, app and e-commerce development for South African businesses',
+    intro: 'We build websites, online stores, web apps and mobile apps for South African businesses, with the payment methods your customers already use and privacy designed in from day one.',
+    context: [
+      'South African shoppers pay in more ways than most markets: cards, instant EFT straight from their bank, QR codes and mobile wallets. We build checkouts that offer the right mix for your customers, through providers such as Paystack, PayFast, Yoco or Ozow.',
+      'The Protection of Personal Information Act (POPIA) governs how you collect, use and keep customer data, enforced by the Information Regulator. We design forms, consent, storage and access with POPIA in mind, so your site does not create problems you have to fix later.',
+      'Load-shedding and data costs make speed matter. We keep pages light and fast, and build apps that save progress and recover cleanly if a connection drops. We work in hours that overlap with South African time.'
+    ],
+    why: [
+      ['Payments that convert', 'Cards, instant EFT and QR payments in one checkout, so fewer customers leave at the last step.'],
+      ['Privacy by design', 'Consent and data handling planned around POPIA from the first wireframe.'],
+      ['Fast on any connection', 'Light pages and resilient apps for customers on mobile data.']
+    ],
+    services: ['ecommerce-development', 'web-development', 'mobile-app-development', 'fintech-payment-integration', 'seo', 'ppc-advertising'],
+    payments: ['Card payments', 'Instant EFT', 'QR code payments', 'Paystack', 'PayFast', 'Yoco', 'Ozow'],
+    work: ['ultra-blaze', 'surepay'],
+    faq: [
+      { q: 'Can you add instant EFT to our online store?', a: 'Yes. We can offer instant EFT alongside cards and QR payments through providers such as Ozow, PayFast or Paystack, depending on what suits your business and fees.' },
+      { q: 'Is our website POPIA compliant?', a: 'We design forms, consent, storage and access with POPIA in mind and can review an existing site for common gaps. Final compliance is your responsibility, so we recommend confirming it with a legal adviser.' },
+      { q: 'Can you move our store from another platform?', a: 'Yes. We migrate products, customers and orders from platforms like WooCommerce or Shopify, and set up redirects so you keep your Google rankings.' },
+      { q: 'What currency do you quote in?', a: 'Tell us your preferred currency when you start a project and we will confirm it in your quote.' }
+    ]
+  },
+  {
+    slug: 'europe',
+    name: 'Europe',
+    metaTitle: 'Software & Web Development for Europe | Maple Journey',
+    metaDesc: 'Websites, web apps and online stores for European businesses: local payment methods, GDPR-minded data handling and accessible design.',
+    h1: 'Software and web development for European businesses',
+    intro: 'We design and build websites, web apps, online stores and mobile apps for businesses across Europe, with the local payment methods, privacy standards and accessibility your customers expect.',
+    context: [
+      'European customers expect to pay the way they do at home: cards and Apple Pay or Google Pay, SEPA bank payments, and local methods such as iDEAL in the Netherlands or Bancontact in Belgium. We build checkouts with providers such as Stripe or Mollie that show each customer the right options.',
+      'GDPR shapes how you collect consent, store data and respond to requests. We build privacy into your forms, analytics and admin tools, including cookie consent that loads tracking only after a visitor agrees.',
+      'Since 28 June 2025 the European Accessibility Act has applied to many online shops and services, including checkout and payment steps. We design and test for accessibility from the start, using the WCAG guidelines the standard is based on, so your site works for every customer.'
+    ],
+    why: [
+      ['Local payment methods', 'Cards, wallets, SEPA and country favourites like iDEAL and Bancontact in one checkout.'],
+      ['Privacy and consent', 'GDPR-minded forms, analytics and cookie consent built in, not bolted on.'],
+      ['Accessible by design', 'Built and tested against WCAG guidelines, the basis of the European Accessibility Act.']
+    ],
+    services: ['web-development', 'ecommerce-development', 'custom-software-development', 'ui-ux-design', 'dedicated-developers', 'seo'],
+    payments: ['Visa & Mastercard', 'Apple Pay & Google Pay', 'SEPA payments', 'iDEAL', 'Bancontact', 'Stripe', 'Mollie'],
+    work: ['ultra-blaze', 'surepay'],
+    faq: [
+      { q: 'Can you add local European payment methods?', a: 'Yes. Through providers such as Stripe or Mollie we can offer cards, wallets, SEPA payments and local methods like iDEAL and Bancontact, shown to each customer based on their country.' },
+      { q: 'Do you build GDPR-friendly websites?', a: 'Yes. We build consent, data minimisation and secure storage into your site and admin tools, and we only load analytics after visitors agree. Confirm your legal obligations with your own adviser.' },
+      { q: 'Does our site need to meet the European Accessibility Act?', a: 'Many online shops and services in the EU are in scope. We design and test against WCAG guidelines and can audit your current site for accessibility issues.' },
+      { q: 'Which time zone do you work in?', a: 'We agree working hours that overlap with your time zone at the start of the project, so calls and updates happen during your day.' }
+    ]
   }
 ];
 

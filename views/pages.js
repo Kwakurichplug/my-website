@@ -201,7 +201,7 @@ ${(() => { const reads = require('../content/blog').posts.filter(b => b.body.inc
     <div class="grid g3">${related.map(r => html`<a class="svc-card" href="${r.href || '/services/' + r.slug}">${icon(r.slug ? SERVICE[r.slug] : 'handshake')}<h3>${r.short}</h3><p>${r.intro}</p><span>Learn more →</span></a>`)}</div>
   </div>
 </section>`;
-  const serviceSchema = { '@context': 'https://schema.org', '@type': 'Service', name: s.short, description: s.metaDesc, provider: { '@type': 'Organization', name: company.name, url: company.siteUrl }, areaServed: 'Worldwide', url: company.siteUrl + path };
+  const serviceSchema = { '@context': 'https://schema.org', '@type': 'Service', name: s.short, description: s.metaDesc, provider: { '@type': 'Organization', name: company.name, url: company.siteUrl }, areaServed: [{ '@type': 'Place', name: 'Worldwide' }, ...['Ghana', 'Nigeria', 'Kenya', 'South Africa', 'Canada', 'United States', 'United Kingdom'].map(n => ({ '@type': 'Country', name: n }))], availableChannel: { '@type': 'ServiceChannel', serviceUrl: company.siteUrl + '/start-a-project' }, url: company.siteUrl + path };
   return page({ title: s.metaTitle, description: s.metaDesc, path, body, schema: [serviceSchema, faqSchema(s.faq), crumbSchema(bc)] });
 }
 
