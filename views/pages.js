@@ -33,7 +33,7 @@ function caseCard(w) {
     <h3><a href="/work/${w.slug}" style="color:inherit">${w.name}</a></h3>
     <p class="muted">${w.summary}</p>
     <div class="chips">${w.tags.map(t => html`<span class="chip">${t}</span>`)}</div>
-    <div class="case-links"><a href="/work/${w.slug}">Case study →</a><a class="ext" href="${w.url}" rel="noopener" target="_blank" data-ev="outbound_live_site_click">Visit live site ↗</a></div>
+    <div class="case-links"><a class="btn btn-primary btn-sm" href="/work/${w.slug}">Case study</a><a class="btn btn-outline btn-sm ext" href="${w.url}" rel="noopener" target="_blank" data-ev="outbound_live_site_click">Visit live site ↗</a></div>
   </div>
 </article>`;
 }

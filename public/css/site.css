@@ -641,3 +641,69 @@ main p a:not(.btn):hover,main li a:not(.btn):hover{text-decoration-thickness:2px
 .wa-float svg{display:block}
 .wa-float{transition:transform .25s,background-color .2s,box-shadow .25s}
 .wa-float:hover{transform:scale(1.06)}
+
+/* =====================================================================
+   v12 · Apple-inspired refinement (principles, in Maple Journey's brand)
+   Measured on apple.com: translucent 80% nav with saturate(1.8) blur(20px);
+   one calm easing (0.32s cubic-bezier(.4,0,.6,1)); pill buttons
+   (radius 980px); large semibold headlines with tight tracking; centred
+   product tiles on soft grey with the device below; monochrome icons
+   weighted to match text. Motion stays restrained (Apple HIG).
+   ===================================================================== */
+:root{--ease-calm:cubic-bezier(.4,0,.6,1);--ease-out:cubic-bezier(.4,0,.6,1);--ease-spring:cubic-bezier(.4,0,.6,1);--tile:#F5F6F8;--tile-r:24px}
+
+/* Navigation: slim, always translucent */
+.site-header{background:rgba(255,255,255,.8);-webkit-backdrop-filter:saturate(1.8) blur(20px);backdrop-filter:saturate(1.8) blur(20px);border-bottom:1px solid rgba(20,22,26,.08)}
+.site-header.scrolled{background:rgba(255,255,255,.8);box-shadow:none}
+.hdr{height:60px}
+@media (min-width:1001px){.nav>a,.nav summary{font-size:14px;font-weight:500;color:#33363A}.nav>a:hover,.nav summary:hover{color:var(--ink);text-decoration:none}}
+.hdr-cta .btn{min-height:36px;padding:0 16px;font-size:14px}
+
+/* Buttons: pills, one calm transition */
+.btn{border-radius:980px;font-weight:600;transition:background-color .32s var(--ease-calm),color .32s var(--ease-calm),border-color .32s var(--ease-calm),box-shadow .32s var(--ease-calm)}
+.btn:hover,.btn:active{transform:none}
+.btn-primary:hover{box-shadow:none;background:var(--red-dark)}
+.btn-primary::after{display:none}
+.btn-outline{border:1.5px solid var(--red);color:var(--red);background:transparent}
+.btn-outline:hover{background:var(--red);color:#fff;border-color:var(--red)}
+.btn-sm{min-height:36px;padding:0 18px;font-size:15px}
+.btn-lg{min-height:50px;padding:0 26px}
+
+/* Type: bigger, tighter, calmer */
+h1{letter-spacing:-.025em}
+.band h2,.band-sm h2,.sec-head h2{font-size:clamp(30px,3.6vw,46px);font-weight:700;letter-spacing:-.022em;line-height:1.08}
+.band .lead,.sec-head + .lead{font-size:clamp(18px,1.5vw,21px)}
+
+/* Icons: plain glyphs matched to text weight, no tinted boxes */
+.card-ico .ico,.svc-card .ico,.tile .ico,.h-ico .ico,.svc-hero-ico .ico{background:none!important;width:auto;height:auto;border-radius:0;color:var(--red)}
+.card-ico .ico svg,.svc-card .ico svg,.h-ico .ico svg,.svc-hero-ico .ico svg{width:30px;height:30px;stroke-width:1.6}
+.tile .ico svg{width:24px;height:24px;stroke-width:1.6}
+.card-ico .ico-green{color:var(--green)!important}
+
+/* Surfaces: soft tiles instead of boxed cards */
+.card,.svc-card,.tile{border-color:transparent;background:var(--tile);border-radius:var(--tile-r)}
+.soft .card,.soft .svc-card,.soft .tile{background:#fff}
+.card:hover,.svc-card:hover,.case:hover,.post-card:hover,.tile:hover{transform:none!important;box-shadow:none!important;border-color:transparent}
+.svc-card:hover h3,.tile:hover span{color:var(--red)}
+
+/* Product tiles: centred story, device below */
+.case{border:0;border-radius:var(--tile-r);background:var(--tile);text-align:center}
+.soft .case{background:#fff}
+.case .case-shot{order:2;background:none;padding:8px 28px 0}
+.case-body{order:1;align-items:center;padding:40px 28px 18px;gap:10px}
+.case-body h3{font-size:clamp(28px,2.6vw,36px);letter-spacing:-.02em}
+.case-body .muted{font-size:17px;max-width:34em}
+.case .chips{justify-content:center}
+.case-links{justify-content:center;gap:12px;margin-top:8px}
+.case-links .ext.has-arr .arr{display:inline}
+.case-shot img,.dm-browser img,.post-card img{transition:transform .9s var(--ease-calm)}
+.case:hover .case-shot img,.post-card:hover img{transform:scale(1.025)}
+.dmock:hover .dm-phone{transform:none}
+
+/* Calm reveals: fade + short rise, one curve */
+@media (prefers-reduced-motion:no-preference){
+  .motion .rv{transform:translateY(18px);transition:opacity .9s var(--ease-calm) var(--rv-d,0ms),transform .9s var(--ease-calm) var(--rv-d,0ms)}
+  .card:hover .ico,.svc-card:hover .ico,.tile:hover .ico{transform:none}
+  .stop:hover .crest,.step:hover .crest{transform:translateY(-2px)!important}
+  .has-arr:hover .arr{transform:translateX(3px)}
+}
