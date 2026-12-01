@@ -18,15 +18,16 @@ const faqBlock = faq => html`<div class="faq">${faq.map(f => html`<details><summ
 const host = u => u.replace(/^https?:\/\//, '');
 function deviceMock(w, { phone = true, eager = false } = {}) {
   const ld = eager ? '' : ' loading="lazy"';
-  return html`<div class="dmock${phone ? ' with-phone' : ''}">
-  <div class="dm-browser"><div class="dm-bar" aria-hidden="true"><i></i><i></i><i></i><span>${host(w.url)}</span></div><img src="${w.shots.desktop}" alt="${w.name} website on desktop" width="1200" height="750"${raw(ld)}></div>
-  ${phone ? html`<div class="dm-phone"><img src="${w.shots.mobile}" alt="${w.name} website on mobile" width="390" height="664"${raw(ld)}></div>` : ''}
+  const cur = w.cursor ? html`<span class="dm-cursor" style="left:${w.cursor.x}%;top:${w.cursor.y}%" aria-hidden="true"><i class="dm-click"></i><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 3l14 8-6 1.6L10 19z" fill="#14161A" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span>` : '';
+  return html`<div class="dmock live${phone ? ' with-phone' : ''}">
+  <div class="dm-browser"><div class="dm-bar" aria-hidden="true"><i></i><i></i><i></i><span>${host(w.url)}</span></div><div class="dm-screen"><div class="dm-layer"><img src="${w.shots.desktop}" alt="${w.name} website on desktop" width="1200" height="750"${raw(ld)}>${cur}</div></div></div>
+  ${phone ? html`<div class="dm-phone"><div class="dm-pscreen"><img src="${w.shots.mobile}" alt="${w.name} website on mobile" width="390" height="664"${raw(ld)}></div></div>` : ''}
 </div>`;
 }
 
 function caseCard(w) {
   return html`<article class="case">
-  <a class="case-shot" href="/work/${w.slug}" tabindex="-1" aria-hidden="true">${deviceMock(w, { phone: false })}</a>
+  <a class="case-shot" href="/work/${w.slug}" tabindex="-1" aria-hidden="true">${deviceMock(w)}</a>
   <div class="case-body">
     <h3><a href="/work/${w.slug}" style="color:inherit">${w.name}</a></h3>
     <p class="muted">${w.summary}</p>

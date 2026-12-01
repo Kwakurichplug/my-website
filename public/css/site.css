@@ -550,3 +550,32 @@ input,select,textarea{font-size:16px}
 .post-body .ex.good{background:#F4FAF6;border:1px solid #CFE6D8}.post-body .ex.good span{color:var(--green)}
 .post-cover{display:block;width:100%;height:auto;border-radius:16px;margin-top:28px}
 @media (max-width:700px){.post-body .tbl{min-width:0;font-size:14px}.post-body .tbl th,.post-body .tbl td{padding:9px 10px}}
+
+/* Live product previews: frame tilts up on entry, screen glides with scroll, phone slides in, cursor clicks the main button */
+.dmock{--e:1;--p:.5}
+.dm-screen{position:relative;overflow:hidden;aspect-ratio:16/10;background:#F1F4F8}
+.dm-layer{position:relative;transform-origin:50% 0}
+.dm-layer img,.dm-browser .dm-layer img{display:block;width:100%;height:auto;aspect-ratio:auto;object-fit:fill}
+.case-shot .dm-screen{aspect-ratio:16/9.5}
+.dm-pscreen{overflow:hidden;border-radius:20px;aspect-ratio:390/664}
+.dm-pscreen img{display:block;width:100%;height:auto;border-radius:0}
+.case-shot .dm-phone{width:20%;min-width:74px;bottom:6%;padding:4px;border-radius:16px}
+.case-shot .dm-pscreen{border-radius:12px}
+.case-shot .dmock.with-phone{padding-right:7%;padding-bottom:0}
+.dm-cursor{position:absolute;width:22px;height:22px;margin:-4px 0 0 -4px;opacity:0;pointer-events:none;z-index:2}
+.dm-cursor svg{display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.dm-click{position:absolute;left:-14px;top:-14px;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.75);box-shadow:0 0 0 2px rgba(214,40,40,.55);transform:scale(0);opacity:0}
+@media (max-width:560px){.dm-cursor{transform:scale(.8)}.dm-pscreen{border-radius:14px}}
+@media (prefers-reduced-motion:no-preference){
+  .dmock.live .dm-browser{transform:perspective(1400px) rotateX(calc((1 - var(--e)) * 16deg)) scale(calc(.93 + var(--e) * .07));transform-origin:50% 100%;will-change:transform}
+  .dmock.live .dm-layer{transform:scale(1.1) translateY(calc((var(--p) - .5) * -8%));will-change:transform}
+  .dmock.live .dm-phone{transform:translateY(calc((1 - var(--e)) * 70px)) rotate(calc((1 - var(--e)) * -6deg));opacity:calc(.25 + var(--e) * .75);will-change:transform}
+  .dmock.live .dm-pscreen img{transform:scale(1.07) translateY(calc((var(--p) - .5) * -6%));transform-origin:50% 0;will-change:transform}
+  .dmock.live.on .dm-cursor{animation:dmCursor 6.5s var(--ease-out) infinite}
+  .dmock.live.on .dm-click{animation:dmClick 6.5s ease-out infinite}
+  .case:hover .case-shot img{transform:none}
+  .dmock:hover .dm-phone{transform:translateY(-8px) rotate(-1.5deg)}
+}
+@keyframes dmCursor{0%{opacity:0;translate:130px 90px}8%{opacity:1}42%{translate:0 0;scale:1}47%{scale:.82}53%{scale:1}82%{opacity:1;translate:0 0}92%,100%{opacity:0;translate:0 0}}
+@keyframes dmClick{0%,45%{transform:scale(0);opacity:0}48%{transform:scale(.6);opacity:1}62%{transform:scale(1.6);opacity:0}100%{opacity:0}}
+.case .dm-layer img,.case .dm-pscreen img,.dmock .dm-layer img,.dmock .dm-pscreen img{aspect-ratio:auto;object-fit:fill;height:auto}

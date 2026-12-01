@@ -297,3 +297,34 @@
 })();
 // Start the hero float after its entrance finishes
 (function () { var a = document.querySelector('.hero-art'); if (a) a.addEventListener('animationend', function f() { a.classList.add('floating'); a.removeEventListener('animationend', f); }); })();
+
+// ---- Live product previews: drive --e (entry) and --p (scroll-through) on each device mock ----
+(function () {
+  'use strict';
+  var els = [].slice.call(document.querySelectorAll('.dmock.live'));
+  if (!els.length) return;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) return;
+  var clamp = function (v) { return v < 0 ? 0 : v > 1 ? 1 : v; };
+  var ticking = false;
+  function update() {
+    ticking = false;
+    var vh = window.innerHeight;
+    els.forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.bottom < -100 || r.top > vh + 100) return;
+      el.style.setProperty('--e', clamp((vh - r.top) / (vh * 0.6)).toFixed(3));
+      el.style.setProperty('--p', clamp((vh - r.top) / (vh + r.height)).toFixed(3));
+    });
+  }
+  function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  update();
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (x) { x.target.classList.toggle('on', x.isIntersecting); });
+    }, { threshold: 0.45 });
+    els.forEach(function (el) { io.observe(el); });
+  } else els.forEach(function (el) { el.classList.add('on'); });
+})();

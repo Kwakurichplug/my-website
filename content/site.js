@@ -93,7 +93,7 @@ const team = [
 
 const work = [
   {
-    slug: 'surepay', name: 'SurePay', url: 'https://surepayghana.com', cover: '/img/work/surepay-og.jpg', shots: { desktop: '/img/work/surepay-desktop.jpg', mobile: '/img/work/surepay-mobile.jpg' },
+    slug: 'surepay', name: 'SurePay', url: 'https://surepayghana.com', cover: '/img/work/surepay-og.jpg', shots: { desktop: '/img/work/surepay-desktop.jpg', mobile: '/img/work/surepay-mobile.jpg' }, cursor: { x: 19, y: 57 },
     summary: 'A mobile-money escrow platform that holds the buyer\'s payment until delivery is confirmed, so buyers and sellers can trade with confidence.',
     tags: ['Fintech & payments', 'Web app', 'Payments integration', 'Ghana'],
     industry: 'Fintech & payments', platform: 'Web app', country: 'Ghana',
@@ -108,7 +108,7 @@ const work = [
     parts: ['Web app', 'API service', 'MongoDB database', 'Redis', 'Hosted on Railway']
   },
   {
-    slug: 'ultra-blaze', name: 'Ultra Blaze', url: 'https://ultrablaze.store', cover: '/img/work/ultrablaze-og.jpg', shots: { desktop: '/img/work/ultrablaze-desktop.jpg', mobile: '/img/work/ultrablaze-mobile.jpg' },
+    slug: 'ultra-blaze', name: 'Ultra Blaze', url: 'https://ultrablaze.store', cover: '/img/work/ultrablaze-og.jpg', shots: { desktop: '/img/work/ultrablaze-desktop.jpg', mobile: '/img/work/ultrablaze-mobile.jpg' }, cursor: { x: 16, y: 74 },
     summary: 'A GTA delivery store with its own Telegram ordering bot. Customers order on the site or in chat, and it comes to their door.',
     tags: ['E-commerce & delivery', 'Online store', 'Telegram bot', 'Canada'],
     industry: 'E-commerce & delivery', platform: 'Online store + Telegram bot', country: 'Canada',
