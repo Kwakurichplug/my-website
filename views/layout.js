@@ -16,7 +16,7 @@ const waIcon = (size = 20, color = '#25D366') => raw(SOC.svg('whatsapp', size, c
 
 function orgSchema() {
   const sameAs = Object.values(company.socials).filter(Boolean);
-  const o = { '@context': 'https://schema.org', '@type': 'Organization', '@id': company.siteUrl + '/#org', name: company.name, alternateName: company.short, url: company.siteUrl, logo: company.siteUrl + '/img/logo.png',
+  const o = { '@context': 'https://schema.org', '@type': 'Organization', '@id': company.siteUrl + '/#org', name: company.name, alternateName: company.short, url: company.siteUrl, logo: { '@type': 'ImageObject', url: company.siteUrl + '/img/logo-square.png', width: 512, height: 512, caption: company.name }, image: company.siteUrl + '/img/logo-square.png',
     description: 'Full-service digital studio: custom software, websites, mobile apps, payments, AI and marketing for clients worldwide.',
     areaServed: [{ '@type': 'Place', name: 'Worldwide' }, ...['Ghana', 'Nigeria', 'Kenya', 'South Africa', 'Canada', 'United States', 'United Kingdom'].map(n => ({ '@type': 'Country', name: n })), { '@type': 'Place', name: 'Europe' }],
     knowsAbout: services.map(x => x.short),
@@ -134,6 +134,7 @@ ${noindex ? raw('<meta name="robots" content="noindex, nofollow">') : ''}
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png"><link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png"><link rel="icon" type="image/png" sizes="144x144" href="/favicon-144.png"><link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">

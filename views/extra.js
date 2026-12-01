@@ -127,7 +127,7 @@ function blogPost(p) {
   <div class="sec-head"><h2>Keep reading</h2><a class="more" href="/blog">All articles →</a></div>
   <div class="grid g3">${related.map(postCard)}</div>
 </div></section>`;
-  const schema = { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, description: p.metaDesc, datePublished: p.date, dateModified: p.date, author: { '@type': 'Organization', name: p.author }, publisher: { '@type': 'Organization', name: company.name, logo: { '@type': 'ImageObject', url: company.siteUrl + '/img/logo.png' } }, image: company.siteUrl + p.cover, mainEntityOfPage: company.siteUrl + path };
+  const schema = { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, description: p.metaDesc, datePublished: p.date, dateModified: p.date, author: { '@type': 'Organization', name: p.author }, publisher: { '@type': 'Organization', name: company.name, logo: { '@type': 'ImageObject', url: company.siteUrl + '/img/logo-square.png', width: 512, height: 512 } }, image: company.siteUrl + p.cover, mainEntityOfPage: company.siteUrl + path };
   return page({ title: p.metaTitle, description: p.metaDesc, path, body, schema: [schema, crumbSchema(bc)], ogImage: p.cover });
 }
 
