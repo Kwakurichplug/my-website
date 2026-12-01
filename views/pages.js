@@ -194,6 +194,7 @@ ${relWork.length ? html`<section class="band soft" id="work"><div class="wrap"><
     ${faqBlock(s.faq)}
   </div>
 </section>
+${(() => { const reads = require('../content/blog').posts.filter(b => b.body.includes('/services/' + s.slug)).slice(0, 3); return reads.length ? html`<section class="band-sm"><div class="wrap"><h2 style="margin-bottom:18px;font-size:clamp(24px,2.4vw,32px)">Related reading</h2><ul class="read-list">${reads.map(b => html`<li><a href="/blog/${b.slug}"><span class="label">${b.category}</span><span class="rt">${b.title}</span><span class="arr" aria-hidden="true">→</span></a></li>`)}</ul></div></section>` : ''; })()}
 <section class="band soft">
   <div class="wrap">
     <h2 style="margin-bottom:22px">Related services</h2>
@@ -316,7 +317,7 @@ function aboutPage() {
 </div></div></section>
 <section class="band"><div class="wrap"><h2 style="margin-bottom:22px">The team</h2><div class="grid g3">${team.map(t => html`<div class="card" style="flex-direction:row;align-items:center;gap:18px"><span class="avatar" aria-hidden="true">${initials(t.name)}</span><div><h3>${t.name}</h3>${t.role ? html`<p class="muted">${t.role}</p>` : ''}</div></div>`)}</div></div></section>
 `;
-  return page({ title: 'About Maple Journey Technologies', description: 'Maple Journey Technologies is a full-service digital studio building software, apps and marketing for clients worldwide.', path: '/about', body });
+  return page({ title: 'About Maple Journey Technologies', description: 'Maple Journey Technologies is a full-service digital studio building software, apps and marketing for clients worldwide.', path: '/about', body , schema: [{ '@context': 'https://schema.org', '@type': 'AboutPage', name: 'About Maple Journey Technologies', url: company.siteUrl + '/about', about: { '@id': company.siteUrl + '/#org' } }] });
 }
 
 // ---------- Legal ----------

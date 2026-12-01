@@ -707,3 +707,9 @@ h1{letter-spacing:-.025em}
   .stop:hover .crest,.step:hover .crest{transform:translateY(-2px)!important}
   .has-arr:hover .arr{transform:translateX(3px)}
 }
+
+/* Related reading list (service pages) */
+.read-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.read-list a{display:grid;grid-template-columns:1fr auto;grid-template-areas:"l a" "t a";gap:4px 16px;align-items:center;padding:18px 22px;border-radius:18px;background:var(--tile,#F5F6F8);color:var(--ink);transition:background-color .32s var(--ease-calm,ease)}
+.read-list a:hover{text-decoration:none;background:var(--sky)}
+.read-list .label{grid-area:l}.read-list .rt{grid-area:t;font:700 18px/1.3 var(--head)}.read-list .arr{grid-area:a;color:var(--red);font-size:20px}

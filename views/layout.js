@@ -16,7 +16,11 @@ const waIcon = (size = 20, color = '#25D366') => raw(SOC.svg('whatsapp', size, c
 
 function orgSchema() {
   const sameAs = Object.values(company.socials).filter(Boolean);
-  const o = { '@context': 'https://schema.org', '@type': 'Organization', name: company.name, url: company.siteUrl, logo: company.siteUrl + '/img/logo.png' };
+  const o = { '@context': 'https://schema.org', '@type': 'Organization', '@id': company.siteUrl + '/#org', name: company.name, alternateName: company.short, url: company.siteUrl, logo: company.siteUrl + '/img/logo.png',
+    description: 'Full-service digital studio: custom software, websites, mobile apps, payments, AI and marketing for clients worldwide.',
+    areaServed: ['Ghana', 'Canada', 'Nigeria', 'United States', 'United Kingdom', 'Worldwide'],
+    knowsAbout: services.map(x => x.short),
+    founder: (require('../content/site').team || []).map(t => ({ '@type': 'Person', name: t.name, ...(t.role ? { jobTitle: t.role } : {}) })) };
   if (company.email) o.email = company.email;
   if (sameAs.length) o.sameAs = sameAs;
   return o;
@@ -96,9 +100,16 @@ function footer() {
 </footer>`;
 }
 
+// Per-page share images (made by scripts/build-og-images.js): /img/og/<page>.jpg
+const fs = require('fs');
+const pathMod = require('path');
+const ogFor = p => { const f = '/img/og/' + (p === '/' ? 'home' : p.replace(/^\//, '').replace(/\//g, '-')) + '.jpg'; return fs.existsSync(pathMod.join(__dirname, '..', 'public', f)) ? f : null; };
+const websiteSchema = () => ({ '@context': 'https://schema.org', '@type': 'WebSite', '@id': company.siteUrl + '/#website', name: company.name, alternateName: [company.short, 'Maple Journey Tech'], url: company.siteUrl + '/', publisher: { '@id': company.siteUrl + '/#org' }, inLanguage: 'en' });
+
 function page({ title, description, path, body, schema = [], noindex = false, bare = false, ogImage }) {
   const url = company.siteUrl + (path === '/' ? '' : path);
-  const og = company.siteUrl + (ogImage || '/img/og-image.png');
+  const og = company.siteUrl + (ogImage || ogFor(path) || '/img/og-image.png');
+  if (path === '/') schema = [websiteSchema(), ...schema];
   const ga = company.gaId;
   const wa = waLink();
   return html`<!doctype html>
@@ -114,6 +125,7 @@ ${noindex ? raw('<meta name="robots" content="noindex, nofollow">') : ''}
 <meta name="theme-color" content="#FFFFFF">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${company.name}">
+<meta property="og:locale" content="en_CA">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${description}">
 <meta property="og:url" content="${url}">

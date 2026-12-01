@@ -142,7 +142,7 @@ function contact({ values = {}, errors = null, sent = false } = {}) {
     <a class="btn btn-primary" href="/start-a-project">Have a project? Start here</a>
   </aside>
 </div></section>`;
-  return page({ title: 'Contact Maple Journey Technologies', description: 'Get in touch with Maple Journey Technologies. Send us a message or start a project.', path: '/contact', body });
+  return page({ title: 'Contact Maple Journey Technologies', description: 'Get in touch with Maple Journey Technologies. Send us a message or start a project.', path: '/contact', body , schema: [{ '@context': 'https://schema.org', '@type': 'ContactPage', name: 'Contact Maple Journey Technologies', url: require('../content/site').company.siteUrl + '/contact' }] });
 }
 
 const fs = require('fs');

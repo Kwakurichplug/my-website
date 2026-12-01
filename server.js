@@ -161,6 +161,26 @@ function sitemap() {
   const postDate = Object.fromEntries(X.posts.map(b => ['/blog/' + b.slug, b.date]));
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `<url><loc>${base}${u === '/' ? '/' : u}</loc><lastmod>${postDate[u] || SITE_UPDATED}</lastmod></url>`).join('\n')}\n</urlset>\n`;
 }
+// llms.txt: a plain summary for AI search tools (llmstxt.org). Public, marketing-level facts only.
+const llms = () => {
+  const b = S.company.siteUrl;
+  const grp = S.groups.map(g => `## ${g.name}\n${g.line}\n` + S.services.filter(x => x.group === g.id).map(x => `- [${x.short}](${b}/services/${x.slug}): ${x.intro}`).join('\n')).join('\n\n');
+  return `# ${S.company.name}\n\n> Full-service digital studio building custom software, websites, mobile apps, payments and fintech, Telegram and WhatsApp bots, AI and marketing for clients in Ghana, Canada and worldwide. We also build and run our own live products.\n\n${grp}\n\n## Our work\n` +
+    S.work.map(w => `- [${w.name}](${b}/work/${w.slug}): ${w.summary}`).join('\n') +
+    `\n\n## Company\n- [About](${b}/about)\n- [How we work](${b}/process)\n- [Industries](${b}/industries)\n- [For agencies](${b}/agencies)\n- [Blog](${b}/blog)\n- [Start a project](${b}/start-a-project)\n- [Contact](${b}/contact)\n`;
+};
+
+// IndexNow (Bing, Yandex, Seznam, Naver): tell search engines about our URLs after each deploy.
+// The key is derived from SESSION_SECRET so it stays stable without another setting.
+const INDEXNOW_KEY = process.env.INDEXNOW_KEY || require('crypto').createHash('sha256').update('indexnow:' + (process.env.SESSION_SECRET || 'dev')).digest('hex').slice(0, 32);
+function pingIndexNow() {
+  const base = S.company.siteUrl;
+  if (!PROD || !/^https:\/\//.test(base) || /railway\.app|localhost/.test(base)) return;
+  const urlList = [...sitemap().matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
+  fetch('https://api.indexnow.org/indexnow', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify({ host: new URL(base).host, key: INDEXNOW_KEY, keyLocation: `${base}/${INDEXNOW_KEY}.txt`, urlList }) })
+    .then(r => console.log(`[indexnow] submitted ${urlList.length} URLs: HTTP ${r.status}`)).catch(e => console.warn('[indexnow] failed', e.message));
+}
+
 const robots = () => `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api\nDisallow: /thank-you\n\nSitemap: ${S.company.siteUrl}/sitemap.xml\n`;
 
 // ---------- router ----------
@@ -181,6 +201,8 @@ async function handle(req, res) {
 
   if (method === 'GET' || method === 'HEAD') {
     if (p === '/healthz') return send(req, res, 200, 'ok', 'text/plain; charset=utf-8', { 'Cache-Control': 'no-store' });
+    if (p === '/llms.txt') return send(req, res, 200, llms(), 'text/plain; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
+    if (p === '/' + INDEXNOW_KEY + '.txt') return send(req, res, 200, INDEXNOW_KEY, 'text/plain; charset=utf-8');
     if (p === '/robots.txt') return send(req, res, 200, robots(), 'text/plain; charset=utf-8');
     if (p === '/sitemap.xml') return send(req, res, 200, sitemap(), 'application/xml; charset=utf-8');
     if (p === '/') return sendHtml(req, res, P.home());
@@ -328,6 +350,7 @@ function initStore(attempt = 1) {
 initStore();
 {
   server.listen(PORT, () => {
+    setTimeout(pingIndexNow, 20000);
     console.log(`Maple Journey site on :${PORT} (store: ${store.kind}${PROD ? ', production' : ''})`);
     const pool = require('./lib/smtp-pool');
     pool.verifyAll().then(async () => {
