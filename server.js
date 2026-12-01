@@ -15,6 +15,7 @@ const X = require('./views/extra');
 const { createStore, STATUSES } = require('./lib/store');
 const { leadEmails, replyEmail } = require('./lib/mail');
 const sec = require('./lib/security');
+const T = require('./lib/team');
 
 const PORT = Number(process.env.PORT || 3000);
 const PROD = process.env.NODE_ENV === 'production';
@@ -143,10 +144,7 @@ function validateLead(b) {
 // ---------- admin session ----------
 const COOKIE = 'mj_admin';
 function currentUser(req) {
-  const p = sec.unsign(sec.parseCookies(req.headers.cookie)[COOKIE]);
-  if (!p) return null;
-  const u = sec.adminUsers().find(x => x.email === p.email);
-  return u ? { name: u.name, email: u.email } : null;
+  return T.fromSession(sec.unsign(sec.parseCookies(req.headers.cookie)[COOKIE]));
 }
 const cookieAttrs = `Path=/admin; HttpOnly; SameSite=Strict${PROD ? '; Secure' : ''}`;
 
@@ -236,12 +234,19 @@ async function handle(req, res) {
       const user = currentUser(req);
       if (!user) return redirect(res, '/admin/login');
       const nc = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
+      const own = T.isOwner(user);
       if (p === '/admin') {
         const status = STATUSES.includes(q.status) ? q.status : '';
-        const [rows, stats] = await Promise.all([store.listLeads({ status, q: str(q.q, 100) }), store.stats()]);
-        return sendHtml(req, res, A.leads({ rows, stats, status, q: q.q, user, storeKind: store.kind, flash: str(q.flash, 300) }), 200, nc);
+        const view = own && q.view === 'all' ? 'all' : 'mine';
+        const who = view === 'all' ? str(q.who, 200) : user.email;
+        const [rows, stats] = await Promise.all([store.listLeads({ status, q: str(q.q, 100), assigned: who }), store.stats({ assigned: view === 'all' ? '' : user.email })]);
+        return sendHtml(req, res, A.leads({ rows, stats, view, status, q: q.q, who, user, storeKind: store.kind, flash: str(q.flash, 300) }), 200, nc);
       }
-      if (p === '/admin/leads.csv') {
+      if (p === '/admin/settings') return sendHtml(req, res, A.settings({ user, flash: str(q.flash, 300), error: str(q.error, 300) }), 200, nc);
+      if (p === '/admin/team' && own) return sendHtml(req, res, A.team({ user, flash: str(q.flash, 300), error: str(q.error, 300) }), 200, nc);
+      const tm = p.match(/^\/admin\/team\/([a-f0-9]{24})$/);
+      if (tm && own) { const person = T.all().find(u => u.id === tm[1]); if (person) return sendHtml(req, res, A.teamEdit({ user, person, flash: str(q.flash, 300), error: str(q.error, 300) }), 200, nc); }
+      if (p === '/admin/leads.csv' && own) {
         const rows = await store.listLeads({});
         const cols = ['created_at', 'status', 'type', 'name', 'email', 'phone', 'company', 'agency_name', 'country', 'needs', 'budget', 'currency', 'timeline', 'heard_from', 'existing_url', 'files_link', 'utm_source', 'utm_medium', 'utm_campaign', 'description'];
         const cell = v => { let s = Array.isArray(v) ? v.join('; ') : String(v ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
@@ -249,7 +254,7 @@ async function handle(req, res) {
         return send(req, res, 200, '﻿' + csv, 'text/csv; charset=utf-8', { ...nc, 'Content-Disposition': 'attachment; filename="leads.csv"' });
       }
       const m = p.match(/^\/admin\/leads\/([a-f0-9]{24})$/);
-      if (m) { const d = await store.getLead(m[1]); if (d) return sendHtml(req, res, A.leadDetail({ ...d, user, flash: q.flash }), 200, nc); }
+      if (m) { const d = await store.getLead(m[1]); if (d && T.canSee(user, d.lead)) return sendHtml(req, res, A.leadDetail({ ...d, user, flash: str(q.flash, 300) }), 200, nc); }
     }
 
     if (serveStatic(req, res, p)) return;
@@ -283,6 +288,7 @@ async function handle(req, res) {
       lead.ip_hash = sec.ipHash(ip); lead.user_agent = str(req.headers['user-agent'], 300);
       // Never lose an enquiry: if the database can't take it, log the full lead (Railway
       // keeps deploy logs) and still try the email alert. The visitor sees normal success.
+      if (storeReady) lead.assigned_to = T.routeFor(lead.type) || undefined;
       let saved;
       try { saved = await store.createLead(lead); }
       catch (e) {
@@ -290,7 +296,10 @@ async function handle(req, res) {
         console.error(`[lead:UNSAVED] database error: ${e.message} :: ${JSON.stringify(saved)}`);
       }
       // Any email that doesn't go out is written on the lead's timeline so the team sees it in admin.
-      leadEmails(saved).then(async r => {
+      const assignee = T.byEmail(saved.assigned_to); const boss = T.owner();
+      const alertTo = assignee ? [T.inbox(assignee)] : [];
+      const alertCc = assignee && boss && boss.email !== assignee.email && T.settings().cc_owner ? [T.inbox(boss)] : [];
+      leadEmails(saved, { assignee, to: alertTo, cc: alertCc }).then(async r => {
         const failed = r.map(x => x.status === 'fulfilled' ? x.value : { sent: false, kind: 'Email', errors: [x.reason && x.reason.message] }).filter(v => v && !v.sent);
         if (!failed.length || String(saved.id).startsWith('unsaved-') || !storeReady) return;
         const why = require('./lib/smtp-pool').configured() ? 'the mail server refused or could not be reached' : 'email (SMTP) is not set up';
@@ -303,12 +312,14 @@ async function handle(req, res) {
     if (p === '/admin/login') {
       const ip = clientIp(req);
       if (!sameOrigin(req)) return send(req, res, 403, 'Forbidden', 'text/plain');
-      if (!sec.rateLimit('login:' + ip, 5, 15 * 60e3)) return sendHtml(req, res, A.login({ error: 'Too many attempts. Try again in 15 minutes.' }), 429);
+      // Only failed attempts count, so a shared office connection doesn't lock the team out.
+      if (sec.isLimited('login:' + ip, 8)) return sendHtml(req, res, A.login({ error: 'Too many failed attempts. Try again in 15 minutes.' }), 429);
       const b = await readBody(req, 8 * 1024);
       const email = str(b.email, 200).toLowerCase();
-      const u = sec.adminUsers().find(x => x.email === email);
-      if (!u || !sec.verifyPassword(str(b.password, 200), u.hash)) return sendHtml(req, res, A.login({ error: 'Email or password is not right.' }), 401);
-      const token = sec.sign({ email: u.email, exp: Date.now() + 12 * 3600e3 });
+      const u = T.authenticate(email, str(b.password, 200));
+      if (!u) { sec.rateLimit('login:' + ip, 8, 15 * 60e3); return sendHtml(req, res, A.login({ error: 'Email or password is not right.' }), 401); }
+      if (u.id && u.id !== 'env' && storeReady) store.updateUser(u.id, { last_login_at: new Date().toISOString() }).then(T.refresh).catch(() => {});
+      const token = sec.sign({ email: u.email, v: T.pwv(u), exp: Date.now() + 12 * 3600e3 });
       return redirect(res, '/admin', 303, { 'Set-Cookie': `${COOKIE}=${token}; ${cookieAttrs}; Max-Age=43200` });
     }
 
@@ -324,27 +335,110 @@ async function handle(req, res) {
         if (!pool.configured()) flash = 'Email is not set up yet: add SMTP_HOST, SMTP_PORT, SMTP_USER and SMTP_PASS in Railway.';
         else {
           const t = require('./lib/mail').testEmail(user.name);
-          const r = await pool.sendWithFallback({ to: user.email, subject: t.subject, text: t.text, html: t.htmlBody }, 'Maple Journey Technologies');
-          flash = r.sent ? `Test email sent to ${user.email} via ${r.via}. Check the inbox (and spam).` : `Test email failed: ${(r.errors || []).join(' | ').slice(0, 220)}`;
+          const r = await require('./lib/mail').sendAsPerson(user, { to: T.inbox(user), subject: t.subject, text: t.text, htmlBody: t.htmlBody });
+          flash = r.sent ? `Test email sent to ${T.inbox(user)} from ${r.via}. Check the inbox (and spam).` : `Test email failed: ${(r.errors || []).join(' | ').slice(0, 220)}`;
           await pool.verifyAll().catch(() => {});
         }
         return redirect(res, '/admin?flash=' + encodeURIComponent(flash));
       }
-      const m = p.match(/^\/admin\/leads\/([a-f0-9]{24})\/(status|notes|reply)$/);
+      const own = T.isOwner(user);
+      const back = (path, msg, bad) => redirect(res, `${path}?${bad ? 'error' : 'flash'}=${encodeURIComponent(msg)}`);
+      const M = require('./lib/mail');
+      const m = p.match(/^\/admin\/leads\/([a-f0-9]{24})\/(status|notes|reply|assign)$/);
       if (m) {
         const [, lid, action] = m; const b = await readBody(req, 32 * 1024);
-        const d = await store.getLead(lid); if (!d) return sendHtml(req, res, P.notFound(), 404);
-        const who = user.name || user.email;
+        const d = await store.getLead(lid); if (!d || !T.canSee(user, d.lead)) return sendHtml(req, res, P.notFound(), 404);
+        const who = user.name || user.email; const L = d.lead;
         let flash = '';
-        if (action === 'status' && STATUSES.includes(str(b.status))) { await store.updateStatus(lid, str(b.status), who); flash = 'Status updated.'; }
+        if (action === 'status' && STATUSES.includes(str(b.status)) && str(b.status) !== L.status) {
+          const st = str(b.status);
+          await store.updateStatus(lid, st, who); flash = 'Status updated.';
+          if (L.status === 'NEW' && !L.first_reply_at) await store.setLeadFields(lid, { first_reply_at: new Date().toISOString() });
+          const h = T.byEmail(T.settings().handover_won);
+          if (st === 'WON' && h && h.active && h.email !== L.assigned_to) {
+            await store.setLeadFields(lid, { assigned_to: h.email });
+            await store.addNote(lid, `Won. Handed over to ${h.name} for delivery.`, who, 'assigned');
+            M.send({ ...M.assignedEmail({ ...L, status: 'WON' }, h, user, 'Won. Over to you for delivery.') }).catch(() => {});
+            flash = `Marked Won and handed over to ${h.name}.`;
+            if (!own) return redirect(res, '/admin?flash=' + encodeURIComponent(flash));
+          }
+        }
         if (action === 'notes' && str(b.note, 5000)) { await store.addNote(lid, str(b.note, 5000), who); flash = 'Note saved.'; }
+        if (action === 'assign') {
+          const to = T.byEmail(str(b.to, 200)); const note = str(b.note, 2000);
+          if (!to || !to.active || to.email === L.assigned_to) flash = 'Choose someone to assign it to.';
+          else if (!own && !note) flash = 'Add a note so they know what’s needed.';
+          else {
+            await store.setLeadFields(lid, { assigned_to: to.email });
+            await store.addNote(lid, `Assigned to ${to.name}${note ? ':\n' + note : '.'}`, who, 'assigned');
+            const r = await M.send(M.assignedEmail(L, to, user, note));
+            flash = `Assigned to ${to.name}.${r.sent ? ' They’ve been emailed.' : ''}`;
+            if (!own) return redirect(res, '/admin?flash=' + encodeURIComponent(`Handed ${L.name} to ${to.name}.`));
+          }
+        }
         if (action === 'reply' && str(b.body, 10000)) {
-          const r = await replyEmail({ to: d.lead.email, subject: str(b.subject, 200) || 'Your project', body: str(b.body, 10000), sender: who }).catch(e => ({ sent: false, error: e.message }));
-          await store.addNote(lid, `Subject: ${str(b.subject, 200)}\n\n${str(b.body, 10000)}`, who, r.sent ? 'email_sent' : 'email_not_sent');
-          flash = r.sent ? 'Reply sent.' : 'Email is not set up yet (SMTP), so the reply was saved on the timeline but not sent.';
-          if (r.sent && d.lead.status === 'NEW') await store.updateStatus(lid, 'CONTACTED', who);
+          const r = await M.replyEmail({ to: L.email, subject: str(b.subject, 200) || 'Your project', body: str(b.body, 10000), user }).catch(e => ({ sent: false, error: e.message }));
+          await store.addNote(lid, `To: ${L.email}${r.via ? ' · from ' + r.via : ''}\nSubject: ${str(b.subject, 200)}\n\n${str(b.body, 10000)}`, who, r.sent ? 'email_sent' : 'email_not_sent');
+          flash = r.sent ? `Reply sent${r.own ? ' from ' + r.via : ''}.` : 'The reply could not be sent, so it was saved on the timeline. Check the email settings.';
+          if (r.sent && !L.first_reply_at) await store.setLeadFields(lid, { first_reply_at: new Date().toISOString() });
+          if (r.sent && L.status === 'NEW') await store.updateStatus(lid, 'CONTACTED', who);
         }
         return redirect(res, `/admin/leads/${lid}?flash=${encodeURIComponent(flash)}`);
+      }
+
+      // My settings
+      if (p === '/admin/settings/profile' || p === '/admin/settings/password') {
+        const b = await readBody(req, 16 * 1024);
+        if (!user.id || user.id === 'env' || !storeReady) return back('/admin/settings', 'Settings are unavailable while the database is offline.', true);
+        if (p.endsWith('profile')) {
+          const name = str(b.name, 120); if (name.length < 2) return back('/admin/settings', 'Please enter your name.', true);
+          await store.updateUser(user.id, { name, title: str(b.title, 120), signature: str(b.signature, 600) }); await T.refresh();
+          return back('/admin/settings', 'Profile saved.');
+        }
+        if (!sec.verifyPassword(str(b.current, 200), user.hash)) return back('/admin/settings', 'Your current password is not right.', true);
+        const pw = str(b.password, 200);
+        if (pw.length < 10) return back('/admin/settings', 'Use at least 10 characters.', true);
+        if (pw !== str(b.password2, 200)) return back('/admin/settings', 'The new passwords don’t match.', true);
+        const hash = sec.hashPassword(pw);
+        await store.updateUser(user.id, { hash }); await T.refresh();
+        const token = sec.sign({ email: user.email, v: T.pwv({ hash }), exp: Date.now() + 12 * 3600e3 });
+        return redirect(res, '/admin/settings?flash=' + encodeURIComponent('Password changed. Other devices are signed out.'), 303, { 'Set-Cookie': `${COOKIE}=${token}; ${cookieAttrs}; Max-Age=43200` });
+      }
+
+      // Team & routing (owner only)
+      if (p.startsWith('/admin/team')) {
+        if (!own) return send(req, res, 403, 'Only the owner can change the team.', 'text/plain');
+        if (!storeReady) return back('/admin/team', 'The database is offline. Try again shortly.', true);
+        const b = await readBody(req, 16 * 1024);
+        const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+        if (p === '/admin/team/routing') {
+          const routing = {}; for (const t of T.TYPES) { const u = T.byEmail(str(b['r_' + t], 200)); routing[t] = u && u.active ? u.email : (T.owner() || {}).email || ''; }
+          await store.setSetting('routing', routing);
+          const h = T.byEmail(str(b.handover_won, 200)); await store.setSetting('handover_won', h && h.active ? h.email : '');
+          await store.setSetting('cc_owner', str(b.cc_owner) === 'yes'); await T.refresh();
+          return back('/admin/team', 'Routing saved. New leads follow it from now on.');
+        }
+        const fields = { name: str(b.name, 120), title: str(b.title, 120), mailbox: str(b.mailbox, 200).toLowerCase(), role: str(b.role) === 'owner' ? 'owner' : 'member' };
+        if (fields.name.length < 2) return back(p, 'Please enter a name.', true);
+        if (fields.mailbox && !EMAIL_RE.test(fields.mailbox)) return back(p, 'The mailbox must be an email address.', true);
+        const pw = str(b.password, 200);
+        if (p === '/admin/team/new') {
+          const email = str(b.email, 200).toLowerCase();
+          if (!EMAIL_RE.test(email)) return back('/admin/team', 'Enter a valid login email.', true);
+          if (T.byEmail(email)) return back('/admin/team', 'Someone already uses that login email.', true);
+          if (pw.length < 10) return back('/admin/team', 'The temporary password needs at least 10 characters.', true);
+          await store.createUser({ ...fields, email, hash: sec.hashPassword(pw) }); await T.refresh();
+          return back('/admin/team', `${fields.name} added. Give them their temporary password in person.`);
+        }
+        const tm = p.match(/^\/admin\/team\/([a-f0-9]{24})$/);
+        const person = tm && T.all().find(u => u.id === tm[1]);
+        if (person) {
+          fields.active = str(b.active) === 'yes';
+          if (person.email === user.email && (fields.role !== 'owner' || !fields.active)) return back(p, 'You can’t remove your own owner access. Make someone else owner first.', true);
+          if (pw) { if (pw.length < 10) return back(p, 'Passwords need at least 10 characters.', true); fields.hash = sec.hashPassword(pw); }
+          await store.updateUser(person.id, fields); await T.refresh();
+          return back('/admin/team', `${fields.name} saved.${pw ? ' Their new password is set and they’ve been signed out.' : ''}`);
+        }
       }
     }
   }
@@ -363,10 +457,28 @@ const server = http.createServer((req, res) => {
 // retrying, so a database blip at deploy time can't take the whole site offline.
 let storeReady = false;
 function initStore(attempt = 1) {
-  store.init().then(() => { storeReady = true; console.log(`[store] ready (${store.kind})${attempt > 1 ? ' after ' + attempt + ' attempts' : ''}`); })
+  store.init().then(async () => { await T.init(store); storeReady = true; console.log(`[store] ready (${store.kind})${attempt > 1 ? ' after ' + attempt + ' attempts' : ''}`); startOverdueChecks(); })
     .catch(err => { console.error(`[store] not ready (attempt ${attempt}): ${err.message}`); setTimeout(() => initStore(attempt + 1), Math.min(30000, 2000 * attempt)); });
 }
 initStore();
+
+// Every 15 minutes: leads with no reply after one business day are flagged to the owner, once.
+let overdueTimer = null;
+function startOverdueChecks() {
+  if (overdueTimer) return;
+  const run = async () => {
+    try {
+      const M = require('./lib/mail');
+      for (const l of (await store.overdueCandidates(24)).filter(T.isOverdue)) {
+        const o = T.owner(); const a = T.byEmail(l.assigned_to);
+        await store.setLeadFields(l.id, { overdue_notified_at: new Date().toISOString() });
+        await store.addNote(l.id, `Flagged overdue: no reply after one business day.${o ? ' ' + o.name + ' was emailed.' : ''}`, 'Website', 'overdue');
+        if (o) { const e = M.overdueEmail(l, a); await M.send({ to: T.inbox(o), cc: a && a.email !== o.email ? T.inbox(a) : undefined, ...e }); }
+      }
+    } catch (e) { console.error('[overdue]', e.message); }
+  };
+  overdueTimer = setInterval(run, 15 * 60e3); overdueTimer.unref(); setTimeout(run, 30e3).unref();
+}
 {
   server.listen(PORT, () => {
     setTimeout(pingIndexNow, 20000);

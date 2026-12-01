@@ -3,24 +3,32 @@ const { asset } = require('../lib/assets');
 const { html, raw } = require('../lib/html');
 const { STATUSES } = require('../lib/store');
 const { company } = require('../content/site');
+const T = require('../lib/team');
 
-const label = s => s.replace(/_/g, ' ').toLowerCase().replace(/^./, c => c.toUpperCase());
-const fmt = iso => { try { return new Date(iso).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Toronto' }); } catch { return iso; } };
+const label = s => String(s || '').replace(/_/g, ' ').toLowerCase().replace(/^./, c => c.toUpperCase());
+const fmt = iso => { try { return new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Accra' }); } catch { return iso; } };
+const ago = iso => { const m = Math.round((Date.now() - Date.parse(iso)) / 60e3); if (!(m >= 0)) return ''; if (m < 60) return m + ' min ago'; const h = Math.round(m / 60); if (h < 48) return h + ' h ago'; return Math.round(h / 24) + ' days ago'; };
+const firstName = n => String(n || '').trim().split(/\s+/)[0];
+const nameOf = email => { const u = T.byEmail(email); return u ? u.name : (email || 'Unassigned'); };
+const flashBox = f => f ? html`<p class="notice" role="status" style="margin-bottom:20px">${f}</p>` : '';
+const errBox = e => e ? html`<p class="notice bad" role="alert" style="margin-bottom:20px">${e}</p>` : '';
 
-function shell({ title, body, user }) {
+function shell({ title, body, user, active = '' }) {
+  const own = T.isOwner(user);
+  const link = (href, text, key) => html`<a href="${href}" class="${active === key ? 'on' : ''}" ${active === key ? raw('aria-current="page"') : ''}>${text}</a>`;
   return html`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} · Admin</title><meta name="robots" content="noindex, nofollow"><link rel="icon" href="/favicon.ico">
-
 <link rel="stylesheet" href="${asset('css/site.css')}"></head>
 <body class="admin">
-<div class="adm-bar"><div class="wrap"><a class="brand" href="/admin" style="color:#fff;gap:14px"><img src="/img/logo-white.svg" alt="${company.name}" width="140" height="38"><span style="font-size:15px;font-weight:600;color:#C9CDD4">Admin</span></a>
-${user ? html`<form method="post" action="/admin/logout" style="display:flex;gap:16px;align-items:center"><span style="font-size:14px;color:#C9CDD4">${user.name || user.email}</span><button class="btn btn-ghost-white" style="min-height:38px">Sign out</button></form>` : ''}</div></div>
-<main id="main" class="wrap" style="padding-top:32px;padding-bottom:64px">${body}</main></body></html>`;
+<div class="adm-bar"><div class="wrap"><a class="brand" href="/admin" style="color:#fff;gap:14px"><img src="/img/logo-white.svg" alt="${company.name}" width="140" height="38"><span class="adm-tag">Portal</span></a>
+${user ? html`<form method="post" action="/admin/logout" class="adm-user"><span><b>${user.name}</b>${user.title ? html`<small>${user.title}</small>` : ''}</span><button class="btn btn-ghost-white" style="min-height:38px">Sign out</button></form>` : ''}</div>
+${user ? html`<nav class="adm-nav" aria-label="Portal"><div class="wrap">${link('/admin', 'My queue', 'mine')}${own ? html`${link('/admin?view=all', 'All leads', 'all')}${link('/admin/team', 'Team & routing', 'team')}` : ''}${link('/admin/settings', 'My settings', 'settings')}</div></nav>` : ''}</div>
+<main id="main" class="wrap" style="padding-top:28px;padding-bottom:64px">${body}</main></body></html>`;
 }
 
 function login({ error } = {}) {
   return shell({ title: 'Sign in', body: html`<div class="card" style="max-width:440px;margin:40px auto">
-<h1 style="font-size:21px">Sign in</h1>
+<h1 style="font-size:21px">Sign in to the portal</h1>
 ${error ? html`<p class="notice bad" role="alert">${error}</p>` : ''}
 <form class="form" method="post" action="/admin/login">
 <div class="field"><label for="email">Email</label><input type="email" id="email" name="email" required autocomplete="username"></div>
@@ -28,64 +36,164 @@ ${error ? html`<p class="notice bad" role="alert">${error}</p>` : ''}
 <button class="btn btn-primary btn-lg" type="submit">Sign in</button></form></div>` });
 }
 
-function leads({ rows, stats, status, q, user, storeKind, flash }) {
+function mailBanner(user) {
+  const P = require('../lib/smtp-pool'); const st = P.status();
+  if (!P.configured()) return html`<p class="notice bad" style="margin-bottom:20px">Email is not set up, so nobody is notified about new leads.</p>`;
+  if (st && st.length && st.every(x => x[1] === 'fail')) return html`<p class="notice bad" style="margin-bottom:20px">Email is not working: every mailbox failed to log in (${st.map(x => x[0]).join(', ')}). New leads are saved here but nobody is emailed.</p>`;
+  if (user.mailbox && P.mailboxStatus(user.mailbox) === 'missing') return html`<p class="notice" style="margin-bottom:20px">Your mailbox ${user.mailbox} isn’t connected yet, so your replies go out from ${(P.accounts()[0] || {}).user || 'the shared address'} under your name. Customers’ replies still come to you.</p>`;
+  if (user.mailbox && P.mailboxStatus(user.mailbox) === 'fail') return html`<p class="notice bad" style="margin-bottom:20px">Your mailbox ${user.mailbox} can’t log in. Check its password in Railway (SMTP_PASS_${firstName(user.name).toUpperCase()}). Replies go out from the shared address until it’s fixed.</p>`;
+  return '';
+}
+
+function leads({ rows, stats, view, status, q, who, user, storeKind, flash }) {
+  const own = T.isOwner(user);
   const sCount = k => (stats.byStatus[k] || 0);
-  return shell({ title: 'Leads', user, body: html`
-<div class="sec-head" style="margin-bottom:24px"><h1 style="font-size:24px">Leads</h1><div style="display:flex;gap:12px;flex-wrap:wrap"><form method="post" action="/admin/email-test"><button class="btn btn-outline" type="submit">Send test email</button></form><a class="btn btn-outline" href="/admin/leads.csv">Export CSV</a></div></div>
-${flash ? html`<p class="notice" role="status" style="margin-bottom:20px">${flash}</p>` : ''}
-${(() => { const P = require('../lib/smtp-pool'); const st = P.status();
-  if (!P.configured()) return html`<p class="notice bad" style="margin-bottom:20px">Email is not set up, so nobody is notified about new leads. Add SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM and LEAD_NOTIFY_TO in Railway.</p>`;
-  if (st && st.length && st.every(x => x[1] === 'fail')) return html`<p class="notice bad" style="margin-bottom:20px">Email is not working: every SMTP account failed to log in at start-up (${st.map(x => x[0] + ': ' + x[2]).join('; ')}). New leads are saved here but nobody is emailed.</p>`;
-  if (st && st.some(x => x[1] === 'fail')) return html`<p class="notice" style="margin-bottom:20px">Email is working. Some fallback accounts failed to log in: ${st.filter(x => x[1] === 'fail').map(x => x[0]).join(', ')}.</p>`;
-  return ''; })()}
-${storeKind === 'file' ? html`<p class="notice bad" style="margin-bottom:20px">Development mode: leads are saved to a local file. Set DATABASE_URL to use PostgreSQL.</p>` : ''}
+  const overdue = rows.filter(T.isOverdue).length;
+  const people = T.active();
+  const title = view === 'all' ? 'All leads' : 'My queue';
+  return shell({ title, user, active: view === 'all' ? 'all' : 'mine', body: html`
+<div class="sec-head" style="margin-bottom:20px"><div class="stack" style="gap:4px"><h1 style="font-size:24px">${title}</h1><p class="muted" style="margin:0">${view === 'all' ? 'Every lead, from every form.' : html`Leads assigned to you, ${firstName(user.name)}.`}</p></div>
+<div style="display:flex;gap:12px;flex-wrap:wrap"><form method="post" action="/admin/email-test"><button class="btn btn-outline" type="submit">Send test email</button></form>${own ? html`<a class="btn btn-outline" href="/admin/leads.csv">Export CSV</a>` : ''}</div></div>
+${flashBox(flash)}${mailBanner(user)}
+${storeKind === 'file' ? html`<p class="notice bad" style="margin-bottom:20px">Development mode: data is saved to a local file.</p>` : ''}
 <div class="stats" style="margin-bottom:24px">
-<div class="stat"><span class="label">Total</span><b>${stats.total}</b></div>
-<div class="stat"><span class="label">Last 7 days</span><b>${stats.week}</b></div>
+<div class="stat ${overdue ? 'warn' : ''}"><span class="label">Overdue</span><b>${overdue}</b></div>
 <div class="stat"><span class="label">New</span><b>${sCount('NEW')}</b></div>
+<div class="stat"><span class="label">Last 7 days</span><b>${stats.week}</b></div>
 <div class="stat"><span class="label">Proposal sent</span><b>${sCount('PROPOSAL_SENT')}</b></div>
 <div class="stat"><span class="label">Won</span><b>${sCount('WON')}</b></div>
 </div>
 <form method="get" action="/admin" class="btns" style="margin-bottom:20px;align-items:flex-end">
-<div class="field" style="flex:1 1 240px"><label for="q">Search</label><input type="text" id="q" name="q" value="${q || ''}" placeholder="Name, email, company or country"></div>
-<div class="field" style="flex:0 1 220px"><label for="status">Status</label><select id="status" name="status"><option value="">All</option>${STATUSES.map(s => html`<option value="${s}" ${s === status ? raw('selected') : ''}>${label(s)}</option>`)}</select></div>
+${view === 'all' ? html`<input type="hidden" name="view" value="all">` : ''}
+<div class="field" style="flex:1 1 220px"><label for="q">Search</label><input type="text" id="q" name="q" value="${q || ''}" placeholder="Name, email, company, country or MJ-number"></div>
+<div class="field" style="flex:0 1 190px"><label for="status">Status</label><select id="status" name="status"><option value="">All</option>${STATUSES.map(s => html`<option value="${s}" ${s === status ? raw('selected') : ''}>${label(s)}</option>`)}</select></div>
+${view === 'all' ? html`<div class="field" style="flex:0 1 210px"><label for="who">Assigned to</label><select id="who" name="who"><option value="">Everyone</option>${people.map(u => html`<option value="${u.email}" ${u.email === who ? raw('selected') : ''}>${u.name}</option>`)}<option value="none" ${who === 'none' ? raw('selected') : ''}>Unassigned</option></select></div>` : ''}
 <button class="btn btn-primary" type="submit">Filter</button></form>
 <div class="table-wrap"><table>
-<thead><tr><th>Received</th><th>Name</th><th>Company</th><th>Country</th><th>Type</th><th>Needs</th><th>Budget</th><th>Status</th></tr></thead>
-<tbody>${rows.length ? rows.map(r => html`<tr>
-<td style="white-space:nowrap">${fmt(r.created_at)}</td>
-<td><a href="/admin/leads/${r.id}" style="font-weight:600">${r.name}</a><br><span class="muted" style="font-size:14px">${r.email}</span></td>
-<td>${r.company || r.agency_name || '—'}</td><td>${r.country || '—'}</td><td>${label(r.type)}</td>
-<td style="font-size:14px">${(r.needs || []).join(', ') || '—'}</td><td style="white-space:nowrap">${r.budget ? html`${r.budget}${r.currency ? ' ' + r.currency : ''}` : '—'}</td>
-<td><span class="status ${r.status}">${label(r.status)}</span></td></tr>`) : html`<tr><td colspan="8" class="muted" style="padding:28px">No leads yet.</td></tr>`}</tbody>
+<thead><tr><th>Ref</th><th>Received</th><th>Name</th><th>Type</th><th>Country</th>${view === 'all' ? html`<th>Assigned to</th>` : ''}<th>Status</th></tr></thead>
+<tbody>${rows.length ? rows.map(r => html`<tr class="${T.isOverdue(r) ? 'overdue' : ''}">
+<td style="white-space:nowrap;font-weight:600">${r.ref || '—'}</td>
+<td style="white-space:nowrap">${fmt(r.created_at)}<br><span class="muted" style="font-size:13px">${ago(r.created_at)}</span></td>
+<td><a href="/admin/leads/${r.id}" style="font-weight:600">${r.name}</a>${r.company || r.agency_name ? html`<br><span class="muted" style="font-size:14px">${r.company || r.agency_name}</span>` : ''}</td>
+<td>${T.TYPE_LABEL[r.type] || label(r.type)}</td><td>${r.country || '—'}</td>
+${view === 'all' ? html`<td>${r.assigned_to ? firstName(nameOf(r.assigned_to)) : html`<span class="muted">Unassigned</span>`}</td>` : ''}
+<td><span class="status ${r.status}">${label(r.status)}</span>${T.isOverdue(r) ? html` <span class="status OVERDUE">Overdue</span>` : ''}</td></tr>`) : html`<tr><td colspan="7" class="muted" style="padding:28px">${view === 'all' ? 'No leads match.' : 'Nothing assigned to you right now.'}</td></tr>`}</tbody>
 </table></div>` });
 }
 
+// Reply templates. The sender's signature is added automatically.
+function templates(L) {
+  const f = firstName(L.name);
+  const base = [
+    ['Book a call', `Hi ${f},\n\nThanks for getting in touch with Maple Journey. I’d love to hear more about what you need. Are you free for a 20-minute call this week? Send me a couple of times that suit you, or reply with your WhatsApp number and I’ll message you there.\n\n`],
+    ['Ask for details', `Hi ${f},\n\nThanks for the details so far. So we can give you an accurate proposal, could you tell us a little more about:\n\n- \n- \n\n`],
+    ['Proposal ready', `Hi ${f},\n\nAs promised, here is our proposal: [link]\n\nIt sets out the scope, timeline and price. I’m happy to walk you through it on a call.\n\n`],
+    ['Follow up', `Hi ${f},\n\nJust checking in on my last message. Is this still something you’d like to go ahead with? Happy to answer any questions.\n\n`],
+    ['Not a fit', `Hi ${f},\n\nThank you for thinking of us. Having looked at your request, we don’t think we’re the right team for this one, and we’d rather tell you now than waste your time. We wish you every success with it.\n\n`]
+  ];
+  if (L.type === 'CAREERS') return [['Invite to call', `Hi ${f},\n\nThanks for applying to Maple Journey. We’d like to get to know you on a short call. Which days and times work for you this week?\n\n`], ['Not this time', `Hi ${f},\n\nThank you for applying to Maple Journey. We won’t be moving forward with your application this time, but we’ll keep your details on file and get in touch if a better match comes up.\n\n`]];
+  if (L.type === 'PROFILE') return [['Follow up on profile', `Hi ${f},\n\nI hope you found our company profile useful. If you have a project in mind, I’d be glad to talk it through. What are you working on?\n\n`], base[0]];
+  return base;
+}
+
 function leadDetail({ lead, notes, user, flash }) {
-  const L = lead;
-  const fields = [['Email', L.email], ['Phone / WhatsApp', L.phone], ['Company', L.company], ['Agency', L.agency_name], ['Country', L.country], ['Needs', (L.needs || []).join(', ')], ['Budget', L.budget ? `${L.budget}${L.currency ? ' ' + L.currency : ''}` : ''], ['Timeline', L.timeline], ['Existing site', L.existing_url], ['Files', L.files_link], ['Heard from', L.heard_from], ['Source', [L.utm_source, L.utm_medium, L.utm_campaign].filter(Boolean).join(' / ')], ['Landing page', L.landing_page], ['Referrer', L.referrer], ['Received', fmt(L.created_at)]].filter(f => f[1]);
+  const L = lead; const own = T.isOwner(user);
+  const fields = [['Reference', L.ref], ['Email', L.email], ['Phone / WhatsApp', L.phone], ['Company', L.company], ['Agency', L.agency_name], ['Country', L.country], ['Needs', (L.needs || []).join(', ')], ['Budget', L.budget ? `${L.budget}${L.currency ? ' ' + L.currency : ''}` : ''], ['Timeline', L.timeline], ['Existing site', L.existing_url], ['Files', L.files_link], ['Heard from', L.heard_from], ['Source', [L.utm_source, L.utm_medium, L.utm_campaign].filter(Boolean).join(' / ')], ['Landing page', L.landing_page], ['Referrer', L.referrer], ['Received', fmt(L.created_at)], ['First reply', L.first_reply_at ? fmt(L.first_reply_at) : '']].filter(f => f[1]);
   const wa = (L.phone || '').replace(/[^0-9]/g, '');
-  return shell({ title: L.name, user, body: html`
-<p style="margin-bottom:12px"><a href="/admin">← All leads</a></p>
-${flash ? html`<p class="notice" role="status" style="margin-bottom:20px">${flash}</p>` : ''}
-<div class="sec-head" style="margin-bottom:24px"><div class="stack" style="gap:6px"><h1 style="font-size:24px">${L.name}</h1><p class="muted">${label(L.type)} enquiry · <span class="status ${L.status}">${label(L.status)}</span></p></div>
-<div class="btns"><a class="btn btn-outline" href="mailto:${L.email}">Email</a>${wa ? html`<a class="btn btn-outline" href="https://wa.me/${wa}">WhatsApp</a>` : ''}</div></div>
+  const tpls = templates(L);
+  const others = T.active().filter(u => u.email !== L.assigned_to);
+  const P = require('../lib/smtp-pool');
+  const sendsFrom = user.mailbox && P.mailboxStatus(user.mailbox) === 'ok' ? user.mailbox : `${(P.accounts()[0] || {}).user || 'the shared address'} (replies come to ${user.mailbox || user.email})`;
+  return shell({ title: `${L.ref ? L.ref + ' · ' : ''}${L.name}`, user, active: own && L.assigned_to !== user.email ? 'all' : 'mine', body: html`
+<p style="margin-bottom:12px"><a href="${own && L.assigned_to !== user.email ? '/admin?view=all' : '/admin'}">← Back</a></p>
+${flashBox(flash)}
+<div class="sec-head" style="margin-bottom:24px"><div class="stack" style="gap:6px"><p class="muted" style="margin:0;font-weight:600">${L.ref || ''} · ${T.TYPE_LABEL[L.type] || label(L.type)}</p><h1 style="font-size:26px">${L.name}${L.company ? html`<span class="muted" style="font-weight:600">, ${L.company}</span>` : ''}</h1>
+<p style="margin:0"><span class="status ${L.status}">${label(L.status)}</span>${T.isOverdue(L) ? html` <span class="status OVERDUE">Overdue</span>` : ''} <span class="muted">· Assigned to <b>${L.assigned_to ? nameOf(L.assigned_to) : 'nobody'}</b></span></p></div>
+<div class="btns"><a class="btn btn-outline" href="mailto:${L.email}">Email</a>${wa ? html`<a class="btn btn-outline" href="https://wa.me/${wa}" rel="noopener">WhatsApp</a><a class="btn btn-outline" href="tel:+${wa}">Call</a>` : ''}</div></div>
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;align-items:start">
 <div class="stack" style="gap:24px">
-<div class="card"><h2 style="font-size:20px">Project</h2><p style="white-space:pre-wrap">${L.description || '—'}</p></div>
+<div class="card"><h2 style="font-size:20px">${L.type === 'CONTACT' ? 'Message' : L.type === 'CAREERS' ? 'Application' : 'Brief'}</h2><p style="white-space:pre-wrap">${L.description || '—'}</p></div>
+<form class="card" method="post" action="/admin/leads/${L.id}/reply" id="reply"><h2 style="font-size:20px">Reply by email</h2>
+<p class="hint" style="margin-top:-6px">Templates: ${tpls.map((t, i) => html`<button type="button" class="chip" data-tpl="${i}">${t[0]}</button> `)}</p>
+<div class="field"><label for="subject">Subject</label><input type="text" id="subject" name="subject" value="Re: your ${L.type === 'CAREERS' ? 'application' : L.type === 'CONTACT' ? 'message' : 'project'} with ${company.short}${L.ref ? ` [${L.ref}]` : ''}" required maxlength="200"></div>
+<div class="field"><label for="body">Message</label><textarea id="body" name="body" required style="min-height:200px">Hi ${firstName(L.name)},\n\n</textarea></div>
+<button class="btn btn-primary" type="submit">Send reply</button><p class="hint">Sent from ${sendsFrom}, signed with your signature, and saved on the timeline.</p>
+<script>(function(){var t=${raw(JSON.stringify(tpls.map(x => x[1])).replace(/</g, '\\u003c'))};document.querySelectorAll('#reply [data-tpl]').forEach(function(b){b.addEventListener('click',function(){var a=document.getElementById('body');a.value=t[+b.dataset.tpl];a.focus();a.setSelectionRange(a.value.length,a.value.length);});});})();</script></form>
 <div class="card"><h2 style="font-size:20px">Details</h2><dl class="kv">${fields.map(([k, v]) => html`<dt>${k}</dt><dd>${/^https?:\/\//.test(v) ? html`<a href="${v}" rel="noopener noreferrer" target="_blank">${v}</a>` : v}</dd>`)}</dl></div>
 </div>
 <div class="stack" style="gap:24px">
 <form class="card" method="post" action="/admin/leads/${L.id}/status"><h2 style="font-size:20px">Status</h2>
-<div class="btns"><select name="status" aria-label="Status" style="flex:1">${STATUSES.map(s => html`<option value="${s}" ${s === L.status ? raw('selected') : ''}>${label(s)}</option>`)}</select><button class="btn btn-primary" type="submit">Update</button></div></form>
-<form class="card" method="post" action="/admin/leads/${L.id}/reply"><h2 style="font-size:20px">Reply by email</h2>
-<div class="field"><label for="subject">Subject</label><input type="text" id="subject" name="subject" value="Re: your project with ${company.short}" required></div>
-<div class="field"><label for="body">Message</label><textarea id="body" name="body" required>Hi ${String(L.name).split(' ')[0]},\n\n</textarea></div>
-<button class="btn btn-primary" type="submit">Send reply</button><p class="hint">Sent from the company address and saved on the timeline.</p></form>
+<div class="btns"><select name="status" aria-label="Status" style="flex:1">${STATUSES.map(s => html`<option value="${s}" ${s === L.status ? raw('selected') : ''}>${label(s)}</option>`)}</select><button class="btn btn-primary" type="submit">Update</button></div>
+${(T.settings().handover_won && T.settings().handover_won !== L.assigned_to && L.status !== 'WON') ? html`<p class="hint">Marking it Won hands it to ${nameOf(T.settings().handover_won)} for delivery.</p>` : ''}</form>
+${others.length ? html`<form class="card" method="post" action="/admin/leads/${L.id}/assign"><h2 style="font-size:20px">${own ? 'Assign' : 'Hand over'}</h2>
+<div class="field"><label for="to">To</label><select id="to" name="to">${others.map(u => html`<option value="${u.email}">${u.name}${u.title ? ' · ' + u.title : ''}</option>`)}</select></div>
+<div class="field"><label for="anote">Note for them ${own ? html`<span class="muted">(optional)</span>` : ''}</label><textarea id="anote" name="note" style="min-height:70px" ${own ? '' : raw('required')} placeholder="What they need to know"></textarea></div>
+<button class="btn btn-outline" type="submit">${own ? 'Assign' : 'Hand over'}</button><p class="hint">They get an email. ${own ? '' : 'You won’t see this lead afterwards.'}</p></form>` : ''}
 <form class="card" method="post" action="/admin/leads/${L.id}/notes"><h2 style="font-size:20px">Add a note</h2>
-<div class="field"><label for="note">Note</label><textarea id="note" name="note" required style="min-height:90px"></textarea></div><button class="btn btn-outline" type="submit">Save note</button></form>
-<div class="card"><h2 style="font-size:20px">Timeline</h2>${notes.length ? html`<ul class="timeline">${notes.map(n => html`<li><span class="label">${fmt(n.created_at)} · ${n.author || 'system'} · ${label(n.kind)}</span><div style="white-space:pre-wrap">${n.body}</div></li>`)}</ul>` : html`<p class="muted">Nothing yet.</p>`}</div>
+<div class="field"><label for="note">Note <span class="muted">(only the team sees this)</span></label><textarea id="note" name="note" required style="min-height:90px"></textarea></div><button class="btn btn-outline" type="submit">Save note</button></form>
+<div class="card"><h2 style="font-size:20px">Timeline</h2>${notes.length ? html`<ul class="timeline">${notes.map(n => html`<li class="k-${n.kind}"><span class="label">${fmt(n.created_at)} · ${n.author || 'system'} · ${label(n.kind)}</span><div style="white-space:pre-wrap">${n.body}</div></li>`)}</ul>` : html`<p class="muted">Nothing yet.</p>`}</div>
 </div></div>` });
 }
 
-module.exports = { login, leads, leadDetail };
+function team({ user, flash, error }) {
+  const P = require('../lib/smtp-pool');
+  const S = T.settings(); const routing = S.routing || {}; const people = T.active();
+  const mbx = u => { if (!u.mailbox) return html`<span class="muted">Not set</span>`; const s = P.mailboxStatus(u.mailbox); return html`${u.mailbox}<br><span class="status ${s === 'ok' ? 'WON' : s === 'fail' ? 'LOST' : 'NEW'}">${s === 'ok' ? 'Connected' : s === 'fail' ? 'Login failing' : s === 'missing' ? 'Password not in Railway' : 'Checking'}</span>`; };
+  const opt = (sel, list) => list.map(u => html`<option value="${u.email}" ${u.email === sel ? raw('selected') : ''}>${u.name}</option>`);
+  return shell({ title: 'Team & routing', user, active: 'team', body: html`
+<h1 style="font-size:24px;margin-bottom:20px">Team &amp; routing</h1>${flashBox(flash)}${errBox(error)}
+<div class="card" style="margin-bottom:24px"><h2 style="font-size:20px">Who gets each lead</h2>
+<form method="post" action="/admin/team/routing" class="form">
+<div class="table-wrap"><table><thead><tr><th>Website form</th><th>Goes to</th></tr></thead><tbody>
+${T.TYPES.map(t => html`<tr><td>${T.TYPE_LABEL[t]}</td><td><select name="r_${t}" aria-label="${T.TYPE_LABEL[t]} goes to">${opt(routing[t], people)}</select></td></tr>`)}
+</tbody></table></div>
+<div class="field"><label for="handover">When a lead is marked Won, hand it to</label><select id="handover" name="handover_won"><option value="">Nobody (keep it where it is)</option>${opt(S.handover_won, people)}</select></div>
+<label class="check"><input type="checkbox" name="cc_owner" value="yes" ${S.cc_owner ? raw('checked') : ''}><span>Copy the owner on every new-lead alert</span></label>
+<button class="btn btn-primary" type="submit">Save routing</button></form></div>
+<div class="card" style="margin-bottom:24px"><h2 style="font-size:20px">People</h2><div class="table-wrap"><table>
+<thead><tr><th>Name</th><th>Login</th><th>Role</th><th>Mailbox</th><th>Last sign-in</th><th></th></tr></thead><tbody>
+${T.all().map(u => html`<tr class="${u.active ? '' : 'muted'}"><td><b>${u.name}</b>${u.title ? html`<br><span class="muted" style="font-size:14px">${u.title}</span>` : ''}</td><td>${u.email}</td><td>${u.role === 'owner' ? 'Owner' : 'Member'}${u.active ? '' : ' · inactive'}</td><td>${mbx(u)}</td><td style="font-size:14px">${u.last_login_at ? fmt(u.last_login_at) : '—'}</td><td><a href="/admin/team/${u.id}">Edit</a></td></tr>`)}
+</tbody></table></div>
+<p class="hint">A mailbox connects when its password is in Railway as <code>SMTP_USER_FIRSTNAME</code> and <code>SMTP_PASS_FIRSTNAME</code>, for example <code>SMTP_PASS_MISHEL</code>. Passwords are never stored here.</p></div>
+<form class="card" method="post" action="/admin/team/new"><h2 style="font-size:20px">Add a person</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:0 20px">
+<div class="field"><label for="n-name">Full name</label><input type="text" id="n-name" name="name" required maxlength="120"></div>
+<div class="field"><label for="n-email">Login email</label><input id="n-email" name="email" type="email" required maxlength="200"></div>
+<div class="field"><label for="n-title">Job title</label><input type="text" id="n-title" name="title" maxlength="120"></div>
+<div class="field"><label for="n-mailbox">Company mailbox</label><input id="n-mailbox" name="mailbox" type="email" placeholder="name@maplejourney.tech" maxlength="200"></div>
+<div class="field"><label for="n-role">Role</label><select id="n-role" name="role"><option value="member">Member</option><option value="owner">Owner</option></select></div>
+<div class="field"><label for="n-pw">Temporary password</label><input id="n-pw" name="password" type="text" required minlength="10" autocomplete="off"><p class="hint">At least 10 characters. Give it to them in person; they change it in My settings.</p></div>
+</div><button class="btn btn-primary" type="submit">Add person</button></form>` });
+}
+
+function teamEdit({ user, person, flash, error }) {
+  const u = person;
+  return shell({ title: `Edit ${u.name}`, user, active: 'team', body: html`
+<p style="margin-bottom:12px"><a href="/admin/team">← Team</a></p><h1 style="font-size:24px;margin-bottom:20px">${u.name}</h1>${flashBox(flash)}${errBox(error)}
+<form class="card form" method="post" action="/admin/team/${u.id}" style="max-width:640px">
+<div class="field"><label for="e-name">Full name</label><input type="text" id="e-name" name="name" value="${u.name}" required maxlength="120"></div>
+<div class="field"><label for="e-title">Job title</label><input type="text" id="e-title" name="title" value="${u.title || ''}" maxlength="120"></div>
+<div class="field"><label for="e-mailbox">Company mailbox</label><input id="e-mailbox" name="mailbox" type="email" value="${u.mailbox || ''}" maxlength="200"></div>
+<div class="field"><label for="e-role">Role</label><select id="e-role" name="role"><option value="member" ${u.role !== 'owner' ? raw('selected') : ''}>Member</option><option value="owner" ${u.role === 'owner' ? raw('selected') : ''}>Owner</option></select></div>
+<label class="check"><input type="checkbox" name="active" value="yes" ${u.active ? raw('checked') : ''}><span>Active (can sign in and receive leads)</span></label>
+<div class="field"><label for="e-pw">New password <span class="muted">(leave blank to keep)</span></label><input id="e-pw" name="password" type="text" minlength="10" autocomplete="off"><p class="hint">Setting a password signs them out everywhere.</p></div>
+<button class="btn btn-primary" type="submit">Save</button></form>` });
+}
+
+function settings({ user, flash, error }) {
+  return shell({ title: 'My settings', user, active: 'settings', body: html`
+<h1 style="font-size:24px;margin-bottom:20px">My settings</h1>${flashBox(flash)}${errBox(error)}
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;align-items:start">
+<form class="card form" method="post" action="/admin/settings/profile"><h2 style="font-size:20px">Profile &amp; signature</h2>
+<div class="field"><label for="s-name">Full name</label><input type="text" id="s-name" name="name" value="${user.name}" required maxlength="120"></div>
+<div class="field"><label for="s-title">Job title</label><input type="text" id="s-title" name="title" value="${user.title || ''}" maxlength="120"></div>
+<div class="field"><label for="s-sig">Email signature</label><textarea id="s-sig" name="signature" style="min-height:110px" maxlength="600" placeholder="${user.name}\n${user.title || 'Your title'}\n${company.name}">${user.signature || ''}</textarea><p class="hint">Added under every reply you send. Leave blank to use your name, title and the company name.</p></div>
+<p class="hint">Login: ${user.email}${user.mailbox ? html` · Mailbox: ${user.mailbox}` : ''}</p>
+<button class="btn btn-primary" type="submit">Save profile</button></form>
+<form class="card form" method="post" action="/admin/settings/password"><h2 style="font-size:20px">Change password</h2>
+<div class="field"><label for="p-cur">Current password</label><input id="p-cur" name="current" type="password" required autocomplete="current-password"></div>
+<div class="field"><label for="p-new">New password</label><input id="p-new" name="password" type="password" required minlength="10" autocomplete="new-password"><p class="hint">At least 10 characters. Signs you out on other devices.</p></div>
+<div class="field"><label for="p-new2">New password again</label><input id="p-new2" name="password2" type="password" required minlength="10" autocomplete="new-password"></div>
+<button class="btn btn-primary" type="submit">Change password</button></form></div>` });
+}
+
+module.exports = { login, leads, leadDetail, team, teamEdit, settings };
