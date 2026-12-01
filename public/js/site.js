@@ -7,6 +7,8 @@
   var toggle = document.querySelector('.menu-toggle');
   if (hdr && toggle) {
     var setMenu = function (open) {
+      // Start the menu exactly where the header ends, so no page content shows through a gap
+      if (open) document.documentElement.style.setProperty('--hdr-h', Math.round(hdr.getBoundingClientRect().bottom) + 'px');
       hdr.classList.toggle('open', open);
       toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
       toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');

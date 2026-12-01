@@ -8,94 +8,51 @@ const categories = ['Development', 'Fintech & payments', 'AI & automation', 'Mar
 const posts = [
   {
     slug: 'what-is-an-escrow-payment-app',
-    title: 'What is an escrow payment app, and what does it take to build one?',
-    metaTitle: 'Escrow Payment Apps: How They Work and How to Build One',
-    metaDesc: 'How escrow payment apps hold money until delivery, how disputes should work, the parts you need to build, the fraud to plan for, and the licensing questions in Ghana.',
+    title: 'What is an escrow payment app, and does your business need one?',
+    metaTitle: 'Escrow Payment Apps Explained: How They Protect Buyers and Sellers',
+    metaDesc: 'A plain-English guide to escrow payment apps: how money is held until delivery, how disputes are handled, who escrow is for, and what to ask before you build one.',
     category: 'Fintech & payments',
     date: '2026-10-06',
     author: 'Maple Journey Technologies',
-    excerpt: 'Escrow looks like a simple "hold the money" button. Underneath it is a ledger, a state machine, a dispute process and a regulator. Here is how it fits together.',
+    excerpt: 'Escrow holds the buyer’s money until the seller delivers, so strangers can trade with confidence. Here is how it works for your customers and when your business needs it.',
     cover: '/img/blog/escrow.jpg',
     body: `
-<div class="tldr"><p class="tldr-h">Short answer</p><p>An escrow app takes the buyer's payment, holds it, and only pays the seller once the buyer confirms they got what they paid for. The payment part is the easy bit. The work is in the ledger, the rules for every state a deal can be in, the dispute process, and making sure you are allowed to hold other people's money.</p></div>
+<div class="tldr"><p class="tldr-h">Short answer</p><p>An escrow app takes the buyer's payment, holds it safely, and only pays the seller once the buyer confirms they got what they paid for. It turns "I don't trust you" into "I trust the process", which is why marketplaces, classifieds and freelance platforms use it.</p></div>
 
-<p>Anyone who has bought from a stranger on Instagram or a WhatsApp group knows the standoff. The buyer won't pay until the item arrives. The seller won't send until the money arrives. Somebody has to go first, and that person carries all the risk.</p>
-<p>Escrow ends the standoff by putting a neutral party in the middle. We built and run <a href="/work/surepay">SurePay</a>, a mobile-money escrow platform for Ghana, so this guide is the one we wish we'd had before we started.</p>
+<p>Buying from a stranger online always carries a risk. The buyer worries about paying and receiving nothing. The seller worries about sending the goods and never being paid. Escrow ends that standoff by putting a neutral party in the middle. We built and run <a href="/work/surepay">SurePay</a>, a mobile-money escrow platform for Ghana, so this is a subject we know well.</p>
 
-<h2>How one escrow deal moves</h2>
-<p>The cleanest way to think about escrow is as a deal that is always in exactly one state. Each state has one person who can move it forward, and the money is always somewhere you can point to.</p>
-<div class="tbl-wrap"><table class="tbl">
-<thead><tr><th>State</th><th>Who acts next</th><th>Where the money is</th></tr></thead>
-<tbody>
-<tr><td>Created</td><td>The other party accepts the terms</td><td>With the buyer</td></tr>
-<tr><td>Awaiting payment</td><td>Buyer pays</td><td>With the buyer</td></tr>
-<tr><td>Funds held</td><td>Seller ships or delivers</td><td>Held by the platform</td></tr>
-<tr><td>Delivered</td><td>Buyer confirms or raises a problem</td><td>Held by the platform</td></tr>
-<tr><td>Released</td><td>Nobody. Deal closed</td><td>With the seller (minus any agreed fee)</td></tr>
-<tr><td>Disputed</td><td>Your team reviews</td><td>Held until a decision</td></tr>
-<tr><td>Refunded</td><td>Nobody. Deal closed</td><td>Back with the buyer</td></tr>
-</tbody></table></div>
-<p>Write these states down before anyone writes code, along with which moves are allowed. "Released" should never go back to "Funds held". A deal in "Disputed" should never release on a timer. In our experience, most escrow bugs come from a state change nobody planned for.</p>
+<h2>How it works for your customers</h2>
+<ol>
+<li><strong>The deal is agreed.</strong> Buyer and seller agree the item, the price and how it will be delivered.</li>
+<li><strong>The buyer pays into escrow.</strong> The money goes to the escrow service, not straight to the seller.</li>
+<li><strong>Both sides can see the money is held.</strong> The seller knows payment is secured, so they can send the goods with confidence.</li>
+<li><strong>The seller delivers.</strong></li>
+<li><strong>The buyer confirms.</strong> They check what arrived and confirm.</li>
+<li><strong>The seller is paid.</strong></li>
+</ol>
+<p>If something goes wrong before the money is released, the deal moves into a dispute instead.</p>
 
-<h2>Disputes are the product</h2>
-<p>When nothing goes wrong, escrow is invisible. People judge you on the day something goes wrong, so design that day first.</p>
+<h2>Why disputes matter most</h2>
+<p>Disputes are where an escrow service earns its trust. Customers need to know, before they pay, that the money stays held while a problem is looked at, that both sides get a fair hearing, and roughly how long it will take. Clear, published rules matter more than clever technology.</p>
+
+<h2>Who escrow is for</h2>
 <ul>
-<li><strong>Say the rules before payment.</strong> How long the buyer has to inspect, what counts as evidence, and how long a decision takes. Show this on the deal page, not buried in the terms.</li>
-<li><strong>Freeze the money the moment a dispute opens.</strong> Neither side can touch it until the case is closed.</li>
-<li><strong>Collect evidence from both sides.</strong> Photos, delivery receipts, tracking numbers, chat screenshots. Give each side the same deadline.</li>
-<li><strong>Let a person decide.</strong> Release to the seller, refund the buyer, or split it. Log who decided and why.</li>
-<li><strong>Decide what happens when the buyer goes quiet.</strong> If a buyer never confirms and never complains, the seller shouldn't wait forever. A clear auto-release after a stated period, with reminders before it, is fairer than an open-ended hold.</li>
+<li>Marketplaces and classifieds sites where strangers buy from each other</li>
+<li>Freelance and service platforms paying out on delivery</li>
+<li>Social-media sellers whose buyers are nervous about paying first</li>
+<li>Any business that loses sales because customers don't trust paying upfront</li>
 </ul>
 
-<h2>The parts you actually build</h2>
-<h3>1. Collections and payouts</h3>
-<p>You need a provider that can take money in and send it out. In Ghana that usually means mobile money (MTN MoMo, Telecel Cash and AirtelTigo Money) through a licensed payment provider. Elsewhere it is cards and bank transfers. Pay-outs matter as much as pay-ins: check early that your provider lets you send money to sellers' wallets, how fast, and at what cost.</p>
-<h3>2. A ledger that never forgets</h3>
-<p>Every movement of money (paid in, held, released, refunded, fee taken) becomes a ledger entry that is never edited or deleted. Balances are calculated from the entries, never typed in. When your numbers and the provider's numbers disagree, and one day they will, the ledger is how you find out why in minutes instead of days.</p>
-<h3>3. Webhooks you don't trust blindly</h3>
-<p>Providers tell you a payment succeeded by calling your server (a webhook). Those calls can arrive late, arrive twice, or not arrive. Your system has to accept the same notification twice without paying anyone twice, and check the payment's real status with the provider before money moves on. We cover this in detail in our <a href="/blog/accept-mobile-money-on-your-website-ghana">mobile money guide</a>.</p>
-<h3>4. Proving the payout goes to the right person</h3>
-<p>The worst escrow failure is paying the wrong wallet. On SurePay, a seller confirms their withdrawal number by approving a GH₵1 mobile-money charge on that exact number. The cedi is credited straight back to their balance as a ledger entry. If the name the network returns doesn't match the account, the number goes to a person for review instead of being trusted.</p>
-<h3>5. Knowing who your users are</h3>
-<p>For anything beyond small amounts you will need identity checks. Ours start simple: a staff member checks the seller's Ghana Card before they can withdraw. Automate later, once you know what your real cases look like.</p>
-<h3>6. Status and notifications</h3>
-<p>Both sides should always see where the deal stands and get a message (SMS, email or chat) at every change. Most "where is my money?" support tickets are really "nobody told me what happens next" tickets.</p>
-<h3>7. A back office</h3>
-<p>Your team needs to search deals, read evidence, decide disputes, trigger refunds and see daily totals. It's always underestimated and it's needed from the first real transaction.</p>
-
-<h2>The licensing question (Ghana)</h2>
-<p>Holding money on behalf of other people is regulated. In Ghana, payment services fall under the Payment Systems and Services Act, 2019 (Act 987), and the Bank of Ghana licenses payment service providers under it. In 2026 the Bank also issued a notice requiring funds collected for merchants to be kept in designated, segregated settlement accounts.</p>
-<p>In practice, most new escrow products start by working through a licensed provider and talking to a lawyer before launch, then decide whether to apply for their own licence. We build the software to support whichever route you take, but the licensing decision is yours and your adviser's. This section is a pointer, not legal advice.</p>
-
-<h2>Fraud you should plan for on day one</h2>
+<h2>Questions to ask before you build one</h2>
 <ul>
-<li><strong>"Pay me outside the app."</strong> Scammers try to move the deal off-platform where there's no protection. Warn users inside the deal page, not just in an FAQ.</li>
-<li><strong>Fake delivery claims.</strong> Ask for tracking details or a photo at the point of marking "delivered".</li>
-<li><strong>Account takeover.</strong> Re-confirm (PIN, OTP or similar) before changing a payout number.</li>
-<li><strong>Self-dealing.</strong> One person playing both buyer and seller to wash money or game promotions. Watch for the same phone, device or payout wallet on both sides.</li>
+<li>Which payment methods do your customers actually use? In Ghana that usually means mobile money first.</li>
+<li>What will you charge, and who pays the fee: buyer, seller or both?</li>
+<li>How will disputes be decided, and by whom?</li>
+<li>What do the regulator and your payment provider allow when holding money for others? Get this checked early.</li>
+<li>Do you need a full platform, or can escrow be added to the product you already have?</li>
 </ul>
 
-<h2>Mistakes we see again and again</h2>
-<ul>
-<li>Releasing money on the first webhook instead of verifying it.</li>
-<li>Storing a balance column that people can edit.</li>
-<li>Dispute rules that only exist in someone's head.</li>
-<li>No daily reconciliation, so small differences pile up into a crisis.</li>
-<li>Building the buyer screens beautifully and leaving the admin tools for "later".</li>
-</ul>
-
-<h2>Do you need a custom escrow app?</h2>
-<p>If you run a marketplace, a classifieds site, a freelance platform, or any business where strangers pay each other, escrow can decide whether people trust you. Some payment providers offer split payments or delayed payouts that cover simple cases. You need a custom build when your market has its own payment habits, your dispute rules are specific, or escrow is the product itself.</p>
-
-<div class="callout"><p><strong>Before you launch, check you can answer yes to all of these:</strong></p><ul class="checks"><li>Every deal state and allowed move is written down</li><li>Every money movement is a ledger entry, and balances are calculated</li><li>Duplicate and late webhooks are handled safely</li><li>Payout numbers are verified before first withdrawal</li><li>Dispute rules are shown before payment</li><li>Someone reconciles with the provider every day</li><li>You know your licensing position</li></ul></div>
-
-<h2>Questions people ask us</h2>
-<h3>How long does it take to build an escrow MVP?</h3>
-<p>It depends on your payment provider, your dispute rules and how much of the admin work you automate. The scope is usually decided in the first week, and we put a timeline with milestones in the proposal.</p>
-<h3>Can escrow work with mobile money only?</h3>
-<p>Yes. SurePay runs on mobile money. You need a provider that supports both collections and payouts to wallets.</p>
-<h3>Who pays the fee, buyer or seller?</h3>
-<p>Either, or split. Whatever you choose, show it before payment so nobody is surprised at release.</p>
+<p>Escrow done well is one of the most demanding things you can build in payments. It needs to be secure, reliable and trusted from the first transaction, which is why it's worth working with a team that already runs one.</p>
 
 <p>We build <a href="/services/fintech-payment-integration">payment and fintech products</a> and <a href="/services/custom-software-development">custom platforms</a>. If escrow is part of your idea, <a href="/start-a-project?service=fintech-payment-integration">tell us about it</a> and we'll tell you honestly what it would take.</p>
 `
@@ -103,94 +60,54 @@ const posts = [
   {
     slug: 'accept-mobile-money-on-your-website-ghana',
     title: 'How to accept mobile money on your website in Ghana',
-    metaTitle: 'Accept Mobile Money on Your Website in Ghana (2026 Guide)',
-    metaDesc: 'A practical guide to taking MTN MoMo, Telecel Cash and AirtelTigo Money on your website or app: providers, the payment prompt, webhooks, verification and reconciliation.',
+    metaTitle: 'Accept Mobile Money on Your Website in Ghana: A Business Guide',
+    metaDesc: 'What business owners need to know about taking MTN MoMo, Telecel Cash and AirtelTigo Money online: choosing a provider, getting verified, checkout options and what to ask your developer.',
     category: 'Fintech & payments',
     date: '2026-10-20',
     author: 'Maple Journey Technologies',
-    excerpt: 'Most mobile money integrations work in testing and then lose orders in real life. The difference is how you handle the prompt, the wait and the webhook.',
+    excerpt: 'Your customers want to pay with MoMo. Here is what to decide, what to prepare, and what to ask so mobile money works smoothly on your site.',
     cover: '/img/blog/mobile-money.jpg',
     body: `
-<div class="tldr"><p class="tldr-h">Short answer</p><p>Use a licensed payment provider (you don't connect to MTN, Telecel or AirtelTigo directly). Send the customer a payment prompt, show a calm "check your phone" screen while they approve it, and only mark the order paid once your server has confirmed the payment with the provider. Then reconcile every day.</p></div>
+<div class="tldr"><p class="tldr-h">Short answer</p><p>You don't connect to MTN, Telecel or AirtelTigo directly. You sign up with a licensed payment provider, get your business verified, and add their checkout to your website or app. The quality of the set-up decides whether customers pay smoothly or drop off at checkout.</p></div>
 
-<p>In Ghana, a checkout without mobile money loses a lot of people at the last step. The good news is that adding it is very doable. The bad news is that most integrations are tested on a fast connection by a developer who approves the prompt instantly, and real customers don't behave like that.</p>
-<p>This guide is for business owners deciding how to do it and for developers doing the work. We learned most of it building <a href="/work/surepay">SurePay</a>, where every payment is mobile money.</p>
+<p>In Ghana, mobile money is how most people pay online. If your site only takes cards, many customers will reach checkout and leave. Adding mobile money is very doable. Here is what you need to decide and prepare.</p>
 
-<h2>The three networks</h2>
-<div class="tbl-wrap"><table class="tbl">
-<thead><tr><th>Wallet</th><th>Network</th><th>Paystack provider code</th></tr></thead>
-<tbody>
-<tr><td>MTN Mobile Money (MoMo)</td><td>MTN Ghana</td><td><code>mtn</code></td></tr>
-<tr><td>Telecel Cash (formerly Vodafone Cash)</td><td>Telecel Ghana</td><td><code>vod</code></td></tr>
-<tr><td>AirtelTigo Money</td><td>AirtelTigo</td><td><code>atl</code></td></tr>
-</tbody></table></div>
-<p>Mobile money charges in Ghana are made in cedis (GHS). One detail that trips people up: don't guess the network from the first digits of the phone number. People keep their numbers when they switch networks, so let the customer pick their network.</p>
-
-<h2>Step 1: Pick a provider</h2>
-<p>Paystack, Hubtel and Flutterwave all support Ghanaian mobile money. Compare them on what matters to your business rather than on the logo:</p>
+<h2>Step 1: Choose a payment provider</h2>
+<p>A provider connects you to all the mobile money networks at once, usually alongside cards. Providers used in Ghana include Paystack and Hubtel, and there are others. When comparing them, ask:</p>
 <ul>
-<li><strong>Networks and methods.</strong> All three wallets, plus cards if you sell abroad.</li>
-<li><strong>Fees and who pays them.</strong> Fees change, so read each provider's current pricing page on the day you decide.</li>
-<li><strong>Settlement.</strong> How fast money reaches your bank or wallet.</li>
-<li><strong>Payouts and refunds.</strong> Essential if you pay vendors, riders or sellers, or ever need to refund.</li>
-<li><strong>Support when something breaks.</strong> Ask other businesses, not the sales team.</li>
+<li>Which networks and payment methods do they support?</li>
+<li>What are the fees per transaction, and who pays them?</li>
+<li>How quickly is money settled to your bank or wallet?</li>
+<li>Do they support refunds and payouts if you need them?</li>
+<li>How good is their support when something goes wrong?</li>
 </ul>
+<p>Fees and features change, so check each provider's current pricing page before you decide.</p>
 
-<h2>Step 2: Get verified early</h2>
-<p>Providers ask for business registration documents, ID for the owners and bank details before you can take live payments. Start this the same week you start building. Verification regularly takes longer than the code.</p>
+<h2>Step 2: Get your business verified early</h2>
+<p>Providers ask for business registration documents, ID for the owners and bank details before you can take live payments. Start this first: verification often takes longer than the technical work.</p>
 
-<h2>Step 3: Hosted checkout or your own screen</h2>
+<h2>Step 3: Choose how customers will pay</h2>
 <ul>
-<li><strong>Hosted checkout.</strong> The customer goes to the provider's payment page and comes back. Fastest to launch, and the provider handles most edge cases. The right choice for most small shops.</li>
-<li><strong>Your own screen (a charge API).</strong> The customer enters their number on your site and approves a prompt on their phone. It feels smoother and keeps people on your page, but you own every edge case.</li>
+<li><strong>Hosted checkout.</strong> The customer pays on the provider's page and comes back. The quickest way to start.</li>
+<li><strong>Checkout on your own site.</strong> The customer enters their number on your page and approves the prompt on their phone. Smoother, with more work involved.</li>
 </ul>
+<p>For most small businesses, hosted checkout is the right first step.</p>
 
-<h2>Step 4: Design for the wait</h2>
-<p>A mobile money payment is a conversation with the customer's phone, not a single click. They get a prompt, unlock their phone, enter their PIN, and the result travels back through the network and the provider to you. With Paystack's mobile money flow, the customer has 180 seconds to approve the prompt.</p>
-<p>Your screen needs to handle each of these calmly:</p>
-<div class="tbl-wrap"><table class="tbl">
-<thead><tr><th>What happens</th><th>What your screen should do</th></tr></thead>
-<tbody>
-<tr><td>Prompt sent</td><td>"Check your phone and enter your MoMo PIN to approve GH₵120.00." Show the amount and a countdown.</td></tr>
-<tr><td>No prompt appeared</td><td>Offer "Send the prompt again" and, for MTN, the option to approve from the pending approvals menu.</td></tr>
-<tr><td>Customer closed the page</td><td>Nothing is lost. Update the order when your server hears back, and email or text the confirmation.</td></tr>
-<tr><td>Approval is slow</td><td>Keep showing "Waiting for confirmation". Never show a red error just because it's taking time.</td></tr>
-<tr><td>Declined or timed out</td><td>Say so plainly and let them try again or pick another method. Keep the cart.</td></tr>
-</tbody></table></div>
+<h2>Step 4: Make the payment moment clear</h2>
+<p>Mobile money asks the customer to approve a prompt on their phone, which can take a moment. A good checkout tells them exactly what to do, shows that it's waiting for their approval, and lets them try again easily. Small details here make a big difference to how many orders complete.</p>
 
-<h2>Step 5: Let your server, not the browser, decide</h2>
-<p>A page that says "payment successful" proves nothing. Before you release goods, your server should confirm the payment with the provider. Paystack's own guidance is to wait for the <code>charge.success</code> webhook or call its Verify Transaction endpoint, and never fulfil an order from the first API response.</p>
-<p>Check that each webhook really came from the provider. Paystack signs its webhooks: older integrations check the <code>x-paystack-signature</code> header, an HMAC-SHA512 of the raw request body made with your secret key, and Paystack is moving to a newer <code>Paystack-Signature</code> header with its own signing secret. Whichever you use, check the signature against the raw body before you parse it:</p>
-<pre class="code"><code>const crypto = require('crypto');
+<h2>What to ask your developer</h2>
+<ul>
+<li>Will orders be confirmed only once the provider confirms the payment?</li>
+<li>What happens if the customer closes the page before payment completes?</li>
+<li>How will refunds be handled?</li>
+<li>Will I get a daily view of payments that matches my provider's report?</li>
+<li>Has this been tested on every network my customers use?</li>
+</ul>
+<p>If the answers are vague, keep asking. Payments are the one part of a website where "it mostly works" isn't good enough.</p>
 
-// rawBody must be the exact bytes Paystack sent, before JSON.parse
-function isFromPaystack(rawBody, signature, secretKey) {
-  const expected = crypto.createHmac('sha512', secretKey).update(rawBody).digest('hex');
-  return signature &amp;&amp; signature.length === expected.length &amp;&amp;
-    crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
-}</code></pre>
-<p>Then make the handler safe to run twice. Use the transaction reference as a unique key: if you've already marked that order paid, reply "OK" and do nothing else. Duplicate notifications are normal, not rare.</p>
-
-<h2>Step 6: Reconcile every day</h2>
-<p>Each morning, compare yesterday's payments in your system with the provider's report. Look for three things: payments the provider has that you don't (usually a missed webhook), payments you have that the provider doesn't (a bug, or fraud), and amounts that don't match. Found the same day, these take minutes to fix. Found at month end, they take a week.</p>
-
-<h2>Step 7: Plan refunds and payouts</h2>
-<p>Sooner or later you'll refund someone or pay a vendor. Check how your provider handles refunds to wallets, how long they take, and whether payouts need approval from a second person on your team. Write the answers down for whoever handles customer support.</p>
-
-<h2>WordPress, WooCommerce and Shopify</h2>
-<p>Plugins exist for the major providers and can be a quick start. Before installing one, check it's maintained, supports all three networks, and verifies payments on the server rather than trusting the browser. If your checkout involves deposits, subscriptions, split payments or escrow, a custom integration is usually more reliable.</p>
-
-<div class="callout"><p><strong>Test these before you go live:</strong></p><ul class="checks"><li>A payment on each of the three networks</li><li>The customer ignores the prompt until it expires</li><li>The customer closes the page mid-payment</li><li>The same webhook arrives twice</li><li>The webhook never arrives and you verify by reference instead</li><li>A refund to a wallet</li><li>The checkout on a cheap Android phone on mobile data</li></ul></div>
-
-<h2>Questions people ask us</h2>
-<h3>Can I accept mobile money without a registered business?</h3>
-<p>Providers generally require a registered business and owner ID for live payments. Check the current requirements with the provider you choose.</p>
-<h3>Can foreign customers pay me with mobile money?</h3>
-<p>Ghanaian wallets are for cedi payments. For customers abroad, offer cards alongside mobile money.</p>
-<h3>How long does integration take?</h3>
-<p>A hosted checkout on an existing site can be quick. A custom flow with payouts, refunds and reconciliation takes longer. Most of the time goes into testing the edge cases above, and that's time well spent.</p>
-
-<p>We add mobile money to existing sites and build <a href="/services/ecommerce-development">online stores</a> and <a href="/services/fintech-payment-integration">payment systems</a> with it built in. <a href="/start-a-project?service=fintech-payment-integration">Tell us what you sell</a> and how you want to be paid.</p>
+<h2>Need help?</h2>
+<p>We built <a href="/work/surepay">SurePay</a>, a mobile-money escrow platform, so payments are a core part of what we do. We can add mobile money to your existing site, or build <a href="/services/ecommerce-development">a new online store</a> or <a href="/services/fintech-payment-integration">payment system</a> with it built in. <a href="/start-a-project?service=fintech-payment-integration">Start a project</a> and tell us what you sell and how you want to be paid.</p>
 `
   },
   {
@@ -228,7 +145,7 @@ function isFromPaystack(rawBody, signature, secretKey) {
 <tr><td>Client portal</td><td>A law firm's clients uploading documents and seeing case status</td><td>Web app</td></tr>
 <tr><td>Platform</td><td>A marketplace or payments product</td><td>Web app</td></tr>
 </tbody></table></div>
-<p>Our own products sit at different points. <a href="/work/ultra-blaze">Ultra Blaze</a> is an online store with a Telegram ordering bot. <a href="/work/surepay">SurePay</a> is a public website for marketing plus a full web app behind the login, where the money actually moves.</p>
+<p>Our own products sit at different points. <a href="/work/ultra-blaze">Ultra Blaze</a> is an online store with a Telegram ordering bot. <a href="/work/surepay">SurePay</a> is a full payments platform.</p>
 
 <h2>Where the cost really comes from</h2>
 <p>A web app costs more because of what you can't see on the screen:</p>
@@ -278,7 +195,7 @@ function isFromPaystack(rawBody, signature, secretKey) {
     slug: 'telegram-whatsapp-bots-for-small-business',
     title: 'Telegram and WhatsApp bots for business: what they do, what they cost, and how to build one people like',
     metaTitle: 'Telegram & WhatsApp Bots for Business: Costs, Rules, How to Build',
-    metaDesc: 'What a business bot can do, how WhatsApp and Telegram differ on cost and rules, how ordering and payments work, and lessons from running a live ordering bot.',
+    metaDesc: 'What a business bot can do, how WhatsApp and Telegram differ on cost and rules, how ordering and payments work, and how to make a bot people actually like.',
     category: 'AI & automation',
     date: '2026-11-17',
     author: 'Maple Journey Technologies',
@@ -287,7 +204,7 @@ function isFromPaystack(rawBody, signature, secretKey) {
     body: `
 <div class="tldr"><p class="tldr-h">Short answer</p><p>A bot lets customers browse, order, pay and get updates inside the chat app they already use. Telegram bots are free to run and flexible. WhatsApp reaches more people but has stricter rules and charges for some messages you send first. Either way, buttons beat free text, and there must always be a way to reach a person.</p></div>
 
-<p>Plenty of customers would rather send a message than fill in a form or download yet another app. A bot meets them there. We built and run the Telegram ordering bot for <a href="/work/ultra-blaze">Ultra Blaze</a>, a delivery store in the GTA, and this guide comes from what we've learned watching real customers use it.</p>
+<p>Plenty of customers would rather send a message than fill in a form or download yet another app. A bot meets them there. We built and run the Telegram ordering bot for <a href="/work/ultra-blaze">Ultra Blaze</a>, so this guide comes from experience.</p>
 
 <h2>What a business bot is good at</h2>
 <ul>
@@ -333,15 +250,6 @@ function isFromPaystack(rawBody, signature, secretKey) {
 <li>Your team gets the order in a staff chat or dashboard, and the customer gets a confirmation.</li>
 <li>Updates follow at each step until delivery.</li>
 </ol>
-
-<h2>What we learned running a live ordering bot</h2>
-<ul>
-<li><strong>Make the second order faster than the first.</strong> Returning customers shouldn't have to browse again. Remember their address and make reordering one tap.</li>
-<li><strong>The bot and the website must share one catalogue.</strong> On Ultra Blaze, the web store and the Telegram bot feed the same order dashboard and read the same products. Two separate lists drift apart within a week.</li>
-<li><strong>Announcements belong in a channel.</strong> New drops are posted automatically to the store's Telegram channel, and the bot handles the orders that follow. Keep the two jobs separate.</li>
-<li><strong>Staff alerts must be impossible to miss.</strong> New orders go to a staff group the moment they're placed. An order nobody sees for twenty minutes is worse than no bot.</li>
-<li><strong>Some products need checks offline.</strong> For age-restricted items, the bot can take the order, but ID is checked in person at the door. Don't pretend a chat can do everything.</li>
-</ul>
 
 <h2>How to avoid a bot customers hate</h2>
 <ul>

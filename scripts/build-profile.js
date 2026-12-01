@@ -194,8 +194,7 @@ S.work.forEach(w => interior(SEC.work, `Our work · ${w.industry}`, `
   ${mockup(SHOT_KEY[w.slug], w.url.replace(/^https?:\/\//, ''), 'short')}
   <div class="cols">
     <div><h3>The challenge</h3><p>${e(w.challenge)}</p><h3>What we built</h3><p>${e(w.built)}</p>
-      <h3>Services delivered</h3><div class="chips">${w.services.map(svc).filter(Boolean).map(s => `<span>${e(s.name)}</span>`).join('')}</div>
-      ${w.parts && w.parts.length ? `<h3>Live architecture</h3><div class="chips arch">${w.parts.map(x => `<span>${ico(x.startsWith('Hosted') ? 'cloud' : /bot/i.test(x) ? 'bot' : /database|redis/i.test(x) ? 'database' : /api|service/i.test(x) ? 'server' : 'monitor', 'xs')}${e(x)}</span>`).join('')}</div>` : ''}</div>
+      <h3>Services delivered</h3><div class="chips">${w.services.map(svc).filter(Boolean).map(s => `<span>${e(s.name)}</span>`).join('')}</div></div>
     <div class="panel"><h3>Key features</h3><ul class="ticks">${w.features.map(f => `<li>${e(f)}</li>`).join('')}</ul>
       <div class="meta"><div><b>Platform</b>${e(w.platform)}</div><div><b>Market</b>${e(w.country)}</div>${w.stack.length ? `<div><b>Stack</b>${e(w.stack.join(', '))}</div>` : ''}</div>
       <p class="live">Live at <a href="${e(w.url)}">${e(w.url.replace(/^https?:\/\//, ''))}</a></p></div>

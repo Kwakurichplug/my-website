@@ -95,7 +95,7 @@ const locations = [
     context: [
       'Nigeria has one of the most active fintech scenes in the world, and customers have high expectations. They compare your checkout with the best apps on their phone, and they leave if a payment hangs or a page takes too long to load on a slow connection.',
       'We build with that in mind: lightweight pages, flows that recover when a connection drops, and payment journeys that confirm clearly whether money moved. We integrate the providers your customers already trust, such as Paystack and Flutterwave, and support bank transfer and USSD flows where they make sense.',
-      'Our own escrow product, SurePay, taught us how to handle the hard parts of payments (callbacks that arrive late, duplicate notifications, refunds and disputes), and we bring those lessons to every payment project.'
+      'Our own escrow product, SurePay, taught us how to handle the hard parts of payments, and we bring that experience to every payment project.'
     ],
     why: [
       ['West African payments experience', 'We have built and run a live mobile-money escrow product, not just read the documentation.'],

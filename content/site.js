@@ -71,7 +71,7 @@ const models = [
 ];
 
 // Tech stack, grouped. Drawn from the service pages (services.json); JavaScript, Dart and
-// PHP are the languages behind React/Node, Flutter and Laravel/WordPress; Redis runs SurePay.
+// PHP are the languages behind React/Node, Flutter and Laravel/WordPress.
 const techStack = [
   { name: 'Languages', items: ['TypeScript', 'JavaScript', 'Python', 'Dart', 'PHP'] },
   { name: 'Web & front-end', items: ['React', 'Next.js', 'Tailwind CSS', 'WordPress', 'Shopify', 'WooCommerce'] },
@@ -103,9 +103,7 @@ const work = [
     challenge: 'Online buying and selling between strangers is risky. Buyers fear paying and receiving nothing; sellers fear sending goods and not being paid. Mobile money is the most common way to pay, but it offers no protection on its own.',
     built: 'A trusted middle step. The buyer pays into SurePay with mobile money, the money is held safely, and it is released to the seller only when the buyer confirms delivery.',
     features: ['Transaction creation and sharing', 'Mobile-money payments in and out', 'Held-funds status for both sides', 'Delivery confirmation and release', 'Dispute handling', 'Notifications', 'Admin dashboard'],
-    stack: (env.STACK_SUREPAY || '').split(',').map(s => s.trim()).filter(Boolean),
-    // Components as deployed on Railway (from the live project).
-    parts: ['Web app', 'API service', 'MongoDB database', 'Redis', 'Hosted on Railway']
+    stack: (env.STACK_SUREPAY || '').split(',').map(s => s.trim()).filter(Boolean)
   },
   {
     slug: 'ultra-blaze', name: 'Ultra Blaze', url: 'https://ultrablaze.store', cover: '/img/work/ultrablaze-og.jpg', shots: { desktop: '/img/work/ultrablaze-desktop.jpg', mobile: '/img/work/ultrablaze-mobile.jpg' }, cursor: { x: 16, y: 74 }, status: { bg: '#D74F03', ink: '#FFFFFF' },
@@ -118,8 +116,7 @@ const work = [
     challenge: 'Delivery customers want to order in under a minute, from the app they already use, pay without friction and know exactly when their order will arrive. The store team needs every order in one place, not spread across DMs.',
     built: 'One store with two ways in: a fast website with checkout, and a Telegram bot that lets regulars reorder without leaving the chat. Both feed the same order dashboard, so nothing gets missed.',
     features: ['Online store with product catalogue and checkout', 'Telegram bot for browsing and ordering in chat', 'Order notifications for the store team', 'Admin dashboard for products and orders', 'Order tracking for customers', 'Brand identity and logo'],
-    stack: (env.STACK_ULTRABLAZE || '').split(',').map(s => s.trim()).filter(Boolean),
-    parts: ['Online store', 'Telegram ordering bot', 'Shipping API', 'Stripe checkout service', 'Telegram auto-posting', 'Hosted on Railway']
+    stack: (env.STACK_ULTRABLAZE || '').split(',').map(s => s.trim()).filter(Boolean)
   }
 ];
 

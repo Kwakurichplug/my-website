@@ -596,3 +596,6 @@ input,select,textarea{font-size:16px}
 .ip-a{left:-1%;top:15%;height:5%}.ip-b{left:-1%;top:23%;height:9%}.ip-c{left:-1%;top:34%;height:9%}.ip-d{right:-1%;top:25%;height:13%;background:linear-gradient(270deg,#3a3c40,#8d8f94)}
 .case-shot .dm-phone.ip{width:21%;min-width:78px;bottom:4%}
 .case-hero-shot .dm-phone.ip{width:22%}
+
+/* Mobile menu starts flush under the header (height measured in JS) */
+@media (max-width:1000px){.site-header.open .nav{top:var(--hdr-h,64px)!important;height:calc(100vh - var(--hdr-h,64px))!important;height:calc(100dvh - var(--hdr-h,64px))!important}}
