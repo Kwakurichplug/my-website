@@ -633,3 +633,11 @@ main p a:not(.btn):hover,main li a:not(.btn):hover{text-decoration-thickness:2px
   .check input[type=checkbox]{width:22px;height:22px}
   .chips a.chip{padding-left:14px;padding-right:14px}
 }
+
+/* WhatsApp buttons: official mark, brand green */
+.icon-btn[aria-label="Chat on WhatsApp"]{color:#25D366;transition:background-color .2s,border-color .2s,transform .2s}
+.icon-btn[aria-label="Chat on WhatsApp"]:hover{background:#25D366;border-color:#25D366}
+.icon-btn[aria-label="Chat on WhatsApp"]:hover svg{fill:#fff}
+.wa-float svg{display:block}
+.wa-float{transition:transform .25s,background-color .2s,box-shadow .25s}
+.wa-float:hover{transform:scale(1.06)}
