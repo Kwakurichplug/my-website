@@ -121,7 +121,7 @@ ${noindex ? raw('<meta name="robots" content="noindex, nofollow">') : ''}
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="/css/site.css?v=7">
+<link rel="stylesheet" href="/css/site.css?v=8">
 <script type="application/ld+json">${jsonLd(orgSchema())}</script>
 ${schema.map(s => html`<script type="application/ld+json">${jsonLd(s)}</script>`)}
 ${ga ? html`<script>window.MJ_GA=${jsonLd(ga)}</script>` : ''}
