@@ -75,7 +75,7 @@ ${rel.length ? html`<section class="band"><div class="wrap"><h2 style="margin-bo
 // ---------- Blog ----------
 function postCard(p) {
   return html`<article class="post-card">
-  <a href="/blog/${p.slug}" tabindex="-1" aria-hidden="true">${raw(picture(p.cover, { alt: p.title, width: 1200, height: 675, sizes: '(max-width: 860px) 100vw, 380px', attrs: 'loading="lazy" decoding="async"' }))}</a>
+  <a href="/blog/${p.slug}" tabindex="-1" aria-hidden="true">${raw(picture(p.cover, { alt: p.title, width: 1200, height: 675, sizes: '(max-width: 860px) calc(100vw - 32px), 380px', attrs: 'loading="lazy" decoding="async"' }))}</a>
   <div class="post-card-body">
     <p class="label">${p.category}</p>
     <h3><a href="/blog/${p.slug}">${p.title}</a></h3>
@@ -101,7 +101,7 @@ function blogIndex(cat) {
   </div>
 </div></section>
 <section class="band"><div class="wrap">
-  ${list.length ? html`<div class="grid g3">${list.map(postCard)}</div>` : html`<p class="muted">No posts in this category yet.</p>`}
+  <h2 class="sr-only">${active ? active + ' posts' : 'Latest posts'}</h2>${list.length ? html`<div class="grid g3">${list.map(postCard)}</div>` : html`<p class="muted">No posts in this category yet.</p>`}
 </div></section>`;
   return page({ title: active ? `${active} Articles | Maple Journey Blog` : 'Blog | Software, Payments & Marketing | Maple Journey', description: 'Practical guides from Maple Journey Technologies on software, apps, payments, AI automation and marketing.', path: '/blog', body, schema: [crumbSchema(bc)], noindex: !!active });
 }

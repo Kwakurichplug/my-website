@@ -11,7 +11,7 @@ const posts = [
   {
     slug: 'signs-your-website-is-costing-you-customers',
     title: '7 signs your website is quietly costing you customers',
-    metaTitle: '7 Signs Your Website Is Costing You Customers (and How to Fix Them)',
+    metaTitle: '7 Signs Your Website Is Costing You Customers',
     metaDesc: 'Slow pages, no clear call to action, broken on phones, invisible on Google. Seven common website problems that lose customers, and what to do about each one.',
     category: 'Development',
     date: '2026-12-01',
@@ -115,7 +115,7 @@ const posts = [
   {
     slug: 'accept-mobile-money-and-card-payments-online',
     title: 'Let customers pay you online with mobile money and cards',
-    metaTitle: 'Accept Mobile Money and Card Payments on Your Website | Maple Journey',
+    metaTitle: 'Accept Mobile Money and Card Payments Online',
     metaDesc: 'Stop losing sales at checkout. We add MTN MoMo, Telecel Cash, AirtelTigo Money and card payments to your website, store or app, set up properly and tested.',
     category: 'Fintech & payments',
     date: '2026-11-28',
@@ -156,7 +156,7 @@ const posts = [
   {
     slug: 'sell-on-whatsapp-and-telegram',
     title: 'Sell on WhatsApp and Telegram: let customers order in the chat',
-    metaTitle: 'WhatsApp and Telegram Ordering Bots for Your Business | Maple Journey',
+    metaTitle: 'WhatsApp and Telegram Ordering Bots for Business',
     metaDesc: 'Let customers browse, order and pay inside WhatsApp or Telegram, with instant alerts for your team. Custom chat ordering bots built and set up for you.',
     category: 'AI & automation',
     date: '2026-11-24',
@@ -283,7 +283,7 @@ const posts = [
     slug: 'how-to-brief-a-development-agency',
     title: 'How to brief a development agency (with a free template)',
     metaTitle: 'How to Brief a Development Agency: Free Template and Examples',
-    metaDesc: 'What to put in a software or website brief so you get accurate quotes: good and bad examples for each section, the questions to ask agencies, red flags in quotes, and a template.',
+    metaDesc: 'How to write a clear brief for a development agency: what to include, what to leave out, and a free template to copy for your website or app project.',
     category: 'Development',
     date: '2026-11-27',
     author: 'Maple Journey Technologies',

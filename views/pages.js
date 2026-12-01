@@ -21,7 +21,7 @@ function deviceMock(w, { phone = true, eager = false } = {}) {
   const ld = eager ? '' : ' loading="lazy"';
   const cur = w.cursor ? html`<span class="dm-cursor" style="left:${w.cursor.x}%;top:${w.cursor.y}%" aria-hidden="true"><i class="dm-click"></i><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 3l14 8-6 1.6L10 19z" fill="#14161A" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span>` : '';
   return html`<div class="dmock live${phone ? ' with-phone' : ''}">
-  <div class="dm-browser"><div class="dm-bar" aria-hidden="true"><i></i><i></i><i></i><span>${host(w.url)}</span></div><div class="dm-screen"><div class="dm-layer">${raw(picture(w.shots.desktop, { alt: w.name + ' website on desktop', width: 1200, height: 750, sizes: '(max-width: 860px) 100vw, 640px', attrs: eager ? '' : 'loading="lazy" decoding="async"' }))}${cur}</div></div></div>
+  <div class="dm-browser"><div class="dm-bar" aria-hidden="true"><i></i><i></i><i></i><span>${host(w.url)}</span></div><div class="dm-screen"><div class="dm-layer">${raw(picture(w.shots.desktop, { alt: w.name + ' website on desktop', width: 1200, height: 750, sizes: phone ? '(max-width: 860px) calc(100vw - 64px), 640px' : '(max-width: 860px) calc(100vw - 72px), 520px', attrs: eager ? '' : 'loading="lazy" decoding="async"' }))}${cur}</div></div></div>
   ${phone ? html`<div class="dm-phone ip" style="--sb:${(w.status || {}).bg || '#fff'};--si:${(w.status || {}).ink || '#14161A'}"><i class="ip-btn ip-a"></i><i class="ip-btn ip-b"></i><i class="ip-btn ip-c"></i><i class="ip-btn ip-d"></i><div class="ip-screen"><div class="ip-status" aria-hidden="true"><b>9:41</b><i class="ip-island"></i><span class="ip-ic"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12"><path d="M8 11.5l2.6-3a3.6 3.6 0 0 0-5.2 0zM3.1 6.2a7 7 0 0 1 9.8 0l1.6-1.8a9.4 9.4 0 0 0-13 0zM0 3.1a11.6 11.6 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><svg viewBox="0 0 26 12"><rect x=".6" y=".6" width="22" height="10.8" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.2"/><rect x="2.4" y="2.4" width="17" height="7.2" rx="1.8"/><rect x="23.8" y="4" width="1.8" height="4" rx=".9" opacity=".45"/></svg></span></div><div class="dm-pscreen">${raw(picture(w.shots.mobile, { alt: w.name + ' website on mobile', width: 390, height: 664, sizes: '160px', attrs: eager ? '' : 'loading="lazy" decoding="async"' }))}</div><i class="ip-home" aria-hidden="true"></i></div></div>` : ''}
 </div>`;
 }
@@ -208,7 +208,7 @@ ${relWork.length ? html`<section class="band soft" id="work"><div class="wrap"><
 function workIndex() {
   const body = html`
 <section class="page-hero"><div class="wrap">${crumbs([['Home', '/'], ['Work', '/work']])}<h1>Work we've built and run</h1><p class="lead">Live products, built by our team. Click through and try them yourself.</p></div></section>
-<section class="band"><div class="wrap grid g2">${work.map(caseCard)}</div></section>`;
+<section class="band" aria-labelledby="work-h"><h2 id="work-h" class="sr-only">Case studies</h2><div class="wrap grid g2">${work.map(caseCard)}</div></section>`;
   return page({ title: 'Our Work | Case Studies | Maple Journey Technologies', description: 'Live products built by Maple Journey Technologies, including SurePay mobile-money escrow and the Ultra Blaze delivery store.', path: '/work', body });
 }
 
@@ -247,7 +247,7 @@ ${w.stack.length ? html`<section class="band-sm soft"><div class="wrap stack" st
 function industriesPage() {
   const body = html`
 <section class="page-hero"><div class="wrap">${crumbs([['Home', '/'], ['Industries', '/industries']])}<h1>Industries we serve</h1><p class="lead">Every industry has its own customers, rules and risks. We learn yours first, then build.</p></div></section>
-<section class="band"><div class="wrap grid g3">
+<section class="band" aria-labelledby="ind-h"><h2 id="ind-h" class="sr-only">Industries</h2><div class="wrap grid g3">
 ${industries.map(i => { const w = i.work && work.find(x => x.slug === i.work); return html`<div class="card card-ico" id="${indId(i.name)}">${icon(INDUSTRY[i.name] || 'briefcase', { tone: 'green' })}<h3>${i.name}</h3><ul class="checklist" style="grid-template-columns:1fr;font-size:16px">${i.items.map(x => html`<li>${x}</li>`)}</ul>${w ? html`<a class="more" href="/work/${w.slug}">See ${w.name} →</a>` : ''}</div>`; })}
 <div class="card" style="background:var(--gold);border-color:var(--gold)"><h3>Don't see yours?</h3><p>We take on any industry. Tell us about your business.</p><a class="btn btn-outline" href="/start-a-project" style="align-self:flex-start">Start a project</a></div>
 </div></section>`;
@@ -346,7 +346,7 @@ function legal(kind) {
   };
   const d = docs[kind];
   const body = html`<section class="page-hero"><div class="wrap"><h1>${d.title}</h1><p class="muted" style="margin-top:12px">Last updated ${updated}</p></div></section><section class="band"><div class="wrap prose">${d.body}</div></section>`;
-  return page({ title: `${d.title} | Maple Journey Technologies`, description: `${d.title} for the Maple Journey Technologies website.`, path: '/' + kind, body });
+  return page({ title: `${d.title} | Maple Journey Technologies`, description: ({ privacy: 'How Maple Journey Technologies collects, uses and protects the personal information you share through our website and forms.', terms: 'The terms that apply when you use the Maple Journey Technologies website, including content, links and intellectual property.', cookies: 'Which cookies the Maple Journey Technologies website uses, why we use them, and how to control them in your browser.' })[kind], path: '/' + kind, body });
 }
 
 function notFound() {
