@@ -742,3 +742,25 @@ tr.overdue td:first-child{box-shadow:inset 3px 0 0 #D62828}
 /* Show the signature exactly as mail apps will: ignore the site's own table/link styles */
 .sig-preview *{all:revert}
 .sig-preview{font-size:13px}
+.adm-bell{margin-left:auto;position:relative;display:inline-flex!important;align-items:center;gap:6px}
+.adm-count{background:#D62828;color:#fff;font:700 11px/1 var(--body,inherit);border-radius:980px;padding:3px 6px;min-width:18px;text-align:center}
+.adm-bell.on .adm-count{background:#D62828;color:#fff}
+.nlist{list-style:none;margin:0;padding:0}
+.nlist li+li{border-top:1px solid var(--line)}
+.nlist a{display:grid;grid-template-columns:auto 1fr auto;gap:4px 14px;padding:16px 20px;color:inherit;text-decoration:none;align-items:center}
+.nlist a:hover{background:#FAFAFB}
+.nlist .status{grid-row:span 2;align-self:start}
+.nlist b{font-weight:600}.nlist .muted{grid-column:2;font-size:14px}
+.nlist time{grid-row:1;grid-column:3;font-size:13px;color:var(--ink-2,#6B7280);white-space:nowrap}
+.nlist li.unread a{background:#FFF8F8}.nlist li.unread b::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#D62828;margin-right:8px;vertical-align:middle}
+.status.CONTACTED{background:#EEF4FF;color:#1D4ED8}.status.CALL_BOOKED{background:#FFF7E0;color:#8A5A00}
+@media (max-width:640px){.nlist a{grid-template-columns:1fr auto}.nlist .status{grid-row:auto}.nlist .muted{grid-column:1/-1}}
+.nlist a,.nlist a *{text-decoration:none!important}
+.nlist a:hover b{text-decoration:underline!important}
+@media (max-width:640px){
+ .nlist a{grid-template-columns:1fr auto;gap:6px 10px;padding:14px 16px}
+ .nlist .status{grid-row:1;grid-column:1;justify-self:start}
+ .nlist time{grid-row:1;grid-column:2}
+ .nlist b{grid-column:1/-1}
+ .nlist .muted{grid-column:1/-1}
+}

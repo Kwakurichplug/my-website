@@ -239,8 +239,16 @@ async function handle(req, res) {
       if (!user) return redirect(res, '/admin/login');
       const nc = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
       const own = T.isOwner(user);
+      if (p === '/admin/notifications.json') {
+        const [unread, latest] = storeReady ? await Promise.all([store.unreadCount(user.email), store.listNotifications(user.email, 5)]) : [0, []];
+        return send(req, res, 200, JSON.stringify({ unread, latest: latest.filter(n => !n.read_at).map(n => ({ id: n.id, title: n.title, body: n.body, created_at: n.created_at })) }), 'application/json', nc);
+      }
       // A temporary password must be replaced before anything else.
       if (user.must_change && p !== '/admin/settings') return redirect(res, '/admin/settings?error=' + encodeURIComponent('Welcome! Please set your own password to continue.'));
+      if (storeReady) user.unread = await store.unreadCount(user.email).catch(() => 0);
+      if (p === '/admin/notifications') return sendHtml(req, res, A.notifications({ user, items: storeReady ? await store.listNotifications(user.email, 100) : [] }), 200, nc);
+      const nm = p.match(/^\/admin\/n\/([a-f0-9]{24})$/);
+      if (nm && storeReady) { const n = await store.getNotification(user.email, nm[1]); if (n) { await store.markRead(user.email, n.id); return redirect(res, /^\/admin\//.test(n.link) ? n.link : '/admin/notifications'); } }
       if (p === '/admin') {
         const status = STATUSES.includes(q.status) ? q.status : '';
         const view = own && q.view === 'all' ? 'all' : 'mine';
@@ -308,6 +316,12 @@ async function handle(req, res) {
       const alertCc = assignee && boss && boss.email !== assignee.email && T.settings().cc_owner ? [T.inbox(boss)] : [];
       leadEmails(saved, { assignee, to: alertTo, cc: alertCc }).then(async r => {
         const failed = r.map(x => x.status === 'fulfilled' ? x.value : { sent: false, kind: 'Email', errors: [x.reason && x.reason.message] }).filter(v => v && !v.sent);
+        const conf = r.map(x => x.status === 'fulfilled' && x.value).find(v => v && v.kind === 'Confirmation to visitor');
+        const label = ({ PROJECT: 'New project', AGENCY: 'Agency enquiry', CONTACT: 'New message', CAREERS: 'Job application', PROFILE: 'Profile request', EVENT: 'Event sign-up' })[saved.type] || 'New enquiry';
+        if (!String(saved.id).startsWith('unsaved-')) await notify([saved.assigned_to, T.settings().cc_owner ? (T.owner() || {}).email : null], {
+          kind: failed.length ? 'email_failed' : 'lead_new', link: `/admin/leads/${saved.id}`,
+          title: `${label}: ${saved.name}${saved.company ? ' (' + saved.company + ')' : ''}`,
+          body: `${saved.ref ? saved.ref + ' · ' : ''}${assignee ? 'Assigned to ' + assignee.name.split(' ')[0] + '. ' : ''}${conf && conf.sent ? 'Confirmation emailed to ' + saved.email + '.' : 'The confirmation email to ' + saved.email + ' was NOT sent.'}${failed.some(f => f.kind === 'Team alert') ? ' The team alert email failed.' : ''}` });
         if (!failed.length || String(saved.id).startsWith('unsaved-') || !storeReady) return;
         const why = require('./lib/smtp-pool').configured() ? 'the mail server refused or could not be reached' : 'email (SMTP) is not set up';
         await store.addNote(saved.id, failed.map(f => `${f.kind || 'Email'} not sent: ${why}.`).join('\n'), 'Website', 'email_not_sent');
@@ -340,6 +354,7 @@ async function handle(req, res) {
       if (err) return sendHtml(req, res, A.welcome({ person, token: t, error: err }), 422);
       const hash = sec.hashPassword(pw);
       await store.updateUser(person.id, { hash, must_change: false, last_login_at: new Date().toISOString() }); await T.refresh();
+      await notify(ownerAnd().filter(e => e !== person.email), { kind: 'joined', link: '/admin/team', title: `${person.name} joined the portal`, body: 'Their password is set and they’re signed in.' });
       const token = sec.sign({ email: person.email, v: T.pwv({ hash }), exp: Date.now() + 12 * 3600e3 });
       return redirect(res, '/admin/settings?flash=' + encodeURIComponent('Password set. Welcome aboard! Check your name, title and signature here.'), 303, { 'Set-Cookie': `${COOKIE}=${token}; ${cookieAttrs}; Max-Age=43200` });
     }
@@ -350,6 +365,7 @@ async function handle(req, res) {
       if (!sameOrigin(req)) return send(req, res, 403, 'Forbidden', 'text/plain');
       if (p === '/admin/logout') return redirect(res, '/admin/login', 303, { 'Set-Cookie': `${COOKIE}=; ${cookieAttrs}; Max-Age=0` });
       if (user.must_change && p !== '/admin/settings/password') return redirect(res, '/admin/settings?error=' + encodeURIComponent('Please set your own password first.'));
+      if (p === '/admin/notifications/read-all') { if (storeReady) await store.markRead(user.email, 'all'); return redirect(res, '/admin/notifications'); }
       if (p === '/admin/email-test') {
         if (!sec.rateLimit('mailtest:' + user.email, 5, 60 * 60e3)) return redirect(res, '/admin?flash=' + encodeURIComponent('Too many test emails. Try again in an hour.'));
         const pool = require('./lib/smtp-pool');
@@ -381,6 +397,7 @@ async function handle(req, res) {
             await store.setLeadFields(lid, { assigned_to: h.email });
             await store.addNote(lid, `Won. Handed over to ${h.name} for delivery.`, who, 'assigned');
             M.send({ ...M.assignedEmail({ ...L, status: 'WON' }, h, user, 'Won. Over to you for delivery.') }).catch(() => {});
+            await notify(ownerAnd(h.email), { kind: 'won', link: `/admin/leads/${lid}`, title: `Won: ${L.name}${L.company ? ' (' + L.company + ')' : ''}`, body: `${L.ref ? L.ref + ' · ' : ''}Handed to ${h.name} for delivery.` });
             flash = `Marked Won and handed over to ${h.name}.`;
             if (!own) return redirect(res, '/admin?flash=' + encodeURIComponent(flash));
           }
@@ -394,6 +411,7 @@ async function handle(req, res) {
             await store.setLeadFields(lid, { assigned_to: to.email });
             await store.addNote(lid, `Assigned to ${to.name}${note ? ':\n' + note : '.'}`, who, 'assigned');
             const r = await M.send(M.assignedEmail(L, to, user, note));
+            await notify(to.email, { kind: 'assigned', link: `/admin/leads/${lid}`, title: `${firstName(who)} passed you ${L.name}`, body: `${L.ref ? L.ref + ' · ' : ''}${note || 'No note.'}${r.sent ? '' : ' (The email about this could not be sent.)'}` });
             flash = `Assigned to ${to.name}.${r.sent ? ' They’ve been emailed.' : ''}`;
             if (!own) return redirect(res, '/admin?flash=' + encodeURIComponent(`Handed ${L.name} to ${to.name}.`));
           }
@@ -403,6 +421,7 @@ async function handle(req, res) {
           await store.addNote(lid, `To: ${L.email}${r.via ? ' · from ' + r.via : ''}\nSubject: ${str(b.subject, 200)}\n\n${str(b.body, 10000)}`, who, r.sent ? 'email_sent' : 'email_not_sent');
           flash = r.sent ? `Reply sent${r.own ? ' from ' + r.via : ''}.` : 'The reply could not be sent, so it was saved on the timeline. Check the email settings.';
           if (r.sent && !L.first_reply_at) await store.setLeadFields(lid, { first_reply_at: new Date().toISOString() });
+          await notify(r.sent ? ownerAnd().filter(e => e !== user.email) : ownerAnd(user.email), { kind: r.sent ? 'reply_sent' : 'email_failed', link: `/admin/leads/${lid}`, title: r.sent ? `${firstName(who)} replied to ${L.name}` : `Reply to ${L.name} was not sent`, body: `${L.ref ? L.ref + ' · ' : ''}${str(b.subject, 200)}` });
           if (r.sent && L.status === 'NEW') await store.updateStatus(lid, 'CONTACTED', who);
         }
         return redirect(res, `/admin/leads/${lid}?flash=${encodeURIComponent(flash)}`);
@@ -494,6 +513,18 @@ function initStore(attempt = 1) {
 }
 initStore();
 
+const firstName = n => String(n || '').trim().split(/\s+/)[0];
+
+// In-app notifications (the bell in the portal). One per person, never throws.
+async function notify(emails, n) {
+  try {
+    if (!storeReady) return;
+    const to = [...new Set([].concat(emails).filter(Boolean).map(e => String(e).toLowerCase()))].filter(e => { const u = T.byEmail(e); return u && u.active; });
+    if (to.length) await store.addNotifications(to.map(user_email => ({ user_email, ...n })));
+  } catch (e) { console.error('[notify]', e.message); }
+}
+const ownerAnd = (...emails) => [(T.owner() || {}).email, ...emails];
+
 // One-time set-password link by email.
 async function sendInvite(person, to, opts = {}) {
   const M = require('./lib/mail');
@@ -501,6 +532,7 @@ async function sendInvite(person, to, opts = {}) {
   const e = M.inviteEmail(person, link, opts);
   const r = await M.send({ to, ...e });
   console.log(`[invite] ${person.email} → ${to}: ${r.sent ? 'sent' : 'NOT sent'}`);
+  await notify(ownerAnd().filter(e => e !== person.email), { kind: r.sent ? 'invite' : 'email_failed', link: '/admin/team/' + person.id, title: r.sent ? `Set-password link sent to ${person.name}` : `Set-password email to ${person.name} failed`, body: `Sent to ${to}. It works once and expires in 3 days.` });
   return r;
 }
 // INVITE_SEND="login→personal@email;…": send each person their link once (remembered in settings).
@@ -528,6 +560,7 @@ function startOverdueChecks() {
         await store.setLeadFields(l.id, { overdue_notified_at: new Date().toISOString() });
         await store.addNote(l.id, `Flagged overdue: no reply after one business day.${o ? ' ' + o.name + ' was emailed.' : ''}`, 'Website', 'overdue');
         if (o) { const e = M.overdueEmail(l, a); await M.send({ to: T.inbox(o), cc: a && a.email !== o.email ? T.inbox(a) : undefined, ...e }); }
+        await notify([o && o.email, a && a.email], { kind: 'overdue', link: `/admin/leads/${l.id}`, title: `Overdue: ${l.name} is waiting for a reply`, body: `${l.ref ? l.ref + ' · ' : ''}No reply after one business day${a ? '. Assigned to ' + a.name.split(' ')[0] : ''}.` });
       }
     } catch (e) { console.error('[overdue]', e.message); }
   };

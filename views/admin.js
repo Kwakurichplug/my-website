@@ -22,7 +22,13 @@ function shell({ title, body, user, active = '' }) {
 <body class="admin">
 <div class="adm-bar"><div class="wrap"><a class="brand" href="/admin" style="color:#fff;gap:14px"><img src="/img/logo-white.svg" alt="${company.name}" width="140" height="38"><span class="adm-tag">Portal</span></a>
 ${user ? html`<form method="post" action="/admin/logout" class="adm-user"><span><b>${user.name}</b>${user.title ? html`<small>${user.title}</small>` : ''}</span><button class="btn btn-ghost-white" style="min-height:38px">Sign out</button></form>` : ''}</div>
-${user ? html`<nav class="adm-nav" aria-label="Portal"><div class="wrap">${link('/admin', 'My queue', 'mine')}${own ? html`${link('/admin?view=all', 'All leads', 'all')}${link('/admin/team', 'Team & routing', 'team')}` : ''}${link('/admin/settings', 'My settings', 'settings')}</div></nav>` : ''}</div>
+${user ? html`<nav class="adm-nav" aria-label="Portal"><div class="wrap">${link('/admin', 'My queue', 'mine')}${own ? html`${link('/admin?view=all', 'All leads', 'all')}${link('/admin/team', 'Team & routing', 'team')}` : ''}${link('/admin/settings', 'My settings', 'settings')}<a href="/admin/notifications" class="adm-bell ${active === 'notes' ? 'on' : ''}" aria-label="Notifications${user.unread ? ', ' + user.unread + ' unread' : ''}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="adm-count" id="adm-count" ${user.unread ? '' : raw('hidden')}>${user.unread > 99 ? '99+' : String(user.unread || 0)}</span></a></div></nav>
+<script>(function(){var c=document.getElementById('adm-count'),base=document.title,seen;try{seen=JSON.parse(localStorage.getItem('mj-seen')||'[]')}catch(e){seen=[]}
+function show(n){c.textContent=n>99?'99+':n;c.hidden=!n;document.title=(n?'('+n+') ':'')+base;}show(${raw(String(+user.unread || 0))});
+function tick(){fetch('/admin/notifications.json',{credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(d){if(!d)return;show(d.unread);
+if(window.Notification&&Notification.permission==='granted'){d.latest.forEach(function(n){if(seen.indexOf(n.id)>-1)return;seen.push(n.id);var x=new Notification(n.title,{body:n.body,tag:n.id,icon:'/favicon-96.png'});x.onclick=function(){window.focus();location.href='/admin/n/'+n.id;};});seen=seen.slice(-200);try{localStorage.setItem('mj-seen',JSON.stringify(seen))}catch(e){}}}).catch(function(){});}
+if(window.Notification&&Notification.permission==='granted'){fetch('/admin/notifications.json').then(function(r){return r.json()}).then(function(d){d.latest.forEach(function(n){if(seen.indexOf(n.id)<0)seen.push(n.id)});}).catch(function(){});}
+setInterval(tick,30000);document.addEventListener('visibilitychange',function(){if(!document.hidden)tick();});})();</script>` : ''}</div>
 <main id="main" class="wrap" style="padding-top:28px;padding-bottom:64px">${body}</main></body></html>`;
 }
 
@@ -249,4 +255,17 @@ ${error ? html`<p class="notice bad" role="alert">${error}</p>` : ''}
 <button class="btn btn-primary btn-lg" type="submit">Set password and sign in</button></form></div>` });
 }
 
-module.exports = { welcome, login, leads, leadDetail, team, teamEdit, settings, signaturePage };
+const NKIND = { lead_new: ['New lead', 'NEW'], assigned: ['Assigned to you', 'CALL_BOOKED'], overdue: ['Overdue', 'OVERDUE'], email_failed: ['Email problem', 'OVERDUE'], won: ['Won', 'WON'], reply_sent: ['Reply sent', 'CONTACTED'], invite: ['Team', 'CONTACTED'], joined: ['Team', 'WON'] };
+function notifications({ user, items }) {
+  const unread = items.filter(n => !n.read_at).length;
+  return shell({ title: 'Notifications', user, active: 'notes', body: html`
+<div class="sec-head" style="margin-bottom:20px"><div class="stack" style="gap:4px"><h1 style="font-size:24px">Notifications</h1><p class="muted" style="margin:0">Every email the portal sends or receives about your leads shows up here.</p></div>
+<div class="btns">${unread ? html`<form method="post" action="/admin/notifications/read-all"><button class="btn btn-outline" type="submit">Mark all as read</button></form>` : ''}<button type="button" class="btn btn-outline" id="push-on" hidden>Turn on pop-up notifications</button></div></div>
+<p class="hint" id="push-msg" role="status"></p>
+<div class="card" style="padding:0">${items.length ? html`<ul class="nlist">${items.map(n => html`<li class="${n.read_at ? '' : 'unread'}"><a href="/admin/n/${n.id}"><span class="status ${(NKIND[n.kind] || ['', 'NEW'])[1]}">${(NKIND[n.kind] || ['Update'])[0]}</span><b>${n.title}</b><span class="muted">${n.body}</span><time datetime="${n.created_at}">${ago(n.created_at)}</time></a></li>`)}</ul>` : html`<p class="muted" style="padding:28px;margin:0">No notifications yet. New leads, hand-overs and email problems will appear here.</p>`}</div>
+<script>(function(){var b=document.getElementById('push-on'),m=document.getElementById('push-msg');if(!window.Notification){m.textContent='This browser doesn’t support pop-up notifications.';return;}
+if(Notification.permission==='default'){b.hidden=false;b.onclick=function(){Notification.requestPermission().then(function(p){b.hidden=true;m.textContent=p==='granted'?'Pop-ups are on. You’ll get one for each new notification while the portal is open in a tab.':'Pop-ups are blocked. You can allow them in your browser’s site settings.';});};}
+else if(Notification.permission==='granted'){m.textContent='Pop-up notifications are on while the portal is open in a tab.';}})();</script>` });
+}
+
+module.exports = { notifications, welcome, login, leads, leadDetail, team, teamEdit, settings, signaturePage };
