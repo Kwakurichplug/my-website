@@ -323,7 +323,8 @@ async function handle(req, res) {
         let flash;
         if (!pool.configured()) flash = 'Email is not set up yet: add SMTP_HOST, SMTP_PORT, SMTP_USER and SMTP_PASS in Railway.';
         else {
-          const r = await pool.sendWithFallback({ to: user.email, subject: 'Maple Journey website: test email', text: `Hi ${user.name || ''},\n\nThis test was sent from the website admin at ${new Date().toISOString()}. If you can read it, lead emails are working.\n\nMaple Journey Technologies` }, 'Maple Journey Technologies');
+          const t = require('./lib/mail').testEmail(user.name);
+          const r = await pool.sendWithFallback({ to: user.email, subject: t.subject, text: t.text, html: t.htmlBody }, 'Maple Journey Technologies');
           flash = r.sent ? `Test email sent to ${user.email} via ${r.via}. Check the inbox (and spam).` : `Test email failed: ${(r.errors || []).join(' | ').slice(0, 220)}`;
           await pool.verifyAll().catch(() => {});
         }
@@ -375,7 +376,8 @@ initStore();
       // Optional: MAIL_TEST_TO=someone@example.com sends one test email after each start-up.
       const to = (process.env.MAIL_TEST_TO || '').trim();
       if (!to || !pool.configured()) return;
-      const r = await pool.sendWithFallback({ to, subject: 'Maple Journey website — email test', text: `This is a test from the Maple Journey website (${new Date().toISOString()}). If you got this, lead emails work.` }, 'Maple Journey Technologies');
+      const t = require('./lib/mail').testEmail('');
+      const r = await pool.sendWithFallback({ to, subject: t.subject, text: t.text, html: t.htmlBody }, 'Maple Journey Technologies');
       console.log(`[mail:test] to=${to} ${r.sent ? 'SENT via ' + r.via : 'FAILED'}`);
     }).catch(e => console.warn('[mail:verify] error', e.message));
   });
