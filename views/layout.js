@@ -1,5 +1,6 @@
 'use strict';
 const SOC = require('../lib/social');
+const { asset } = require('../lib/assets');
 const PROMO = require('../content/promos');
 const { icon } = require('../lib/icons');
 const { html, raw, jsonLd } = require('../lib/html');
@@ -31,7 +32,7 @@ function header(path) {
       <details>
         <summary>Services</summary>
         <div class="mega">
-          ${groups.map(g => html`<div><h4>${g.name}</h4>${services.filter(s => s.group === g.id).map(s => html`<a href="/services/${s.slug}">${s.short}</a>`)}</div>`)}
+          ${groups.map(g => html`<div><p class="mega-h">${g.name}</p>${services.filter(s => s.group === g.id).map(s => html`<a href="/services/${s.slug}">${s.short}</a>`)}</div>`)}
           <div class="mega-foot"><a href="/services">All services →</a><a href="/agencies">Agency? Work with us white-label →</a></div>
         </div>
       </details>
@@ -77,10 +78,10 @@ function footer() {
         <p>Full-service digital studio. Software, apps, AI and marketing for clients worldwide.</p>
         ${SOC.badges(company.socials, 'social-badges on-dark')}
       </div>
-      <div><h4>Services</h4><ul>${groups.map(g => html`<li><a href="/services#${g.id}">${g.name}</a></li>`)}<li><a href="/agencies">For agencies</a></li></ul></div>
-      <div><h4>Company</h4><ul><li><a href="/about">About</a></li><li><a href="/work">Work</a></li><li><a href="/process">Process</a></li><li><a href="/industries">Industries</a></li><li><a href="/blog">Blog</a></li><li><a href="/careers">Careers</a></li><li><a href="/company-profile">Company profile</a></li><li><a href="/contact">Contact</a></li></ul></div>
-      <div><h4>Where we work</h4><ul>${locs.map(l => html`<li><a href="/locations/${l.slug}">${l.name}</a></li>`)}<li><a href="/locations">Worldwide →</a></li></ul></div>
-      <div><h4>Contact</h4><ul>
+      <div><h2 class="foot-h">Services</h2><ul>${groups.map(g => html`<li><a href="/services#${g.id}">${g.name}</a></li>`)}<li><a href="/agencies">For agencies</a></li></ul></div>
+      <div><h2 class="foot-h">Company</h2><ul><li><a href="/about">About</a></li><li><a href="/work">Work</a></li><li><a href="/process">Process</a></li><li><a href="/industries">Industries</a></li><li><a href="/blog">Blog</a></li><li><a href="/careers">Careers</a></li><li><a href="/company-profile">Company profile</a></li><li><a href="/contact">Contact</a></li></ul></div>
+      <div><h2 class="foot-h">Where we work</h2><ul>${locs.map(l => html`<li><a href="/locations/${l.slug}">${l.name}</a></li>`)}<li><a href="/locations">Worldwide →</a></li></ul></div>
+      <div><h2 class="foot-h">Contact</h2><ul>
         ${company.email ? html`<li><a class="ci" href="mailto:${company.email}">${icon('send', { badge: false, size: 15 })}${company.email}</a></li>` : ''}
         ${company.whatsapp ? html`<li><a class="ci" href="${waLink()}">${raw(SOC.svg('whatsapp', 15))}${company.whatsappDisplay}</a></li>` : ''}
         <li><a href="/start-a-project">Start a project →</a></li>
@@ -121,13 +122,13 @@ ${noindex ? raw('<meta name="robots" content="noindex, nofollow">') : ''}
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="/css/site.css?v=8">
+<link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/montserrat-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${asset('css/site.css')}">
 <script type="application/ld+json">${jsonLd(orgSchema())}</script>
 ${schema.map(s => html`<script type="application/ld+json">${jsonLd(s)}</script>`)}
 ${ga ? html`<script>window.MJ_GA=${jsonLd(ga)}</script>` : ''}
-<script src="/js/site.js?v=7" defer></script>
+<script src="${asset('js/site.js')}" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>

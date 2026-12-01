@@ -1,4 +1,5 @@
 'use strict';
+const { asset } = require('../lib/assets');
 const { html, raw } = require('../lib/html');
 const { STATUSES } = require('../lib/store');
 const { company } = require('../content/site');
@@ -9,8 +10,8 @@ const fmt = iso => { try { return new Date(iso).toLocaleString('en-CA', { dateSt
 function shell({ title, body, user }) {
   return html`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} · Admin</title><meta name="robots" content="noindex, nofollow"><link rel="icon" href="/favicon.ico">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="/css/site.css?v=2"></head>
+
+<link rel="stylesheet" href="${asset('css/site.css')}"></head>
 <body class="admin">
 <div class="adm-bar"><div class="wrap"><a class="brand" href="/admin" style="color:#fff;gap:14px"><img src="/img/logo-white.svg" alt="${company.name}" width="140" height="38"><span style="font-size:15px;font-weight:600;color:#C9CDD4">Admin</span></a>
 ${user ? html`<form method="post" action="/admin/logout" style="display:flex;gap:16px;align-items:center"><span style="font-size:14px;color:#C9CDD4">${user.name || user.email}</span><button class="btn btn-ghost-white" style="min-height:38px">Sign out</button></form>` : ''}</div></div>

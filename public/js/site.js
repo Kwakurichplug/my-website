@@ -151,32 +151,26 @@
   var host = document.querySelector('.code-stream');
   if (!host) return;
   var SNIPPETS = [
-    "// Hold the buyer's payment until delivery is confirmed",
-    "export async function createEscrow(order) {",
-    "  const payment = await momo.collect({",
-    "    amount: order.total, currency: 'GHS',",
-    "    phone: order.buyer.phone,",
-    "  });",
-    "  await db.escrow.insert({ orderId: order.id, status: 'HELD' });",
-    "  return { ok: true, ref: payment.reference };",
+    "// Your new website, built and launched",
+    "export default function Home() {",
+    "  return (",
+    "    <Hero title='Grow your business online' />",
+    "  );",
     "}",
     "",
-    "bot.on('message', async (ctx) => {",
-    "  const items = await catalogue.search(ctx.text);",
-    "  await ctx.reply(formatMenu(items), { buttons: ['Add to cart'] });",
-    "});",
+    "const site = await build({ pages: 12, mobileFirst: true });",
+    "await site.optimise({ images: 'webp', speed: 'fast' });",
     "",
-    "def suggest_reply(question: str) -> str:",
-    "    docs = vector_store.search(question, k=4)",
-    "    return llm.answer(question, context=docs)",
+    "def answer(question: str) -> str:",
+    "    return assistant.reply(question, tone='friendly')",
     "",
-    "app.post('/api/leads', rateLimit(5), async (req, res) => {",
-    "  const lead = validate(req.body);",
+    "form.on('submit', async (lead) => {",
     "  await notifyTeam(lead);  // reply within one business day",
-    "  res.json({ ok: true });",
+    "  showThanks();",
     "});",
     "",
-    "deploy --service web --env production  ✓ live"
+    "seo.check(['titles', 'speed', 'mobile'])  ✓ passed",
+    "deploy --env production  ✓ live"
   ];
   function paint(line) {
     var frag = document.createDocumentFragment();
