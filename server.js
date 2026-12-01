@@ -239,7 +239,7 @@ async function handle(req, res) {
       if (p === '/admin') {
         const status = STATUSES.includes(q.status) ? q.status : '';
         const [rows, stats] = await Promise.all([store.listLeads({ status, q: str(q.q, 100) }), store.stats()]);
-        return sendHtml(req, res, A.leads({ rows, stats, status, q: q.q, user, storeKind: store.kind }), 200, nc);
+        return sendHtml(req, res, A.leads({ rows, stats, status, q: q.q, user, storeKind: store.kind, flash: str(q.flash, 300) }), 200, nc);
       }
       if (p === '/admin/leads.csv') {
         const rows = await store.listLeads({});
@@ -289,7 +289,13 @@ async function handle(req, res) {
         saved = { ...lead, id: 'unsaved-' + Date.now().toString(36), status: 'NEW', created_at: new Date().toISOString() };
         console.error(`[lead:UNSAVED] database error: ${e.message} :: ${JSON.stringify(saved)}`);
       }
-      leadEmails(saved).then(r => r.forEach(x => x.status === 'rejected' && console.error('[mail]', x.reason && x.reason.message))).catch(e => console.error('[mail]', e.message));
+      // Any email that doesn't go out is written on the lead's timeline so the team sees it in admin.
+      leadEmails(saved).then(async r => {
+        const failed = r.map(x => x.status === 'fulfilled' ? x.value : { sent: false, kind: 'Email', errors: [x.reason && x.reason.message] }).filter(v => v && !v.sent);
+        if (!failed.length || String(saved.id).startsWith('unsaved-') || !storeReady) return;
+        const why = require('./lib/smtp-pool').configured() ? 'the mail server refused or could not be reached' : 'email (SMTP) is not set up';
+        await store.addNote(saved.id, failed.map(f => `${f.kind || 'Email'} not sent: ${why}.`).join('\n'), 'Website', 'email_not_sent');
+      }).catch(e => console.error('[mail]', e.message));
       const to = lead.type === 'EVENT' ? `/events/${lead.event_slug}?sent=1` : ({ CONTACT: '/contact?sent=1', CAREERS: '/careers?sent=1', PROFILE: '/company-profile?sent=1' }[lead.type] || '/thank-you');
       return wantsJson ? send(req, res, 200, JSON.stringify({ ok: true, redirect: to }), 'application/json') : redirect(res, to);
     }
@@ -311,6 +317,18 @@ async function handle(req, res) {
       if (!user) return redirect(res, '/admin/login');
       if (!sameOrigin(req)) return send(req, res, 403, 'Forbidden', 'text/plain');
       if (p === '/admin/logout') return redirect(res, '/admin/login', 303, { 'Set-Cookie': `${COOKIE}=; ${cookieAttrs}; Max-Age=0` });
+      if (p === '/admin/email-test') {
+        if (!sec.rateLimit('mailtest:' + user.email, 5, 60 * 60e3)) return redirect(res, '/admin?flash=' + encodeURIComponent('Too many test emails. Try again in an hour.'));
+        const pool = require('./lib/smtp-pool');
+        let flash;
+        if (!pool.configured()) flash = 'Email is not set up yet: add SMTP_HOST, SMTP_PORT, SMTP_USER and SMTP_PASS in Railway.';
+        else {
+          const r = await pool.sendWithFallback({ to: user.email, subject: 'Maple Journey website: test email', text: `Hi ${user.name || ''},\n\nThis test was sent from the website admin at ${new Date().toISOString()}. If you can read it, lead emails are working.\n\nMaple Journey Technologies` }, 'Maple Journey Technologies');
+          flash = r.sent ? `Test email sent to ${user.email} via ${r.via}. Check the inbox (and spam).` : `Test email failed: ${(r.errors || []).join(' | ').slice(0, 220)}`;
+          await pool.verifyAll().catch(() => {});
+        }
+        return redirect(res, '/admin?flash=' + encodeURIComponent(flash));
+      }
       const m = p.match(/^\/admin\/leads\/([a-f0-9]{24})\/(status|notes|reply)$/);
       if (m) {
         const [, lid, action] = m; const b = await readBody(req, 32 * 1024);
