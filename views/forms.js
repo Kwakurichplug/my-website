@@ -2,6 +2,7 @@
 const SOC = require('../lib/social');
 const { html } = require('../lib/html');
 const { page, waLink } = require('./layout');
+const PROMO = require('../content/promos');
 const { company, services } = require('../content/site');
 
 const NEEDS = ['Website', 'Web app / custom software', 'Mobile app', 'E-commerce store', 'Payments / fintech', 'Telegram or WhatsApp bot', 'AI / automation', 'UI/UX design', 'Branding / logo', 'SEO', 'Social media', 'Paid ads (PPC)', 'Hosting / support', 'Dedicated developer', 'Something else'];
@@ -214,9 +215,42 @@ function profile({ values = {}, errors = null, sent = false } = {}) {
   return page({ title: 'Company Profile | Maple Journey Technologies', description: 'Download the Maple Journey Technologies company profile: services, products, process and industries.', path: '/company-profile', body, noindex: sent });
 }
 
+function eventsIndex() {
+  const list = PROMO.upcomingEvents();
+  const body = html`
+<section class="page-hero"><div class="wrap"><h1>Events</h1><p class="lead">Free workshops and sessions to help you grow your business online.</p></div></section>
+<section class="band"><div class="wrap"><div class="grid g3">${list.map(e => html`<a class="card event-card" href="/events/${e.slug}"><p class="label">${e.timeLabel}</p><h3>${e.title}</h3><p class="muted">${e.summary}</p><span class="more">Save your seat →</span></a>`)}</div></div></section>`;
+  return page({ title: 'Events | Maple Journey Technologies', description: 'Free workshops and sessions from Maple Journey Technologies on websites, payments, apps and online growth.', path: '/events', body });
+}
+
+function eventPage(ev, { values = {}, errors = null, sent = false } = {}) {
+  const v = values;
+  const body = html`
+<section class="page-hero"><div class="wrap"><p class="label">${ev.timeLabel}${ev.where ? ' · ' + ev.where : ''}</p><h1>${ev.title}</h1><p class="lead">${ev.summary}</p></div></section>
+<section class="band"><div class="wrap form-layout">
+  <div class="stack" style="gap:16px">
+    ${ev.agenda && ev.agenda.length ? html`<h2 style="font-size:20px">What we'll cover</h2><ul class="checklist" style="grid-template-columns:1fr">${ev.agenda.map(a => html`<li>${a}</li>`)}</ul>` : ''}
+  </div>
+  <div>
+    ${sent ? html`<p class="notice" role="status">You're registered. We'll email you the details before the event.</p>` : html`
+    ${errors ? html`<p class="notice bad" role="alert" style="margin-bottom:20px">Please check the highlighted fields.</p>` : ''}
+    <form class="form" method="post" action="/api/leads" novalidate>
+      <input type="hidden" name="type" value="EVENT"><input type="hidden" name="event" value="${ev.slug}">${hidden(v)}
+      <div class="${fcls(errors, 'name')}"><label for="e-name">Name *</label><input type="text" id="e-name" name="name" value="${v.name || ''}" required autocomplete="name">${errFor(errors, 'name')}</div>
+      <div class="${fcls(errors, 'email')}"><label for="e-email">Email *</label><input type="email" id="e-email" name="email" value="${v.email || ''}" required autocomplete="email">${errFor(errors, 'email')}</div>
+      <div class="field"><label for="e-co">Business name</label><input type="text" id="e-co" name="company" value="${v.company || ''}" autocomplete="organization"></div>
+      <div class="${fcls(errors, 'consent')}"><label class="check"><input type="checkbox" name="consent" value="yes" required ${v.consent ? html`checked` : ''}><span>Register me and send me the event details. See our <a href="/privacy">Privacy Policy</a>. *</span></label>${errFor(errors, 'consent')}</div>
+      <div><button class="btn btn-primary btn-lg" type="submit">Save my seat</button></div>
+    </form>`}
+  </div>
+</div></section>`;
+  const schema = { '@context': 'https://schema.org', '@type': 'Event', name: ev.title, description: ev.summary, startDate: ev.start, eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode', organizer: { '@type': 'Organization', name: 'Maple Journey Technologies' } };
+  return page({ title: `${ev.title} | Maple Journey Technologies`, description: ev.summary, path: '/events/' + ev.slug, body, schema: [schema], noindex: sent });
+}
+
 function thankYou() {
   const body = html`<section class="band"><div class="wrap stack" style="max-width:760px;gap:20px"><h1>Thanks, we've got your brief.</h1><p class="lead">We're reading it now. You'll hear from us with questions or next steps, usually within one business day.</p><div class="btns">${waLink() ? html`<a class="btn btn-primary" href="${waLink('Hi, I just sent a brief on your website.')}">Chat on WhatsApp</a>` : ''}<a class="btn btn-outline" href="/work">See our work</a></div></div></section>`;
   return page({ title: 'Thank you | Maple Journey Technologies', description: 'Your brief was received.', path: '/thank-you', body, noindex: true });
 }
 
-module.exports = { startProject, contact, careers, profile, brochureUrl, ROLES, thankYou, NEEDS, BUDGETS, CURRENCIES, TIMELINES, HEARD, COUNTRIES };
+module.exports = { eventsIndex, eventPage, startProject, contact, careers, profile, brochureUrl, ROLES, thankYou, NEEDS, BUDGETS, CURRENCIES, TIMELINES, HEARD, COUNTRIES };

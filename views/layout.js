@@ -1,5 +1,6 @@
 'use strict';
 const SOC = require('../lib/social');
+const PROMO = require('../content/promos');
 const { icon } = require('../lib/icons');
 const { html, raw, jsonLd } = require('../lib/html');
 const { company, groups, services } = require('../content/site');
@@ -39,6 +40,7 @@ function header(path) {
       <a href="/process" aria-current="${cur('/process')}">Process</a>
       <a href="/about" aria-current="${cur('/about')}">About</a>
       <a href="/blog" aria-current="${cur('/blog')}">Blog</a>
+      ${PROMO.upcomingEvents().length ? html`<a href="/events" aria-current="${cur('/events')}">Events</a>` : ''}
       <a href="/contact" aria-current="${cur('/contact')}">Contact</a>
       <div class="mobile-cta btns"><a class="btn btn-primary btn-lg" href="/start-a-project">Start a project</a></div>
     </nav>
@@ -130,6 +132,7 @@ ${ga ? html`<script>window.MJ_GA=${jsonLd(ga)}</script>` : ''}
 <body>
 <a class="skip" href="#main">Skip to content</a>
 ${bare ? html`<header class="site-header"><div class="wrap hdr"><a class="brand" href="/"><img src="/img/logo.svg" alt="${company.name}" width="178" height="48"></a><a href="/" style="margin-left:auto;font-weight:600">← Back to site</a></div></header>` : header(path)}
+${(() => { const o = PROMO.activeOffer(); return o && !bare ? html`<div class="offer-bar" role="region" aria-label="Current offer"><div class="wrap"><span class="offer-tag">Offer</span><span class="offer-text">${o.text}</span>${o.href ? html`<a class="offer-cta" href="${o.href}" data-ev="offer_click">${o.cta || 'Find out more'} →</a>` : ''}</div></div>` : ''; })()}
 <main id="main">
 ${body}
 </main>

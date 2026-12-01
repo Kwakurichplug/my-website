@@ -599,3 +599,13 @@ input,select,textarea{font-size:16px}
 
 /* Mobile menu starts flush under the header (height measured in JS) */
 @media (max-width:1000px){.site-header.open .nav{top:var(--hdr-h,64px)!important;height:calc(100vh - var(--hdr-h,64px))!important;height:calc(100dvh - var(--hdr-h,64px))!important}}
+
+/* ---- Offers & events (shown only when content/promos.js has live entries) ---- */
+.offer-bar{background:linear-gradient(90deg,var(--red-dark),var(--red));color:#fff;font-size:14.5px}
+.offer-bar .wrap{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px;text-align:center}
+.offer-tag{font:700 11px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;background:var(--gold);color:var(--ink);padding:5px 8px;border-radius:6px}
+.offer-cta{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.offer-cta:hover{color:#FFE7A3}
+.event-card{color:var(--ink);gap:8px}.event-card:hover{text-decoration:none;color:var(--ink);border-color:var(--sky-3)}
+.event-card .more{margin-top:auto;color:var(--red);font-weight:600}
+@media (max-width:560px){.offer-bar{font-size:13px}.offer-bar .wrap{gap:4px 8px;padding-top:8px;padding-bottom:8px}.offer-tag{font-size:10px;padding:4px 6px}}

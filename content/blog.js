@@ -1,113 +1,201 @@
 'use strict';
 // Blog posts. Bodies are trusted HTML written by the team (rendered with raw()).
-// Rules: original writing, no invented statistics, every post links to 2+ services,
+// Rules: posts sell and solve customer problems; never describe how our own products
+// work inside (no architecture, security, fraud or operations detail); no invented
+// statistics, prices or offers; every post links to 2+ services;
 // facts about third parties (fees, rules, limits) are checked against their own docs.
 
 const categories = ['Development', 'Fintech & payments', 'AI & automation', 'Marketing & SEO', 'Company news'];
 
 const posts = [
   {
-    slug: 'what-is-an-escrow-payment-app',
-    title: 'What is an escrow payment app, and does your business need one?',
-    metaTitle: 'Escrow Payment Apps Explained: How They Protect Buyers and Sellers',
-    metaDesc: 'A plain-English guide to escrow payment apps: how money is held until delivery, how disputes are handled, who escrow is for, and what to ask before you build one.',
-    category: 'Fintech & payments',
-    date: '2026-10-06',
+    slug: 'signs-your-website-is-costing-you-customers',
+    title: '7 signs your website is quietly costing you customers',
+    metaTitle: '7 Signs Your Website Is Costing You Customers (and How to Fix Them)',
+    metaDesc: 'Slow pages, no clear call to action, broken on phones, invisible on Google. Seven common website problems that lose customers, and what to do about each one.',
+    category: 'Development',
+    date: '2026-12-01',
     author: 'Maple Journey Technologies',
-    excerpt: 'Escrow holds the buyer’s money until the seller delivers, so strangers can trade with confidence. Here is how it works for your customers and when your business needs it.',
-    cover: '/img/blog/escrow.jpg',
+    excerpt: 'Most websites don’t fail loudly. They just let customers slip away. Here are seven signs yours is doing it, and how we fix each one.',
+    cover: '/img/blog/website-signs.jpg',
     body: `
-<div class="tldr"><p class="tldr-h">Short answer</p><p>An escrow app takes the buyer's payment, holds it safely, and only pays the seller once the buyer confirms they got what they paid for. It turns "I don't trust you" into "I trust the process", which is why marketplaces, classifieds and freelance platforms use it.</p></div>
+<div class="tldr"><p class="tldr-h">Short answer</p><p>If your site is slow, hard to use on a phone, unclear about what you do, or invisible on Google, customers are leaving before they ever contact you. The good news: every one of these is fixable.</p></div>
 
-<p>Buying from a stranger online always carries a risk. The buyer worries about paying and receiving nothing. The seller worries about sending the goods and never being paid. Escrow ends that standoff by putting a neutral party in the middle. We built and run <a href="/work/surepay">SurePay</a>, a mobile-money escrow platform for Ghana, so this is a subject we know well.</p>
+<p>Your website works around the clock. The question is whether it's working for you or against you. These are the problems we see most often when businesses ask us why their site isn't bringing in enquiries.</p>
 
-<h2>How it works for your customers</h2>
-<ol>
-<li><strong>The deal is agreed.</strong> Buyer and seller agree the item, the price and how it will be delivered.</li>
-<li><strong>The buyer pays into escrow.</strong> The money goes to the escrow service, not straight to the seller.</li>
-<li><strong>Both sides can see the money is held.</strong> The seller knows payment is secured, so they can send the goods with confidence.</li>
-<li><strong>The seller delivers.</strong></li>
-<li><strong>The buyer confirms.</strong> They check what arrived and confirm.</li>
-<li><strong>The seller is paid.</strong></li>
-</ol>
-<p>If something goes wrong before the money is released, the deal moves into a dispute instead.</p>
+<h2>1. It's slow on a phone</h2>
+<p>Most people will see your site on a phone, often on mobile data. If it takes too long to load, they hit back and choose someone else. They never tell you why.</p>
+<p><strong>The fix:</strong> light pages, compressed images and a fast host. We build every site to load quickly on an ordinary phone.</p>
 
-<h2>Why disputes matter most</h2>
-<p>Disputes are where an escrow service earns its trust. Customers need to know, before they pay, that the money stays held while a problem is looked at, that both sides get a fair hearing, and roughly how long it will take. Clear, published rules matter more than clever technology.</p>
+<h2>2. Visitors can't tell what you do in five seconds</h2>
+<p>A clever slogan is not a description. If someone can't tell straight away what you offer and who it's for, they leave.</p>
+<p><strong>The fix:</strong> a clear headline, plain words and one obvious next step.</p>
 
-<h2>Who escrow is for</h2>
-<ul>
-<li>Marketplaces and classifieds sites where strangers buy from each other</li>
-<li>Freelance and service platforms paying out on delivery</li>
-<li>Social-media sellers whose buyers are nervous about paying first</li>
-<li>Any business that loses sales because customers don't trust paying upfront</li>
-</ul>
+<h2>3. There's no clear way to contact you</h2>
+<p>Hidden phone numbers, long forms and no WhatsApp button all cost you enquiries.</p>
+<p><strong>The fix:</strong> a short form, a click-to-chat button and contact details on every page.</p>
 
-<h2>Questions to ask before you build one</h2>
-<ul>
-<li>Which payment methods do your customers actually use? In Ghana that usually means mobile money first.</li>
-<li>What will you charge, and who pays the fee: buyer, seller or both?</li>
-<li>How will disputes be decided, and by whom?</li>
-<li>What do the regulator and your payment provider allow when holding money for others? Get this checked early.</li>
-<li>Do you need a full platform, or can escrow be added to the product you already have?</li>
-</ul>
+<h2>4. It looks broken on mobile</h2>
+<p>Text too small to read, buttons too close together, pages that scroll sideways. Customers take it as a sign the business isn't serious.</p>
+<p><strong>The fix:</strong> a design built for small screens first.</p>
 
-<p>Escrow done well is one of the most demanding things you can build in payments. It needs to be secure, reliable and trusted from the first transaction, which is why it's worth working with a team that already runs one.</p>
+<h2>5. Nobody can find it on Google</h2>
+<p>A beautiful site nobody visits doesn't sell anything.</p>
+<p><strong>The fix:</strong> proper <a href="/services/seo">SEO foundations</a> from day one: page titles, speed, structure and a Google Business Profile.</p>
 
-<p>We build <a href="/services/fintech-payment-integration">payment and fintech products</a> and <a href="/services/custom-software-development">custom platforms</a>. If escrow is part of your idea, <a href="/start-a-project?service=fintech-payment-integration">tell us about it</a> and we'll tell you honestly what it would take.</p>
+<h2>6. It looks out of date</h2>
+<p>Old photos, last year's prices and a 2019 copyright line make people wonder whether you're still open.</p>
+<p><strong>The fix:</strong> a site you can update yourself in minutes.</p>
+
+<h2>7. You can't take payments or bookings</h2>
+<p>If customers have to call or message to book or pay, many simply won't.</p>
+<p><strong>The fix:</strong> online booking, and payments by card and mobile money, built into the site.</p>
+
+<div class="callout"><p><strong>Recognise two or more of these?</strong> Tell us your website address and what you want it to do. We'll come back with a clear plan and a fixed quote.</p></div>
+
+<p>We design and build <a href="/services/web-development">fast, modern websites</a> and <a href="/services/ecommerce-development">online stores</a> that turn visitors into enquiries. <a href="/start-a-project?service=web-development">Start your website project</a>.</p>
 `
   },
   {
-    slug: 'accept-mobile-money-on-your-website-ghana',
-    title: 'How to accept mobile money on your website in Ghana',
-    metaTitle: 'Accept Mobile Money on Your Website in Ghana: A Business Guide',
-    metaDesc: 'What business owners need to know about taking MTN MoMo, Telecel Cash and AirtelTigo Money online: choosing a provider, getting verified, checkout options and what to ask your developer.',
-    category: 'Fintech & payments',
-    date: '2026-10-20',
+    slug: 'get-your-business-online-website',
+    title: 'Get your business online with a website that brings in customers',
+    metaTitle: 'Website Design and Development for Your Business | Maple Journey',
+    metaDesc: 'A professional website designed for your customers, built to load fast, show up on Google and get people to contact you. See what’s included and how we work.',
+    category: 'Development',
+    date: '2026-12-01',
     author: 'Maple Journey Technologies',
-    excerpt: 'Your customers want to pay with MoMo. Here is what to decide, what to prepare, and what to ask so mobile money works smoothly on your site.',
-    cover: '/img/blog/mobile-money.jpg',
+    excerpt: 'A website that looks professional, loads fast and gets people to contact you. Here’s everything that’s included, and how to get started.',
+    cover: '/img/blog/website-launch.jpg',
+    coverTheme: 'green',
+    coverTitle: 'Get your business online with a website that brings in customers',
     body: `
-<div class="tldr"><p class="tldr-h">Short answer</p><p>You don't connect to MTN, Telecel or AirtelTigo directly. You sign up with a licensed payment provider, get your business verified, and add their checkout to your website or app. The quality of the set-up decides whether customers pay smoothly or drop off at checkout.</p></div>
+<div class="tldr"><p class="tldr-h">In short</p><p>We design and build websites that make your business look as good as it is, work beautifully on every phone, and turn visitors into calls, messages and orders. You own it, and you can update it yourself.</p></div>
 
-<p>In Ghana, mobile money is how most people pay online. If your site only takes cards, many customers will reach checkout and leave. Adding mobile money is very doable. Here is what you need to decide and prepare.</p>
+<p>Whether you're starting out, still relying on a social media page, or stuck with a site that no longer represents you, a proper website is the one place online that's fully yours. Here's what you get when you build it with us.</p>
 
-<h2>Step 1: Choose a payment provider</h2>
-<p>A provider connects you to all the mobile money networks at once, usually alongside cards. Providers used in Ghana include Paystack and Hubtel, and there are others. When comparing them, ask:</p>
-<ul>
-<li>Which networks and payment methods do they support?</li>
-<li>What are the fees per transaction, and who pays them?</li>
-<li>How quickly is money settled to your bank or wallet?</li>
-<li>Do they support refunds and payouts if you need them?</li>
-<li>How good is their support when something goes wrong?</li>
+<h2>What's included</h2>
+<ul class="checks">
+<li>Strategy and sitemap, so every page has a job</li>
+<li>Custom design for your brand, with no templates</li>
+<li>Built for every screen, phone first</li>
+<li>Edit your own content without calling a developer</li>
+<li>Contact, booking and enquiry forms</li>
+<li>SEO foundations and analytics, so you're found and can see what's working</li>
+<li>Speed and security set-up</li>
+<li>Domain, hosting and launch handled for you</li>
 </ul>
-<p>Fees and features change, so check each provider's current pricing page before you decide.</p>
 
-<h2>Step 2: Get your business verified early</h2>
-<p>Providers ask for business registration documents, ID for the owners and bank details before you can take live payments. Start this first: verification often takes longer than the technical work.</p>
-
-<h2>Step 3: Choose how customers will pay</h2>
+<h2>Add what your business needs</h2>
 <ul>
-<li><strong>Hosted checkout.</strong> The customer pays on the provider's page and comes back. The quickest way to start.</li>
-<li><strong>Checkout on your own site.</strong> The customer enters their number on your page and approves the prompt on their phone. Smoother, with more work involved.</li>
+<li><strong>An online store</strong> with card and mobile-money checkout.</li>
+<li><strong>Online booking</strong> for appointments and services.</li>
+<li><strong>WhatsApp or Telegram ordering</strong> so customers can buy in chat.</li>
+<li><strong>Branding</strong>: a logo and identity if you're starting from scratch.</li>
+<li><strong>Marketing</strong>: SEO, social media and ads to bring visitors in after launch.</li>
 </ul>
-<p>For most small businesses, hosted checkout is the right first step.</p>
 
-<h2>Step 4: Make the payment moment clear</h2>
-<p>Mobile money asks the customer to approve a prompt on their phone, which can take a moment. A good checkout tells them exactly what to do, shows that it's waiting for their approval, and lets them try again easily. Small details here make a big difference to how many orders complete.</p>
+<h2>How it works</h2>
+<ol>
+<li><strong>Tell us about your business.</strong> A short call or WhatsApp chat.</li>
+<li><strong>Get a clear plan and fixed quote.</strong> No surprises.</li>
+<li><strong>See your design first.</strong> We revise until you're happy.</li>
+<li><strong>We build it</strong>, with progress you can check as we go.</li>
+<li><strong>Launch.</strong> We test on real phones, connect your domain and go live with you.</li>
+<li><strong>Support.</strong> Keep us on for updates, or take it from there. It's yours.</li>
+</ol>
 
-<h2>What to ask your developer</h2>
+<h2>Why businesses choose us</h2>
+<p>We don't just build for clients. We build and run our own live products, including <a href="/work/surepay">SurePay</a> and <a href="/work/ultra-blaze">Ultra Blaze</a>, so we know what it takes for a website to actually bring in business. And you own everything: the code, the domain and the accounts.</p>
+
+<div class="callout"><p><strong>Ready to get online?</strong> Tell us what your business does and what you want the website to achieve. We'll reply with a plan and a fixed quote.</p></div>
+
+<p><a href="/start-a-project?service=web-development">Start your website</a> or see our <a href="/services/web-development">website service</a>.</p>
+`
+  },
+  {
+    slug: 'accept-mobile-money-and-card-payments-online',
+    title: 'Let customers pay you online with mobile money and cards',
+    metaTitle: 'Accept Mobile Money and Card Payments on Your Website | Maple Journey',
+    metaDesc: 'Stop losing sales at checkout. We add MTN MoMo, Telecel Cash, AirtelTigo Money and card payments to your website, store or app, set up properly and tested.',
+    category: 'Fintech & payments',
+    date: '2026-11-28',
+    author: 'Maple Journey Technologies',
+    excerpt: 'If customers can’t pay the way they want, they leave. We add mobile money and card payments to your site so you get paid, day or night.',
+    cover: '/img/blog/payments.jpg',
+    body: `
+<div class="tldr"><p class="tldr-h">In short</p><p>Customers want to pay with what they already use: mobile money, cards, or both. We add secure payments to your website, online store or app, through a licensed payment provider, so orders and money come in without the back-and-forth.</p></div>
+
+<p>"Send me your number and I'll MoMo you" works until you're busy. Then messages get missed, payments get mixed up and customers give up. Online payments fix that.</p>
+
+<h2>The problems we solve</h2>
 <ul>
-<li>Will orders be confirmed only once the provider confirms the payment?</li>
-<li>What happens if the customer closes the page before payment completes?</li>
-<li>How will refunds be handled?</li>
-<li>Will I get a daily view of payments that matches my provider's report?</li>
-<li>Has this been tested on every network my customers use?</li>
+<li><strong>Sales lost at checkout</strong> because customers can't pay the way they want.</li>
+<li><strong>Hours spent matching payments</strong> to orders by hand.</li>
+<li><strong>Customers unsure whether they've paid</strong>, and calling to check.</li>
+<li><strong>Selling abroad</strong> when you only accept local payments, or the other way round.</li>
 </ul>
-<p>If the answers are vague, keep asking. Payments are the one part of a website where "it mostly works" isn't good enough.</p>
 
-<h2>Need help?</h2>
-<p>We built <a href="/work/surepay">SurePay</a>, a mobile-money escrow platform, so payments are a core part of what we do. We can add mobile money to your existing site, or build <a href="/services/ecommerce-development">a new online store</a> or <a href="/services/fintech-payment-integration">payment system</a> with it built in. <a href="/start-a-project?service=fintech-payment-integration">Start a project</a> and tell us what you sell and how you want to be paid.</p>
+<h2>What we set up for you</h2>
+<ul class="checks">
+<li>Mobile money: MTN MoMo, Telecel Cash and AirtelTigo Money</li>
+<li>Card payments, and subscriptions if you need them</li>
+<li>Clear payment screens that tell customers exactly what to do</li>
+<li>Instant confirmation for the customer and your team</li>
+<li>Refunds and payouts where your provider supports them</li>
+<li>A dashboard to see every payment and order</li>
+</ul>
+
+<h2>Built by a team that runs a payments product</h2>
+<p>We built and run <a href="/work/surepay">SurePay</a>, a mobile-money escrow platform, so payments are a core part of what we do. We integrate licensed providers such as Paystack and Hubtel, and help you through the business verification they require.</p>
+
+<div class="callout"><p><strong>Want to start taking payments online?</strong> Tell us what you sell and how your customers like to pay. We'll recommend the right set-up and give you a fixed quote.</p></div>
+
+<p>See our <a href="/services/fintech-payment-integration">payments service</a> or <a href="/services/ecommerce-development">online stores</a>, or <a href="/start-a-project?service=fintech-payment-integration">start a project</a>.</p>
+`
+  },
+  {
+    slug: 'sell-on-whatsapp-and-telegram',
+    title: 'Sell on WhatsApp and Telegram: let customers order in the chat',
+    metaTitle: 'WhatsApp and Telegram Ordering Bots for Your Business | Maple Journey',
+    metaDesc: 'Let customers browse, order and pay inside WhatsApp or Telegram, with instant alerts for your team. Custom chat ordering bots built and set up for you.',
+    category: 'AI & automation',
+    date: '2026-11-24',
+    author: 'Maple Journey Technologies',
+    excerpt: 'Your customers are already in WhatsApp and Telegram. An ordering bot lets them browse, order and pay there, while you get every order in one place.',
+    cover: '/img/blog/chat-ordering.jpg',
+    coverTitle: 'Sell on WhatsApp and Telegram',
+    body: `
+<div class="tldr"><p class="tldr-h">In short</p><p>A chat ordering bot lets customers see your products, order and pay right inside WhatsApp or Telegram, any time of day, while your team gets every order in one place instead of scattered DMs.</p></div>
+
+<p>If your business takes orders by direct message, you know the problem: questions at midnight, orders buried under chats, prices typed out a hundred times. A bot handles the routine so you can focus on serving customers.</p>
+
+<h2>What your customers get</h2>
+<ul class="checks">
+<li>Browse products with photos and prices, right in the chat</li>
+<li>Tap to order, with no typing and no confusion</li>
+<li>Pay securely through a payment link</li>
+<li>Order updates sent straight to their chat</li>
+<li>A real person whenever they need one</li>
+</ul>
+
+<h2>What your business gets</h2>
+<ul class="checks">
+<li>Orders 24/7, even while you sleep</li>
+<li>Every order in one place, with instant alerts for your team</li>
+<li>Fewer repeat questions about prices, hours and delivery</li>
+<li>Easy reordering for regular customers</li>
+<li>Works alongside your website or online store</li>
+</ul>
+
+<h2>Proven on a live store</h2>
+<p>We built and run the Telegram ordering bot for <a href="/work/ultra-blaze">Ultra Blaze</a>, a delivery store where customers can order on the website or in chat. Now we build the same kind of ordering experience for other businesses.</p>
+
+<h2>Which app is right for you?</h2>
+<p>The one your customers already use. WhatsApp reaches the widest audience; Telegram is quick to launch and very flexible. We'll help you choose, and handle the WhatsApp Business set-up if you go that way.</p>
+
+<div class="callout"><p><strong>Want customers ordering in chat?</strong> Tell us what you sell and which app your customers use. We'll show you what your bot could do and give you a fixed quote.</p></div>
+
+<p>See our <a href="/services/chatbots-telegram-whatsapp">chat bot service</a> and <a href="/services/ai-chatbots-assistants">AI assistants</a>, or <a href="/start-a-project?service=chatbots-telegram-whatsapp">start a project</a>.</p>
 `
   },
   {
@@ -189,91 +277,6 @@ const posts = [
 <p>For a content website, often yes. For accounts, payments and business rules, a custom web app is usually cheaper to run properly than a pile of plugins.</p>
 
 <p>We build both <a href="/services/web-development">websites</a> and <a href="/services/custom-software-development">custom web apps</a>, and we'll tell you honestly which one you need. <a href="/start-a-project">Tell us about your project</a>.</p>
-`
-  },
-  {
-    slug: 'telegram-whatsapp-bots-for-small-business',
-    title: 'Telegram and WhatsApp bots for business: what they do, what they cost, and how to build one people like',
-    metaTitle: 'Telegram & WhatsApp Bots for Business: Costs, Rules, How to Build',
-    metaDesc: 'What a business bot can do, how WhatsApp and Telegram differ on cost and rules, how ordering and payments work, and how to make a bot people actually like.',
-    category: 'AI & automation',
-    date: '2026-11-17',
-    author: 'Maple Journey Technologies',
-    excerpt: 'A good ordering bot feels like texting a helpful shop assistant. A bad one feels like a phone menu. Here is the difference, and what each platform really costs.',
-    cover: '/img/blog/bots.jpg',
-    body: `
-<div class="tldr"><p class="tldr-h">Short answer</p><p>A bot lets customers browse, order, pay and get updates inside the chat app they already use. Telegram bots are free to run and flexible. WhatsApp reaches more people but has stricter rules and charges for some messages you send first. Either way, buttons beat free text, and there must always be a way to reach a person.</p></div>
-
-<p>Plenty of customers would rather send a message than fill in a form or download yet another app. A bot meets them there. We built and run the Telegram ordering bot for <a href="/work/ultra-blaze">Ultra Blaze</a>, so this guide comes from experience.</p>
-
-<h2>What a business bot is good at</h2>
-<ul>
-<li><strong>Answering the same questions all day:</strong> hours, prices, delivery areas, order status.</li>
-<li><strong>Showing products</strong> with photos, prices and stock.</li>
-<li><strong>Taking orders:</strong> cart, address, delivery slot, summary, confirmation.</li>
-<li><strong>Taking payment</strong> through a secure link or the platform's own payment features.</li>
-<li><strong>Sending updates:</strong> confirmed, out for delivery, delivered.</li>
-<li><strong>Telling your team instantly</strong> when an order comes in.</li>
-<li><strong>Handing over to a person</strong> when a question is unusual or someone is unhappy.</li>
-</ul>
-
-<h2>Telegram vs WhatsApp, honestly</h2>
-<div class="tbl-wrap"><table class="tbl">
-<thead><tr><th></th><th>Telegram</th><th>WhatsApp</th></tr></thead>
-<tbody>
-<tr><td>Cost to run</td><td>Free. No fee for messages</td><td>Charged per message for some message types (see below)</td></tr>
-<tr><td>Getting started</td><td>Create a bot with BotFather in minutes</td><td>WhatsApp Business Platform, with business verification</td></tr>
-<tr><td>Messaging first</td><td>Fairly open, within Telegram's rules</td><td>Only approved templates outside the 24-hour customer service window</td></tr>
-<tr><td>Rich features</td><td>Buttons, menus, mini apps, channels</td><td>Buttons, lists, catalogues, flows</td></tr>
-<tr><td>Payments</td><td>Physical goods through supported payment providers. Digital goods must be sold in Telegram Stars</td><td>Usually a payment link to your checkout</td></tr>
-<tr><td>Who uses it</td><td>Varies a lot by country and audience</td><td>Very widely used in many countries</td></tr>
-</tbody></table></div>
-<p>The best platform is the one your customers already open every day. Ask them before you build.</p>
-
-<h2>What WhatsApp actually charges for</h2>
-<p>Since July 2025, WhatsApp charges per delivered message rather than per conversation. Roughly:</p>
-<ul>
-<li><strong>Replies to customers</strong> (normal messages inside the 24-hour window after they message you) are free.</li>
-<li><strong>Utility templates</strong>, like order updates, are free when sent inside that open window, and charged outside it.</li>
-<li><strong>Marketing templates</strong>, like promotions, are always charged.</li>
-<li>Rates depend on the customer's country and the message type, and Meta updates them on a published schedule.</li>
-</ul>
-<p>What this means in practice: a bot that mostly answers customers costs very little. A bot that sends lots of promotions costs real money. Check Meta's current rate card for your customers' countries before you plan a campaign.</p>
-
-<h2>How a good ordering flow goes</h2>
-<ol>
-<li>The customer taps a link from your site, Instagram bio or a QR code on the packaging.</li>
-<li>The bot offers three or four clear choices: order, track an order, prices, talk to us.</li>
-<li>They build a cart by tapping buttons, not typing.</li>
-<li>The bot asks for delivery details and shows a summary with the total, fees included.</li>
-<li>They pay through a secure link (or choose cash or e-Transfer on delivery if you offer it).</li>
-<li>Your team gets the order in a staff chat or dashboard, and the customer gets a confirmation.</li>
-<li>Updates follow at each step until delivery.</li>
-</ol>
-
-<h2>How to avoid a bot customers hate</h2>
-<ul>
-<li><strong>Buttons, not guesswork.</strong> Let people tap instead of hoping the bot understands what they typed.</li>
-<li><strong>Always offer a person.</strong> "Talk to us" should be on every menu.</li>
-<li><strong>Short messages.</strong> One idea per message. People read these on small screens while doing something else.</li>
-<li><strong>Confirm everything.</strong> Show the order and total before payment, and confirm after.</li>
-<li><strong>Real data only.</strong> A bot that sells out-of-stock items or shows old prices does more harm than having no bot.</li>
-</ul>
-
-<h2>Where AI fits</h2>
-<p>AI can let a bot understand questions in everyday language and answer from your own information, like your menu, policies or delivery areas. It works best alongside buttons and clear flows, not instead of them, and it needs limits so it never invents prices or promises. For most small businesses, a well-designed button bot comes first, with <a href="/services/ai-chatbots-assistants">AI answers</a> added where they clearly save time.</p>
-
-<div class="callout"><p><strong>Before you launch a bot:</strong></p><ul class="checks"><li>Catalogue and prices come from the same source as your website</li><li>"Talk to us" works and someone actually answers</li><li>Staff get new orders instantly</li><li>Payment is confirmed on your server before you dispatch</li><li>You've tested it on an older phone on mobile data</li><li>On WhatsApp: templates approved and costs estimated</li></ul></div>
-
-<h2>Questions people ask us</h2>
-<h3>Do I need a WhatsApp Business account?</h3>
-<p>For a proper bot, yes: the WhatsApp Business Platform, with your business verified. We help with the set-up.</p>
-<h3>Can a bot take payments?</h3>
-<p>Yes. On WhatsApp this is usually a link to your checkout. On Telegram, physical goods can use Telegram's supported payment providers, and digital goods have to be sold in Telegram Stars.</p>
-<h3>Can one bot work on both Telegram and WhatsApp?</h3>
-<p>The ordering logic can be shared, with a separate connection for each platform. You'll still want to design the messages for each one.</p>
-
-<p>We design and build <a href="/services/chatbots-telegram-whatsapp">Telegram and WhatsApp bots</a> connected to your store, payments and team, and we can build the <a href="/services/ecommerce-development">online store</a> behind them too. <a href="/start-a-project?service=chatbots-telegram-whatsapp">Tell us what your bot should do</a>.</p>
 `
   },
   {

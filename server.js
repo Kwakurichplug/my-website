@@ -7,6 +7,7 @@ const zlib = require('zlib');
 const { URL } = require('url');
 
 const S = require('./content/site');
+const PROMO = require('./content/promos');
 const P = require('./views/pages');
 const F = require('./views/forms');
 const A = require('./views/admin');
@@ -88,7 +89,7 @@ const urlOk = v => { if (!v) return true; try { const u = new URL(v); return u.p
 const pick = (v, list) => list.includes(v) ? v : '';
 
 function validateLead(b) {
-  const type = ['PROJECT', 'AGENCY', 'CONTACT', 'CAREERS', 'PROFILE'].includes(str(b.type)) ? str(b.type) : 'PROJECT';
+  const type = ['PROJECT', 'AGENCY', 'CONTACT', 'CAREERS', 'PROFILE', 'EVENT'].includes(str(b.type)) ? str(b.type) : 'PROJECT';
   const lead = {
     type, name: str(b.name, 120), email: str(b.email, 200).toLowerCase(), phone: str(b.phone, 40), company: str(b.company, 160),
     agency_name: str(b.agency_name, 160), country: pick(str(b.country), F.COUNTRIES), description: str(b.description, 5000),
@@ -102,7 +103,12 @@ function validateLead(b) {
   const e = {};
   if (lead.name.length < 2) e.name = 'Please fill this in.';
   if (!EMAIL.test(lead.email)) e.email = 'Please enter a valid email address.';
-  if (type !== 'PROFILE' && lead.description.length < 20) e.description = 'Please tell us a bit more (at least 20 characters).';
+  if (type === 'EVENT') {
+    const ev = PROMO.upcomingEvents().find(x => x.slug === str(b.event, 120));
+    if (!ev) e.event = 'This event is no longer open for sign-up.';
+    else { lead.description = `Event registration: ${ev.title} (${ev.timeLabel})`; lead.needs = []; lead.event_slug = ev.slug; }
+  }
+  if (type !== 'PROFILE' && type !== 'EVENT' && lead.description.length < 20) e.description = 'Please tell us a bit more (at least 20 characters).';
   if (type === 'CAREERS' && !lead.role) e.role = 'Please choose an area.';
   if (type === 'CAREERS' && lead.role) lead.needs = [lead.role];
   if (!lead.consent) e.consent = 'Please tick this box so we can reply to you.';
@@ -129,7 +135,7 @@ const cookieAttrs = `Path=/admin; HttpOnly; SameSite=Strict${PROD ? '; Secure' :
 // ---------- SEO files ----------
 function sitemap() {
   const base = S.company.siteUrl;
-  const urls = ['/', '/services', ...S.services.map(s => '/services/' + s.slug), '/work', ...S.work.map(w => '/work/' + w.slug), '/industries', '/process', '/agencies', '/about', '/contact', '/start-a-project', '/careers', '/company-profile', '/locations', ...X.locations.map(l => '/locations/' + l.slug), '/blog', ...X.posts.map(b => '/blog/' + b.slug), '/privacy', '/terms', '/cookies'];
+  const urls = ['/', '/services', ...S.services.map(s => '/services/' + s.slug), '/work', ...S.work.map(w => '/work/' + w.slug), '/industries', '/process', '/agencies', '/about', '/contact', '/start-a-project', '/careers', '/company-profile', '/locations', ...X.locations.map(l => '/locations/' + l.slug), '/blog', ...X.posts.map(b => '/blog/' + b.slug), ...(PROMO.upcomingEvents().length ? ['/events', ...PROMO.upcomingEvents().map(e => '/events/' + e.slug)] : []), '/privacy', '/terms', '/cookies'];
   // Real change dates, not today's date on every request.
   const SITE_UPDATED = '2026-11-30';
   const postDate = Object.fromEntries(X.posts.map(b => ['/blog/' + b.slug, b.date]));
@@ -165,12 +171,17 @@ async function handle(req, res) {
     if (p === '/locations') return sendHtml(req, res, X.locationsIndex());
     if (p.startsWith('/locations/')) { const l = X.locations.find(x => x.slug === p.slice(11)); if (l) return sendHtml(req, res, X.locationPage(l)); }
     if (p === '/blog') return sendHtml(req, res, X.blogIndex(typeof q.category === 'string' ? q.category : ''));
+    // Retired posts point to their replacements so old links keep working
+    const MOVED = { '/blog/what-is-an-escrow-payment-app': '/blog/accept-mobile-money-and-card-payments-online', '/blog/accept-mobile-money-on-your-website-ghana': '/blog/accept-mobile-money-and-card-payments-online', '/blog/telegram-whatsapp-bots-for-small-business': '/blog/sell-on-whatsapp-and-telegram' };
+    if (MOVED[p]) return redirect(res, MOVED[p], 301);
     if (p.startsWith('/blog/')) { const b = X.posts.find(x => x.slug === p.slice(6)); if (b) return sendHtml(req, res, X.blogPost(b)); }
     if (p === '/industries') return sendHtml(req, res, P.industriesPage());
     if (p === '/process') return sendHtml(req, res, P.processPage());
     if (p === '/agencies') return sendHtml(req, res, P.agenciesPage());
     if (p === '/about') return sendHtml(req, res, P.aboutPage());
     if (['/privacy', '/terms', '/cookies'].includes(p)) return sendHtml(req, res, P.legal(p.slice(1)));
+    if (p === '/events' && PROMO.upcomingEvents().length) return sendHtml(req, res, F.eventsIndex());
+    if (p.startsWith('/events/')) { const ev = PROMO.upcomingEvents().find(x => x.slug === p.slice(8)); if (ev) return sendHtml(req, res, F.eventPage(ev, { sent: q.sent === '1' })); }
     if (p === '/careers') return sendHtml(req, res, F.careers({ sent: q.sent === '1' }));
     if (p === '/company-profile') return sendHtml(req, res, F.profile({ sent: q.sent === '1' }), 200, q.sent === '1' ? { 'X-Robots-Tag': 'noindex' } : {});
     if (p === '/contact') return sendHtml(req, res, F.contact({ sent: q.sent === '1' }));
@@ -221,13 +232,13 @@ async function handle(req, res) {
       const { lead, errors } = validateLead(b);
       if (errors) {
         if (wantsJson) return send(req, res, 422, JSON.stringify({ ok: false, errors }), 'application/json');
-        const view = lead.type === 'CAREERS' ? F.careers({ values: { ...b, consent: lead.consent }, errors }) : lead.type === 'PROFILE' ? F.profile({ values: { ...b, consent: lead.consent }, errors }) : lead.type === 'CONTACT' ? F.contact({ values: { ...b, consent: lead.consent }, errors }) : F.startProject({ values: { ...b, needs: lead.needs, consent: lead.consent, type: lead.type === 'AGENCY' ? 'agency' : '' }, errors });
+        const view = lead.type === 'CAREERS' ? F.careers({ values: { ...b, consent: lead.consent }, errors }) : lead.type === 'PROFILE' ? F.profile({ values: { ...b, consent: lead.consent }, errors }) : lead.type === 'EVENT' && lead.event_slug ? F.eventPage(PROMO.upcomingEvents().find(x => x.slug === lead.event_slug), { values: { ...b, consent: lead.consent }, errors }) : lead.type === 'CONTACT' ? F.contact({ values: { ...b, consent: lead.consent }, errors }) : F.startProject({ values: { ...b, needs: lead.needs, consent: lead.consent, type: lead.type === 'AGENCY' ? 'agency' : '' }, errors });
         return sendHtml(req, res, view, 422);
       }
       lead.ip_hash = sec.ipHash(ip); lead.user_agent = str(req.headers['user-agent'], 300);
       const saved = await store.createLead(lead);
       leadEmails(saved).then(r => r.forEach(x => x.status === 'rejected' && console.error('[mail]', x.reason && x.reason.message))).catch(e => console.error('[mail]', e.message));
-      const to = { CONTACT: '/contact?sent=1', CAREERS: '/careers?sent=1', PROFILE: '/company-profile?sent=1' }[lead.type] || '/thank-you';
+      const to = lead.type === 'EVENT' ? `/events/${lead.event_slug}?sent=1` : ({ CONTACT: '/contact?sent=1', CAREERS: '/careers?sent=1', PROFILE: '/company-profile?sent=1' }[lead.type] || '/thank-you');
       return wantsJson ? send(req, res, 200, JSON.stringify({ ok: true, redirect: to }), 'application/json') : redirect(res, to);
     }
 
