@@ -204,7 +204,7 @@ function settings({ user, flash, error }) {
   const SIG = require('../lib/signature');
   const style = SIG.styleOf(user);
   return shell({ title: 'My settings', user, active: 'settings', body: html`
-<h1 style="font-size:24px;margin-bottom:20px">My settings</h1>${flashBox(flash)}${errBox(error)}
+<h1 style="font-size:24px;margin-bottom:20px">My settings</h1>${user.must_change ? html`<p class="notice bad" role="alert" style="margin-bottom:20px"><b>Welcome to the portal, ${firstName(user.name)}.</b> Please set your own password to continue. You signed in with a temporary one.</p>` : html`${flashBox(flash)}${errBox(error)}`}
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;align-items:start">
 <div class="stack" style="gap:24px">
 <form class="card form" method="post" action="/admin/settings/profile"><h2 style="font-size:20px">Profile &amp; signature</h2>

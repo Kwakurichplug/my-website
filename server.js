@@ -235,6 +235,8 @@ async function handle(req, res) {
       if (!user) return redirect(res, '/admin/login');
       const nc = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
       const own = T.isOwner(user);
+      // A temporary password must be replaced before anything else.
+      if (user.must_change && p !== '/admin/settings') return redirect(res, '/admin/settings?error=' + encodeURIComponent('Welcome! Please set your own password to continue.'));
       if (p === '/admin') {
         const status = STATUSES.includes(q.status) ? q.status : '';
         const view = own && q.view === 'all' ? 'all' : 'mine';
@@ -329,6 +331,7 @@ async function handle(req, res) {
       if (!user) return redirect(res, '/admin/login');
       if (!sameOrigin(req)) return send(req, res, 403, 'Forbidden', 'text/plain');
       if (p === '/admin/logout') return redirect(res, '/admin/login', 303, { 'Set-Cookie': `${COOKIE}=; ${cookieAttrs}; Max-Age=0` });
+      if (user.must_change && p !== '/admin/settings/password') return redirect(res, '/admin/settings?error=' + encodeURIComponent('Please set your own password first.'));
       if (p === '/admin/email-test') {
         if (!sec.rateLimit('mailtest:' + user.email, 5, 60 * 60e3)) return redirect(res, '/admin?flash=' + encodeURIComponent('Too many test emails. Try again in an hour.'));
         const pool = require('./lib/smtp-pool');
@@ -403,7 +406,7 @@ async function handle(req, res) {
         if (pw.length < 10) return back('/admin/settings', 'Use at least 10 characters.', true);
         if (pw !== str(b.password2, 200)) return back('/admin/settings', 'The new passwords don’t match.', true);
         const hash = sec.hashPassword(pw);
-        await store.updateUser(user.id, { hash }); await T.refresh();
+        await store.updateUser(user.id, { hash, must_change: false }); await T.refresh();
         const token = sec.sign({ email: user.email, v: T.pwv({ hash }), exp: Date.now() + 12 * 3600e3 });
         return redirect(res, '/admin/settings?flash=' + encodeURIComponent('Password changed. Other devices are signed out.'), 303, { 'Set-Cookie': `${COOKIE}=${token}; ${cookieAttrs}; Max-Age=43200` });
       }
@@ -430,7 +433,7 @@ async function handle(req, res) {
           if (!EMAIL_RE.test(email)) return back('/admin/team', 'Enter a valid login email.', true);
           if (T.byEmail(email)) return back('/admin/team', 'Someone already uses that login email.', true);
           if (pw.length < 10) return back('/admin/team', 'The temporary password needs at least 10 characters.', true);
-          await store.createUser({ ...fields, email, hash: sec.hashPassword(pw) }); await T.refresh();
+          await store.createUser({ ...fields, email, hash: sec.hashPassword(pw), must_change: true }); await T.refresh();
           return back('/admin/team', `${fields.name} added. Give them their temporary password in person.`);
         }
         const tm = p.match(/^\/admin\/team\/([a-f0-9]{24})$/);
@@ -438,7 +441,7 @@ async function handle(req, res) {
         if (person) {
           fields.active = str(b.active) === 'yes';
           if (person.email === user.email && (fields.role !== 'owner' || !fields.active)) return back(p, 'You can’t remove your own owner access. Make someone else owner first.', true);
-          if (pw) { if (pw.length < 10) return back(p, 'Passwords need at least 10 characters.', true); fields.hash = sec.hashPassword(pw); }
+          if (pw) { if (pw.length < 10) return back(p, 'Passwords need at least 10 characters.', true); fields.hash = sec.hashPassword(pw); fields.must_change = true; }
           await store.updateUser(person.id, fields); await T.refresh();
           return back('/admin/team', `${fields.name} saved.${pw ? ' Their new password is set and they’ve been signed out.' : ''}`);
         }
