@@ -34,11 +34,25 @@ function baseHeaders(extra = {}) {
   };
 }
 
+// Small cache of compressed responses: pages rarely change between requests, and
+// hashing is far cheaper than gzip. Bounded so memory stays flat.
+const crypto = require('crypto');
+const gzCache = new Map();
+function gzipCached(buf) {
+  const key = crypto.createHash('sha1').update(buf).digest('base64');
+  let out = gzCache.get(key);
+  if (out) { gzCache.delete(key); gzCache.set(key, out); return out; }
+  out = zlib.gzipSync(buf);
+  gzCache.set(key, out);
+  if (gzCache.size > 300) gzCache.delete(gzCache.keys().next().value);
+  return out;
+}
+
 function send(req, res, status, body, type = 'text/html; charset=utf-8', extra = {}) {
   let buf = Buffer.isBuffer(body) ? body : Buffer.from(String(body));
   const headers = baseHeaders({ 'Content-Type': type, ...extra });
   if (buf.length > 1024 && /gzip/.test(req.headers['accept-encoding'] || '') && /text|json|xml|svg|javascript|manifest/.test(type)) {
-    buf = zlib.gzipSync(buf); headers['Content-Encoding'] = 'gzip'; headers['Vary'] = 'Accept-Encoding';
+    buf = gzipCached(buf); headers['Content-Encoding'] = 'gzip'; headers['Vary'] = 'Accept-Encoding';
   }
   headers['Content-Length'] = buf.length;
   res.writeHead(status, headers);
@@ -46,7 +60,9 @@ function send(req, res, status, body, type = 'text/html; charset=utf-8', extra =
 }
 const sendHtml = (req, res, s, status = 200, extra) => send(req, res, status, s.toString(), 'text/html; charset=utf-8', extra);
 const redirect = (res, to, code = 303, extra = {}) => { res.writeHead(code, baseHeaders({ Location: to, ...extra })); res.end(); };
-const clientIp = req => (PROD ? String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() : '') || req.socket.remoteAddress || '';
+// Railway's edge sets X-Real-IP to the visitor's address (docs: Networking > Specs & Limits).
+// The first X-Forwarded-For entry is client-controlled, so it is only a last resort.
+const clientIp = req => (PROD ? String(req.headers['x-real-ip'] || '').trim() || String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() : '') || req.socket.remoteAddress || '';
 
 function serveStatic(req, res, pathname) {
   const file = path.normalize(path.join(PUBLIC, pathname));
@@ -227,18 +243,28 @@ async function handle(req, res) {
       if (str(b.website_url) || (started && Date.now() - started < 2500)) {
         return wantsJson ? send(req, res, 200, JSON.stringify({ ok: true, redirect: '/thank-you' }), 'application/json') : redirect(res, '/thank-you');
       }
-      if (!sec.rateLimit('lead:' + ip, 5, 3600e3)) {
-        const msg = 'Too many submissions from your connection. Please try again later, or WhatsApp us.';
-        return wantsJson ? send(req, res, 429, JSON.stringify({ ok: false, message: msg }), 'application/json') : sendHtml(req, res, P.notFound(), 429);
-      }
       const { lead, errors } = validateLead(b);
       if (errors) {
         if (wantsJson) return send(req, res, 422, JSON.stringify({ ok: false, errors }), 'application/json');
         const view = lead.type === 'CAREERS' ? F.careers({ values: { ...b, consent: lead.consent }, errors }) : lead.type === 'PROFILE' ? F.profile({ values: { ...b, consent: lead.consent }, errors }) : lead.type === 'EVENT' && lead.event_slug ? F.eventPage(PROMO.upcomingEvents().find(x => x.slug === lead.event_slug), { values: { ...b, consent: lead.consent }, errors }) : lead.type === 'CONTACT' ? F.contact({ values: { ...b, consent: lead.consent }, errors }) : F.startProject({ values: { ...b, needs: lead.needs, consent: lead.consent, type: lead.type === 'AGENCY' ? 'agency' : '' }, errors });
         return sendHtml(req, res, view, 422);
       }
+      // Rate limit counts only submissions that would be saved (validation errors don't use
+      // up the allowance). 10/hour per IP leaves room for offices and mobile carriers that
+      // share one public address.
+      if (!sec.rateLimit('lead:' + ip, 10, 3600e3)) {
+        const msg = 'Too many submissions from your connection. Please try again later, or WhatsApp us.';
+        return wantsJson ? send(req, res, 429, JSON.stringify({ ok: false, message: msg }), 'application/json') : sendHtml(req, res, F.tooMany(), 429);
+      }
       lead.ip_hash = sec.ipHash(ip); lead.user_agent = str(req.headers['user-agent'], 300);
-      const saved = await store.createLead(lead);
+      // Never lose an enquiry: if the database can't take it, log the full lead (Railway
+      // keeps deploy logs) and still try the email alert. The visitor sees normal success.
+      let saved;
+      try { saved = await store.createLead(lead); }
+      catch (e) {
+        saved = { ...lead, id: 'unsaved-' + Date.now().toString(36), status: 'NEW', created_at: new Date().toISOString() };
+        console.error(`[lead:UNSAVED] database error: ${e.message} :: ${JSON.stringify(saved)}`);
+      }
       leadEmails(saved).then(r => r.forEach(x => x.status === 'rejected' && console.error('[mail]', x.reason && x.reason.message))).catch(e => console.error('[mail]', e.message));
       const to = lead.type === 'EVENT' ? `/events/${lead.event_slug}?sent=1` : ({ CONTACT: '/contact?sent=1', CAREERS: '/careers?sent=1', PROFILE: '/company-profile?sent=1' }[lead.type] || '/thank-you');
       return wantsJson ? send(req, res, 200, JSON.stringify({ ok: true, redirect: to }), 'application/json') : redirect(res, to);
@@ -290,7 +316,15 @@ const server = http.createServer((req, res) => {
   });
 });
 
-store.init().then(() => {
+// Start serving straight away; the database connects in the background and keeps
+// retrying, so a database blip at deploy time can't take the whole site offline.
+let storeReady = false;
+function initStore(attempt = 1) {
+  store.init().then(() => { storeReady = true; console.log(`[store] ready (${store.kind})${attempt > 1 ? ' after ' + attempt + ' attempts' : ''}`); })
+    .catch(err => { console.error(`[store] not ready (attempt ${attempt}): ${err.message}`); setTimeout(() => initStore(attempt + 1), Math.min(30000, 2000 * attempt)); });
+}
+initStore();
+{
   server.listen(PORT, () => {
     console.log(`Maple Journey site on :${PORT} (store: ${store.kind}${PROD ? ', production' : ''})`);
     const pool = require('./lib/smtp-pool');
@@ -302,6 +336,6 @@ store.init().then(() => {
       console.log(`[mail:test] to=${to} ${r.sent ? 'SENT via ' + r.via : 'FAILED'}`);
     }).catch(e => console.warn('[mail:verify] error', e.message));
   });
-}).catch(err => { console.error('Storage failed to start:', err); process.exit(1); });
+}
 
 module.exports = { validateLead };

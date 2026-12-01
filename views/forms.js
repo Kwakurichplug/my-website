@@ -26,7 +26,10 @@ const fcls = (errors, k) => 'field' + (errors && errors[k] ? ' err' : '');
 const desc = (errors, k) => errors && errors[k] ? `${k}-err` : null;
 
 function hidden(v) {
-  return html`<input type="hidden" name="form_started" value="${Date.now()}">
+  // Keep the original start time when a form is re-shown with errors, so a person who
+  // fixes a mistake quickly is never mistaken for a bot by the too-fast check.
+  const started = /^\d{13}$/.test(String(v.form_started || '')) ? v.form_started : Date.now();
+  return html`<input type="hidden" name="form_started" value="${started}">
 <div class="hp" aria-hidden="true"><label>Leave this empty<input type="text" name="website_url" tabindex="-1" autocomplete="off"></label></div>
 <input type="hidden" name="utm_source" value="${v.utm_source || ''}"><input type="hidden" name="utm_medium" value="${v.utm_medium || ''}"><input type="hidden" name="utm_campaign" value="${v.utm_campaign || ''}">
 <input type="hidden" name="landing_page" value="${v.landing_page || ''}"><input type="hidden" name="referrer" value="${v.referrer || ''}">`;
@@ -248,9 +251,15 @@ function eventPage(ev, { values = {}, errors = null, sent = false } = {}) {
   return page({ title: `${ev.title} | Maple Journey Technologies`, description: ev.summary, path: '/events/' + ev.slug, body, schema: [schema], noindex: sent });
 }
 
+function tooMany() {
+  const wa = waLink();
+  const body = html`<section class="band"><div class="wrap stack" style="max-width:720px;gap:18px"><h1>We've had a lot of messages from your connection</h1><p class="lead">To protect against spam we limit how many forms can be sent from one network each hour. Please try again a little later${wa ? ', or message us on WhatsApp right now' : ''}.</p><div class="btns">${wa ? html`<a class="btn btn-primary btn-lg" href="${wa}" data-ev="whatsapp_click">Chat on WhatsApp</a>` : ''}<a class="btn btn-outline btn-lg" href="/">Back to the home page</a></div></div></section>`;
+  return page({ title: 'Please try again shortly | Maple Journey Technologies', description: 'Too many form submissions from one connection.', path: '/api/leads', body, noindex: true });
+}
+
 function thankYou() {
   const body = html`<section class="band"><div class="wrap stack" style="max-width:760px;gap:20px"><h1>Thanks, we've got your brief.</h1><p class="lead">We're reading it now. You'll hear from us with questions or next steps, usually within one business day.</p><div class="btns">${waLink() ? html`<a class="btn btn-primary" href="${waLink('Hi, I just sent a brief on your website.')}">Chat on WhatsApp</a>` : ''}<a class="btn btn-outline" href="/work">See our work</a></div></div></section>`;
   return page({ title: 'Thank you | Maple Journey Technologies', description: 'Your brief was received.', path: '/thank-you', body, noindex: true });
 }
 
-module.exports = { eventsIndex, eventPage, startProject, contact, careers, profile, brochureUrl, ROLES, thankYou, NEEDS, BUDGETS, CURRENCIES, TIMELINES, HEARD, COUNTRIES };
+module.exports = { tooMany, eventsIndex, eventPage, startProject, contact, careers, profile, brochureUrl, ROLES, thankYou, NEEDS, BUDGETS, CURRENCIES, TIMELINES, HEARD, COUNTRIES };
