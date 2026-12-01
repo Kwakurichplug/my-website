@@ -246,6 +246,7 @@ async function handle(req, res) {
       // A temporary password must be replaced before anything else.
       if (user.must_change && p !== '/admin/settings') return redirect(res, '/admin/settings?error=' + encodeURIComponent('Welcome! Please set your own password to continue.'));
       if (storeReady) user.unread = await store.unreadCount(user.email).catch(() => 0);
+      if (p === '/admin/assistant') return sendHtml(req, res, A.assistantPage({ user, on: require('./lib/assistant').configured() }), 200, nc);
       if (p === '/admin/notifications') return sendHtml(req, res, A.notifications({ user, items: storeReady ? await store.listNotifications(user.email, 100) : [] }), 200, nc);
       const nm = p.match(/^\/admin\/n\/([a-f0-9]{24})$/);
       if (nm && storeReady) { const n = await store.getNotification(user.email, nm[1]); if (n) { await store.markRead(user.email, n.id); return redirect(res, /^\/admin\//.test(n.link) ? n.link : '/admin/notifications'); } }
@@ -365,6 +366,20 @@ async function handle(req, res) {
       if (!sameOrigin(req)) return send(req, res, 403, 'Forbidden', 'text/plain');
       if (p === '/admin/logout') return redirect(res, '/admin/login', 303, { 'Set-Cookie': `${COOKIE}=; ${cookieAttrs}; Max-Age=0` });
       if (user.must_change && p !== '/admin/settings/password') return redirect(res, '/admin/settings?error=' + encodeURIComponent('Please set your own password first.'));
+      if (p === '/admin/assistant/draft' || p === '/admin/assistant/chat') {
+        const AI = require('./lib/assistant');
+        const json = (code, obj) => send(req, res, code, JSON.stringify(obj), 'application/json', { 'Cache-Control': 'no-store' });
+        if (!sec.rateLimit('ai:' + user.email, 80, 60 * 60e3)) return json(429, { error: 'That’s a lot of drafts this hour. Try again shortly.' });
+        let b; try { b = await readBody(req, 128 * 1024); } catch { return json(400, { error: 'Request too large.' }); }
+        try {
+          if (p.endsWith('draft')) {
+            const d = await store.getLead(str(b.lead, 40)); if (!d || !T.canSee(user, d.lead)) return json(404, { error: 'Lead not found.' });
+            return json(200, { text: await AI.draftReply({ lead: d.lead, notes: d.notes, user, instruction: str(b.instruction, 1000), current: str(b.current, 10000) }) });
+          }
+          const history = Array.isArray(b.history) ? b.history : [];
+          return json(200, { text: await AI.chat({ history, user }) });
+        } catch (e) { return json(e.code === 'NOT_CONFIGURED' ? 503 : e.code === 'EMPTY' ? 400 : 502, { error: e.message }); }
+      }
       if (p === '/admin/notifications/read-all') { if (storeReady) await store.markRead(user.email, 'all'); return redirect(res, '/admin/notifications'); }
       if (p === '/admin/email-test') {
         if (!sec.rateLimit('mailtest:' + user.email, 5, 60 * 60e3)) return redirect(res, '/admin?flash=' + encodeURIComponent('Too many test emails. Try again in an hour.'));

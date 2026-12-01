@@ -22,7 +22,7 @@ function shell({ title, body, user, active = '' }) {
 <body class="admin">
 <div class="adm-bar"><div class="wrap"><a class="brand" href="/admin" style="color:#fff;gap:14px"><img src="/img/logo-white.svg" alt="${company.name}" width="140" height="38"><span class="adm-tag">Portal</span></a>
 ${user ? html`<form method="post" action="/admin/logout" class="adm-user"><span><b>${user.name}</b>${user.title ? html`<small>${user.title}</small>` : ''}</span><button class="btn btn-ghost-white" style="min-height:38px">Sign out</button></form>` : ''}</div>
-${user ? html`<nav class="adm-nav" aria-label="Portal"><div class="wrap">${link('/admin', 'My queue', 'mine')}${own ? html`${link('/admin?view=all', 'All leads', 'all')}${link('/admin/team', 'Team & routing', 'team')}` : ''}${link('/admin/settings', 'My settings', 'settings')}<a href="/admin/notifications" class="adm-bell ${active === 'notes' ? 'on' : ''}" aria-label="Notifications${user.unread ? ', ' + user.unread + ' unread' : ''}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="adm-count" id="adm-count" ${user.unread ? '' : raw('hidden')}>${user.unread > 99 ? '99+' : String(user.unread || 0)}</span></a></div></nav>
+${user ? html`<nav class="adm-nav" aria-label="Portal"><div class="wrap">${link('/admin', 'My queue', 'mine')}${own ? html`${link('/admin?view=all', 'All leads', 'all')}${link('/admin/team', 'Team & routing', 'team')}` : ''}${link('/admin/assistant', 'Assistant', 'assistant')}${link('/admin/settings', 'My settings', 'settings')}<a href="/admin/notifications" class="adm-bell ${active === 'notes' ? 'on' : ''}" aria-label="Notifications${user.unread ? ', ' + user.unread + ' unread' : ''}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="adm-count" id="adm-count" ${user.unread ? '' : raw('hidden')}>${user.unread > 99 ? '99+' : String(user.unread || 0)}</span></a></div></nav>
 <script>(function(){var c=document.getElementById('adm-count'),base=document.title,seen;try{seen=JSON.parse(localStorage.getItem('mj-seen')||'[]')}catch(e){seen=[]}
 function show(n){c.textContent=n>99?'99+':n;c.hidden=!n;document.title=(n?'('+n+') ':'')+base;}show(${raw(String(+user.unread || 0))});
 function tick(){fetch('/admin/notifications.json',{credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(d){if(!d)return;show(d.unread);
@@ -120,10 +120,22 @@ ${flashBox(flash)}
 <div class="stack" style="gap:24px">
 <div class="card"><h2 style="font-size:20px">${L.type === 'CONTACT' ? 'Message' : L.type === 'CAREERS' ? 'Application' : 'Brief'}</h2><p style="white-space:pre-wrap">${L.description || '—'}</p></div>
 <form class="card" method="post" action="/admin/leads/${L.id}/reply" id="reply"><h2 style="font-size:20px">Reply by email</h2>
-<p class="hint" style="margin-top:-6px">Templates: ${tpls.map((t, i) => html`<button type="button" class="chip" data-tpl="${i}">${t[0]}</button> `)}</p>
+<div class="ai-box"><label for="ai-ins" class="ai-label">✨ Write it with the assistant</label>
+<div class="ai-row"><input type="text" id="ai-ins" maxlength="1000" placeholder="Optional: what to say, e.g. “offer a call on Thursday, ask about budget”"></div>
+<div class="btns" style="margin-top:8px"><button type="button" class="btn btn-primary btn-sm" id="ai-draft" data-lead="${L.id}">Draft reply</button><button type="button" class="btn btn-outline btn-sm" id="ai-improve">Improve my draft</button></div>
+<p class="hint" id="ai-msg" role="status" aria-live="polite"></p></div>
+<p class="hint" style="margin-top:6px">Or start from a template: ${tpls.map((t, i) => html`<button type="button" class="chip" data-tpl="${i}">${t[0]}</button> `)}</p>
 <div class="field"><label for="subject">Subject</label><input type="text" id="subject" name="subject" value="Re: your ${L.type === 'CAREERS' ? 'application' : L.type === 'CONTACT' ? 'message' : 'project'} with ${company.short}${L.ref ? ` [${L.ref}]` : ''}" required maxlength="200"></div>
 <div class="field"><label for="body">Message</label><textarea id="body" name="body" required style="min-height:200px">Hi ${firstName(L.name)},\n\n</textarea></div>
 <button class="btn btn-primary" type="submit">Send reply</button><p class="hint">Sent from ${sendsFrom}, signed with your signature, and saved on the timeline.</p>
+<script>(function(){var d=document.getElementById('ai-draft'),im=document.getElementById('ai-improve'),ins=document.getElementById('ai-ins'),msg=document.getElementById('ai-msg'),body=document.getElementById('body');
+function run(improve){var cur=body.value.trim();if(improve&&cur.replace(/^Hi [^,]*,?/,'').trim().length<5){msg.textContent='Write something first, then Improve.';return;}
+d.disabled=im.disabled=true;msg.textContent=improve?'Improving your draft…':'Writing a draft from the lead and its history…';
+fetch('/admin/assistant/draft',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({lead:d.dataset.lead,instruction:ins.value,current:improve?cur:''})})
+.then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})}).then(function(x){if(!x.ok)throw new Error(x.j.error||'Something went wrong.');body.value=x.j.text+'\\n\\n';body.focus();msg.textContent='Done. Check it, edit anything in [brackets], then Send. Your signature is added automatically.';})
+.catch(function(e){msg.textContent=e.message;}).then(function(){d.disabled=im.disabled=false;});}
+d.addEventListener('click',function(){run(false)});im.addEventListener('click',function(){run(true)});
+if(location.hash==='#reply'){var f=function(){body.scrollIntoView({block:'center'});body.focus();body.setSelectionRange(body.value.length,body.value.length);};if(document.readyState==='complete')f();else addEventListener('load',f);}})();</script>
 <script>(function(){var t=${raw(JSON.stringify(tpls.map(x => x[1])).replace(/</g, '\\u003c'))};document.querySelectorAll('#reply [data-tpl]').forEach(function(b){b.addEventListener('click',function(){var a=document.getElementById('body');a.value=t[+b.dataset.tpl];a.focus();a.setSelectionRange(a.value.length,a.value.length);});});})();</script></form>
 <div class="card"><h2 style="font-size:20px">Details</h2><dl class="kv">${fields.map(([k, v]) => html`<dt>${k}</dt><dd>${/^https?:\/\//.test(v) ? html`<a href="${v}" rel="noopener noreferrer" target="_blank">${v}</a>` : v}</dd>`)}</dl></div>
 </div>
@@ -268,4 +280,32 @@ if(Notification.permission==='default'){b.hidden=false;b.onclick=function(){Noti
 else if(Notification.permission==='granted'){m.textContent='Pop-up notifications are on while the portal is open in a tab.';}})();</script>` });
 }
 
-module.exports = { notifications, welcome, login, leads, leadDetail, team, teamEdit, settings, signaturePage };
+function assistantPage({ user, on }) {
+  const SIG = require('../lib/signature');
+  const sig = SIG.render(user, 'plain').text;
+  const starters = [['Follow-up', 'Write a friendly follow-up to a client who hasn’t replied to our proposal for a week.'], ['Proposal intro', 'Write the opening paragraph of a proposal for a restaurant that wants a website with online ordering and mobile money payments.'], ['Social post', 'Write an Instagram caption promoting our website design service for small businesses in Ghana, with 5 hashtags.'], ['Translate', 'Translate my next message into French, keeping the tone friendly and professional.'], ['Say no nicely', 'Help me politely decline a project that is outside what we do, and suggest what they could look for instead.']];
+  return shell({ title: 'Assistant', user, active: 'assistant', body: html`
+<div class="sec-head" style="margin-bottom:16px"><div class="stack" style="gap:4px"><h1 style="font-size:24px">Assistant</h1><p class="muted" style="margin:0">Knows Maple Journey’s services, process and voice, and keeps internal details private. Ask it to draft emails, posts, proposals or anything else.</p></div>
+<button type="button" class="btn btn-outline" id="as-new">New chat</button></div>
+${on ? '' : html`<p class="notice bad" style="margin-bottom:16px">The assistant isn’t switched on yet. Add <code>ANTHROPIC_API_KEY</code> in Railway (website service → Variables) to turn it on.</p>`}
+<div class="card as-card"><div id="as-log" class="as-log" aria-live="polite"><div class="as-empty" id="as-empty"><p><b>What do you need, ${firstName(user.name)}?</b></p><div class="as-starters">${starters.map(([t, q]) => html`<button type="button" class="chip" data-q="${q}">${t}</button>`)}</div></div></div>
+<form id="as-form" class="as-form"><label for="as-in" class="sr-only">Message</label><textarea id="as-in" rows="3" placeholder="e.g. Draft a reply to a customer asking how much an e-commerce site costs" required maxlength="8000"></textarea><button class="btn btn-primary" type="submit" id="as-send">Send</button></form>
+<p class="hint" style="padding:0 20px 16px;margin:0">Press Enter to send, Shift+Enter for a new line. Check facts and fill anything in [brackets] before you use a draft.</p></div>
+<script>(function(){var log=document.getElementById('as-log'),form=document.getElementById('as-form'),inp=document.getElementById('as-in'),btn=document.getElementById('as-send'),empty=document.getElementById('as-empty'),sig=${raw(JSON.stringify(sig).replace(/</g, '\\u003c'))},hist=[];
+try{hist=JSON.parse(sessionStorage.getItem('mj-chat')||'[]')}catch(e){hist=[]}
+function save(){try{sessionStorage.setItem('mj-chat',JSON.stringify(hist.slice(-30)))}catch(e){}}
+function copy(t,b){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent=b.dataset.l},1500)},function(){b.textContent='Select and copy'});}
+function add(role,text){if(empty)empty.remove(),empty=null;var d=document.createElement('div');d.className='as-msg '+role;var p=document.createElement('div');p.className='as-text';p.textContent=text;d.appendChild(p);
+if(role==='assistant'){var r=document.createElement('div');r.className='as-actions';[['Copy',function(){return text}],['Copy with my signature',function(){return text.replace(/\\s+$/,'')+'\\n\\n'+sig}]].forEach(function(a){var b=document.createElement('button');b.type='button';b.className='chip';b.textContent=b.dataset.l=a[0];b.onclick=function(){copy(a[1](),b)};r.appendChild(b)});d.appendChild(r);}
+log.appendChild(d);log.scrollTop=log.scrollHeight;return d;}
+hist.forEach(function(m){add(m.role,m.content)});
+document.querySelectorAll('[data-q]').forEach(function(b){b.onclick=function(){inp.value=b.dataset.q;inp.focus();}});
+document.getElementById('as-new').onclick=function(){hist=[];save();location.reload();};
+inp.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit();}});
+form.addEventListener('submit',function(e){e.preventDefault();var q=inp.value.trim();if(!q)return;hist.push({role:'user',content:q});save();add('user',q);inp.value='';btn.disabled=true;var w=add('thinking','Writing…');
+fetch('/admin/assistant/chat',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({history:hist})}).then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})
+.then(function(x){w.remove();if(!x.ok)throw new Error(x.j.error||'Something went wrong.');hist.push({role:'assistant',content:x.j.text});save();add('assistant',x.j.text);})
+.catch(function(err){w.remove();hist.pop();save();add('error',err.message);}).then(function(){btn.disabled=false;inp.focus();});});})();</script>` });
+}
+
+module.exports = { assistantPage, notifications, welcome, login, leads, leadDetail, team, teamEdit, settings, signaturePage };
