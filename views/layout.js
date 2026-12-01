@@ -106,6 +106,7 @@ function page({ title, description, path, body, schema = [], noindex = false, ba
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+${process.env.GOOGLE_SITE_VERIFICATION ? html`<meta name="google-site-verification" content="${process.env.GOOGLE_SITE_VERIFICATION}">` : ''}${process.env.BING_SITE_VERIFICATION ? html`<meta name="msvalidate.01" content="${process.env.BING_SITE_VERIFICATION}">` : ''}
 <title>${title}</title>
 <meta name="description" content="${description}">
 <link rel="canonical" href="${url}">
