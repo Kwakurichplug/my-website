@@ -15,7 +15,7 @@
   var remote = document.createElement('audio'); remote.autoplay = true; remote.setAttribute('playsinline', ''); document.body.appendChild(remote);
   function view(h) { m.innerHTML = '<div class="cw-card"><button type="button" class="cw-x" aria-label="Close">×</button>' + h + '</div>'; m.querySelector('.cw-x').onclick = close; }
   function close() { if (vm && vm.recording && !vm.sending) { vmSend(true); return; } if (!ended && ws) { tx({ t: 'hangup' }); } cleanup(); m.hidden = true; document.body.style.overflow = ''; }
-  function cleanup() { ended = true; clearInterval(tick); ringback(false); stopListening(); vmStop(true); try { speechSynthesis.cancel(); } catch (e) {} if (pc) { try { pc.close(); } catch (e) {} pc = null; } if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; } if (ws) { try { ws.close(); } catch (e) {} ws = null; } }
+  function cleanup() { ended = true; clearInterval(tick); ringback(false); stopGreeting(); stopListening(); vmStop(true); try { speechSynthesis.cancel(); } catch (e) {} if (pc) { try { pc.close(); } catch (e) {} pc = null; } if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; } if (ws) { try { ws.close(); } catch (e) {} ws = null; } }
   function tx(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
 
   function start() {
@@ -67,6 +67,7 @@
   }
   function handle(d) {
     if (d.t === 'ringing') {
+      loadGreeting();
       stage(1, 'Ringing Maple Journey…'); var dt = m.querySelector('#cw-detail'); if (dt) dt.textContent = 'We’re ringing the team now. Please stay on the line.';
       ringback(true); var t0r = Date.now(); clearInterval(tick);
       tick = setInterval(function () { var s = Math.floor((Date.now() - t0r) / 1000), c = m.querySelector('#cw-clock'); if (c) c.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); var bar = m.querySelector('#cw-bar'); if (bar && vmWait) bar.style.width = Math.min(100, (Date.now() - t0r) / (vmWait * 10)) + '%'; }, 250);
@@ -120,17 +121,47 @@
     m.querySelector('#vm-type').onclick = function () { vmStop(true); vmTyped(d, ''); };
     m.querySelector('#vm-cancel').onclick = function () { vmStop(true); vm = null; mode = ''; tx({ t: 'hangup' }); cleanup(); m.hidden = true; document.body.style.overflow = ''; };
     var ai = m.querySelector('#vm-ai'); if (ai) ai.onclick = function () { vmStop(true); vm = null; tx({ t: 'assistant' }); };
-    // Greeting, then the tone, then record.
-    var go = function () { if (vm && !vm.recording && !vm.sending && mode === 'vm') beep(vmRecord); };
-    var safety = setTimeout(go, 16000);
-    try {
-      if (!('speechSynthesis' in window)) throw 0;
-      var u = new SpeechSynthesisUtterance(d.greeting); u.rate = 1.02; u.lang = 'en-GB';
-      var vs = speechSynthesis.getVoices(), pick = vs.find(function (v) { return /en-(GB|US)/.test(v.lang) && /female|samantha|serena|google uk english female|libby|sonia|aria|jenny/i.test(v.name); }) || vs.find(function (v) { return /^en/.test(v.lang); }); if (pick) u.voice = pick;
-      u.onend = u.onerror = function () { clearTimeout(safety); setTimeout(go, 250); };
-      speechSynthesis.cancel(); speechSynthesis.speak(u);
-    } catch (e) { clearTimeout(safety); setTimeout(go, 1500); }
+    // Recorded greeting (played through the audio the "Start call" tap unlocked), then the
+    // tone, then record. If the phone blocks sound, one big tap starts the recording.
+    var started = false;
+    var go = function () { if (started || !vm || vm.recording || vm.sending || mode !== 'vm') return; started = true; stopGreeting(); beep(vmRecord); };
+    var skip = document.createElement('button'); skip.type = 'button'; skip.className = 'cw-link'; skip.textContent = 'Skip the greeting'; skip.onclick = go;
+    var stage = m.querySelector('#vm-stage'); if (stage) stage.appendChild(skip);
+    var tapToStart = function (why) {
+      setText('#vm-state', why || 'Tap the button to start recording');
+      var st = m.querySelector('#vm-stage'); if (!st || st.querySelector('.vm-tap')) return;
+      var t = document.createElement('button'); t.type = 'button'; t.className = 'cw-go vm-tap'; t.textContent = '🎙️ Tap to record your message';
+      t.onclick = function () { try { if (actx && actx.state === 'suspended') actx.resume(); } catch (e) {} t.remove(); go(); };
+      st.appendChild(t); skip.hidden = true;
+    };
+    playGreeting(function () { setTimeout(go, 300); }, function () { tapToStart('Tap the button, then speak after the tone'); });
+    setTimeout(function () { if (!started && !greetSrc) tapToStart(); }, 4000);
   }
+  // The greeting audio is fetched while the call is still ringing, so it's ready instantly.
+  var greetBuf = null, greetSrc = null, greetLoading = null;
+  function loadGreeting() {
+    if (greetBuf || greetLoading || !actx) return greetLoading;
+    greetLoading = fetch('/sounds/greeting.mp3').then(function (r) { return r.arrayBuffer(); })
+      .then(function (data) { return new Promise(function (ok, bad) { var p = actx.decodeAudioData(data, ok, bad); if (p && p.then) p.then(ok, bad); }); })
+      .then(function (b) { greetBuf = b; return b; }).catch(function () { greetLoading = null; return null; });
+    return greetLoading;
+  }
+  function playGreeting(done, blocked) {
+    if (!actx) return blocked();
+    var p = actx.state === 'suspended' ? actx.resume() : null;
+    Promise.resolve(p).catch(function () {}).then(function () { return greetBuf || loadGreeting(); }).then(function (buf) {
+      if (!buf || actx.state !== 'running') return blocked();
+      try {
+        var src = actx.createBufferSource(), g = actx.createGain(); g.gain.value = 1; src.buffer = buf; src.connect(g); g.connect(actx.destination);
+        src.onended = function () { if (greetSrc === src) { greetSrc = null; done(); } };
+        greetSrc = src; src.start(0);
+        setText('#vm-state', '🔊 Listen to the greeting…');
+        var t0 = Date.now(), dur = buf.duration, bar = m.querySelectorAll('#vm-wave i');
+        var anim = setInterval(function () { if (greetSrc !== src) return clearInterval(anim); var x = (Date.now() - t0) / 1000; setText('#vm-time', '0:' + String(Math.max(0, Math.ceil(dur - x))).padStart(2, '0')); for (var i = 0; i < bar.length; i++) bar[i].style.transform = 'scaleY(' + (0.15 + 0.5 * Math.abs(Math.sin(x * 6 + i * 0.7))).toFixed(2) + ')'; }, 90);
+      } catch (e) { blocked(); }
+    });
+  }
+  function stopGreeting() { if (greetSrc) { var s = greetSrc; greetSrc = null; try { s.onended = null; s.stop(); } catch (e) {} } }
   function beep(then) {
     try {
       if (actx.state === 'suspended') actx.resume();
