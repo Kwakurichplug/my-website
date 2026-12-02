@@ -22,6 +22,10 @@ function orgSchema() {
     knowsAbout: services.map(x => x.short),
     founder: (require('../content/site').team || []).map(t => ({ '@type': 'Person', name: t.name, ...(t.role ? { jobTitle: t.role } : {}) })) };
   if (company.email) o.email = company.email;
+  if (company.whatsappDisplay) {
+    o.telephone = company.whatsappDisplay;
+    o.contactPoint = [{ '@type': 'ContactPoint', contactType: 'customer service', telephone: company.whatsappDisplay, ...(company.email ? { email: company.email } : {}), availableLanguage: ['English'], areaServed: 'Worldwide' }];
+  }
   if (sameAs.length) o.sameAs = sameAs;
   return o;
 }
