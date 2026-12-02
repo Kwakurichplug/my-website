@@ -30,7 +30,7 @@ function splash(user) {
 <script>(function(){var s=document.getElementById('mj-splash'),h=new Date().getHours();document.getElementById('mj-greet').textContent=h<5?'Good evening':h<12?'Good morning':h<17?'Good afternoon':'Good evening';
 try{history.replaceState(null,'',location.pathname+location.search.replace(/([?&])hello=1(&|$)/,'$1').replace(/[?&]$/,'')+location.hash)}catch(e){}
 var rm=matchMedia('(prefers-reduced-motion: reduce)').matches,done=false;function out(){if(done)return;done=true;s.classList.add('out');setTimeout(function(){s.remove()},500)}
-setTimeout(out,rm?500:1500);s.addEventListener('click',out);addEventListener('keydown',function(e){if(e.key==='Escape')out()});})();</script>`;
+setTimeout(out,rm?400:1000);s.addEventListener('click',out);addEventListener('keydown',function(e){if(e.key==='Escape')out()});})();</script>`;
 }
 
 function shell({ title, body, user, active = '', hello = false }) {
@@ -40,7 +40,7 @@ function shell({ title, body, user, active = '', hello = false }) {
 <body class="admin">${user && (hello || user.hello) ? splash(user) : ''}
 <div class="adm-bar"><div class="wrap"><a class="brand" href="/admin" style="color:#fff;gap:14px"><img src="/img/logo-white.svg" alt="${company.name}" width="140" height="38"><span class="adm-tag">Portal</span></a>
 ${user ? html`<form method="post" action="/admin/logout" class="adm-user"><span><b>${user.name}</b>${user.title ? html`<small>${user.title}</small>` : ''}</span><button class="btn btn-ghost-white" style="min-height:38px">Sign out</button></form>` : ''}</div>
-${user ? html`<nav class="adm-nav" aria-label="Portal"><div class="wrap">${link('/admin', 'My queue', 'mine')}${own ? html`${link('/admin?view=all', 'All leads', 'all')}${link('/admin/team', 'Team & routing', 'team')}` : ''}${link('/admin/assistant', 'Assistant', 'assistant')}${link('/admin/settings', 'My settings', 'settings')}<a href="/admin/notifications" class="adm-bell ${active === 'notes' ? 'on' : ''}" aria-label="Notifications${user.unread ? ', ' + user.unread + ' unread' : ''}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="adm-count" id="adm-count" ${user.unread ? '' : raw('hidden')}>${user.unread > 99 ? '99+' : String(user.unread || 0)}</span></a></div></nav>
+${user ? html`<nav class="adm-nav" aria-label="Portal"><div class="wrap">${link('/admin', 'My queue', 'mine')}${own ? html`${link('/admin?view=all', 'All leads', 'all')}${link('/admin/team', 'Team & routing', 'team')}` : ''}${link('/admin/assistant', 'Assistant', 'assistant')}${link('/admin/library', 'Library', 'library')}${link('/admin/settings', 'My settings', 'settings')}<a href="/admin/notifications" class="adm-bell ${active === 'notes' ? 'on' : ''}" aria-label="Notifications${user.unread ? ', ' + user.unread + ' unread' : ''}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="adm-count" id="adm-count" ${user.unread ? '' : raw('hidden')}>${user.unread > 99 ? '99+' : String(user.unread || 0)}</span></a></div></nav>
 <script>(function(){var c=document.getElementById('adm-count'),base=document.title,seen;try{seen=JSON.parse(localStorage.getItem('mj-seen')||'[]')}catch(e){seen=[]}
 function show(n){c.textContent=n>99?'99+':n;c.hidden=!n;document.title=(n?'('+n+') ':'')+base;}show(${raw(String(+user.unread || 0))});
 function tick(){fetch('/admin/notifications.json',{credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(d){if(!d)return;show(d.unread);
@@ -49,9 +49,10 @@ if(window.Notification&&Notification.permission==='granted'){fetch('/admin/notif
 setInterval(tick,30000);document.addEventListener('visibilitychange',function(){if(!document.hidden)tick();});})();</script>` : ''}</div>
 <main id="main" class="wrap" style="padding-top:28px;padding-bottom:64px">${body}</main>
 ${user ? html`<nav class="tabbar" aria-label="Portal shortcuts">
-<a href="/admin" class="${active === 'mine' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Queue</span></a>
-${own ? html`<a href="/admin?view=all" class="${active === 'all' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M9 10v10"/></svg><span>All</span></a>` : ''}
+<a href="/admin" class="${active === 'mine' || active === 'all' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Queue</span></a>
+
 <a href="/admin/assistant" class="${active === 'assistant' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Assistant</span></a>
+<a href="/admin/library" class="${active === 'library' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span>Library</span></a>
 <a href="/admin/notifications" class="${active === 'notes' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span>Alerts</span>${user.unread ? html`<b class="tb-dot">${user.unread > 9 ? '9+' : String(user.unread)}</b>` : ''}</a>
 <a href="/admin/settings" class="${active === 'settings' || active === 'team' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Me</span></a></nav>` : ''}
 </body></html>`;
@@ -71,14 +72,17 @@ function authShell({ title, body }) {
 }
 const pwField = (id, name, label, auto, hint = '') => html`<div class="field"><label for="${id}">${label}</label><div class="pw-wrap"><input type="password" id="${id}" name="${name}" required ${name === 'password' && auto === 'current-password' ? '' : raw('minlength="10"')} autocomplete="${auto}"><button type="button" class="pw-toggle" data-reveal="${id}" aria-pressed="false" aria-label="Show password">Show</button></div>${hint ? html`<p class="hint">${hint}</p>` : ''}</div>`;
 
-function login({ error } = {}) {
+function login({ error, sent } = {}) {
   return authShell({ title: 'Sign in', body: html`<h1 class="auth-h1">Welcome back</h1><p class="auth-sub">Sign in to the Maple Journey portal.</p>
-${error ? html`<p class="notice bad" role="alert">${error}</p>` : ''}
+${error ? html`<p class="notice bad" role="alert">${error}</p>` : ''}${sent ? html`<p class="notice" role="status">Check your email. If that address has a portal account, a sign-in link is on its way (it expires in 15 minutes).</p>` : ''}
 <form class="form" method="post" action="/admin/login">
 <div class="field"><label for="email">Email</label><input type="email" id="email" name="email" required autocomplete="username" inputmode="email" placeholder="you@maplejourney.tech"></div>
 ${pwField('password', 'password', 'Password', 'current-password')}
 <button class="btn btn-primary btn-lg auth-btn" type="submit">Sign in</button></form>
-<p class="auth-help">Forgot your password? Ask the owner to send you a new set-password link from <b>Team &amp; routing</b>.</p>` });
+<div class="auth-or"><span>or</span></div>
+<form method="post" action="/admin/login-link" class="auth-link"><input type="hidden" name="email" id="link-email"><button class="btn btn-outline btn-lg auth-btn" type="submit" id="link-btn">Email me a sign-in link</button></form>
+<p class="auth-help">No password needed: enter your email above and tap the button. You’ll stay signed in for 30 days on this device.</p>
+<script>document.getElementById('link-btn').addEventListener('click',function(e){var v=document.getElementById('email').value.trim();if(!v){e.preventDefault();var i=document.getElementById('email');i.focus();i.reportValidity&&i.reportValidity();return;}document.getElementById('link-email').value=v;});</script>` });
 }
 
 function mailBanner(user) {
@@ -99,7 +103,7 @@ function leads({ rows, stats, view, status, q, who, user, storeKind, flash }) {
   return shell({ title, user, active: view === 'all' ? 'all' : 'mine', body: html`
 <div class="sec-head" style="margin-bottom:20px"><div class="stack" style="gap:4px">${view === 'all' ? html`<h1 class="adm-h1">All leads</h1><p class="muted" style="margin:0">Every lead, from every form.</p>` : html`<p class="adm-date" id="adm-date"></p><h1 class="adm-h1"><span id="adm-greet">Welcome back</span>, ${firstName(user.name)}</h1><p class="muted" style="margin:0">${overdue ? html`<b class="txt-red">${overdue} overdue</b> · ` : ''}${sCount('NEW')} new · ${rows.length} in your queue</p>
 <script>(function(){var d=new Date(),h=d.getHours();document.getElementById('adm-greet').textContent=h<5?'Good evening':h<12?'Good morning':h<17?'Good afternoon':'Good evening';document.getElementById('adm-date').textContent=d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});})();</script>`}</div>
-<div style="display:flex;gap:12px;flex-wrap:wrap"><form method="post" action="/admin/email-test"><button class="btn btn-outline" type="submit">Send test email</button></form>${own ? html`<a class="btn btn-outline" href="/admin/leads.csv">Export CSV</a>` : ''}</div></div>
+<div style="display:flex;gap:12px;flex-wrap:wrap">${own ? html`<a class="btn btn-outline only-phone" href="${view === 'all' ? '/admin' : '/admin?view=all'}">${view === 'all' ? 'My queue' : 'All leads'}</a>` : ''}<form method="post" action="/admin/email-test"><button class="btn btn-outline" type="submit">Send test email</button></form>${own ? html`<a class="btn btn-outline" href="/admin/leads.csv">Export CSV</a>` : ''}</div></div>
 ${flashBox(flash)}${mailBanner(user)}
 ${storeKind === 'file' ? html`<p class="notice bad" style="margin-bottom:20px">Development mode: data is saved to a local file.</p>` : ''}
 <div class="stats" style="margin-bottom:24px">
@@ -361,4 +365,60 @@ function blocked() {
   return shell({ title: 'Please try again', body: html`<div class="card" style="max-width:480px;margin:40px auto"><h1 style="font-size:21px">That didn’t go through</h1><p>For your security, the portal only accepts forms sent from maplejourney.tech itself. Go back, reload the page and try again. If you opened a link from an email, open it in your normal browser (Safari or Chrome) instead of inside the mail app.</p><p><a class="btn btn-primary" href="/admin">Go to the portal</a></p></div>` });
 }
 
-module.exports = { blocked, assistantPage, notifications, welcome, login, leads, leadDetail, team, teamEdit, settings, signaturePage };
+function magic({ person, token }) {
+  return authShell({ title: 'Sign in', body: html`<h1 class="auth-h1">Hi ${firstName(person.name)}</h1><p class="auth-sub">Tap below to open the portal.</p>
+<form method="post" action="/admin/link"><input type="hidden" name="t" value="${token}"><button class="btn btn-primary btn-lg auth-btn" type="submit" autofocus>Open the portal</button></form>
+<p class="auth-help">Signing in as ${person.email}. You’ll stay signed in for 30 days on this device.</p>` });
+}
+
+// ---------- Library ----------
+const LIB = () => require('../content/library');
+function block(b) {
+  if (b.h) return html`<h2 class="doc-h">${b.h}</h2>`;
+  if (b.p) return html`<p>${b.p}</p>`;
+  if (b.ul) return html`<ul class="doc-list">${b.ul.map(x => html`<li>${x}</li>`)}</ul>`;
+  if (b.ol) return html`<ol class="doc-list">${b.ol.map(x => html`<li>${x}</li>`)}</ol>`;
+  if (b.tip) return html`<p class="doc-tip">${b.tip}</p>`;
+  if (b.copy) return html`<div class="doc-copy"><div class="doc-copy-bar"><span>${b.label || 'Text'}</span><button type="button" class="chip" data-copy>Copy</button></div><pre>${b.copy}</pre></div>`;
+  return '';
+}
+const copyJs = raw(`<script>document.querySelectorAll('[data-copy]').forEach(function(b){b.addEventListener('click',function(){var t=b.closest('.doc-copy').querySelector('pre').innerText;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1500)},function(){var r=document.createRange();r.selectNodeContents(b.closest('.doc-copy').querySelector('pre'));var s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected';});});});</script>`);
+function docPage({ user, title, kicker, intro, blocks, slug }) {
+  return shell({ title, user, active: 'library', body: html`
+<p class="no-print" style="margin-bottom:12px"><a href="/admin/library">← Library</a></p>
+<article class="doc card">
+<header class="doc-head"><img src="/img/logo.svg" alt="Maple Journey Technologies" width="140" height="38" class="print-only"><p class="adm-date">${kicker}</p><h1 class="doc-title">${title}</h1>${intro ? html`<p class="doc-intro">${intro}</p>` : ''}
+<div class="btns no-print"><button type="button" class="btn btn-outline btn-sm" onclick="window.print()">Print / save as PDF</button></div></header>
+${blocks.map(block)}
+<footer class="doc-foot">Maple Journey Technologies · Internal · maplejourney.tech/portal</footer></article>${copyJs}` });
+}
+function library({ user }) {
+  const D = LIB(); const mine = D.dutyFor(user.name);
+  const card = (href, icon, title, who, summary, featured) => html`<a class="lib-card ${featured ? 'feat' : ''}" href="${href}"><span class="lib-ic" aria-hidden="true">${icon}</span><b>${title}</b><span class="lib-who">${who}</span><span class="lib-sum">${summary}</span></a>`;
+  return shell({ title: 'Library', user, active: 'library', body: html`
+<div class="sec-head" style="margin-bottom:18px"><div class="stack" style="gap:4px"><h1 class="adm-h1">Library</h1><p class="muted" style="margin:0">Ready-made guides, checklists and templates. Open, copy, or print to PDF.</p></div></div>
+<div class="lib-grid">${card('/admin/library/my-guide', '⭐', 'Your quick-start guide', mine ? mine.role : 'For you', 'Your duties, your daily routine and how to use the portal, in one page.', true)}
+${D.DOCS.map(d => card('/admin/library/' + d.slug, d.icon, d.title, d.who, d.summary))}</div>` });
+}
+function myGuide({ user }) {
+  const D = LIB(); const mine = D.dutyFor(user.name);
+  const routing = T.settings().routing || {};
+  const forms = T.TYPES.filter(t => routing[t] === user.email).map(t => T.TYPE_LABEL[t]);
+  const guide = D.DOCS.find(d => d.slug === 'portal-guide');
+  const blocks = [
+    { h: 'Your role' }, { p: `${user.name}${user.title ? ', ' + user.title : mine ? ', ' + mine.role : ''}.${T.isOwner(user) ? ' You are an owner: you can see every lead and manage the team.' : ''}` },
+    ...(forms.length ? [{ p: `Website forms that come to you automatically: ${forms.join(', ')}.` }] : []),
+    ...(mine ? [{ h: 'What you own' }, { ul: mine.owns }, { h: 'Your daily routine' }, { ol: mine.daily }] : []),
+    { h: 'Signing in' }, { ul: [`Your login: ${user.email}`, 'Go to maplejourney.tech/portal and use “Email me a sign-in link” or your password.', 'You stay signed in for 30 days on each device.'] },
+    ...guide.blocks.slice(3),
+    { h: 'Golden rules' }, { ul: ['Reply to every lead within one business day.', 'Never promise prices, discounts or dates that Elvis hasn’t approved.', 'Never share how our products or clients’ systems work inside.', 'Add a note after every call so the whole team can see the latest.'] }
+  ];
+  return docPage({ user, title: `Quick-start guide: ${firstName(user.name)}`, kicker: 'Your guide', intro: 'Everything you need for your role in the Maple Journey portal, on one page.', blocks });
+}
+function libraryDoc({ user, slug }) {
+  if (slug === 'my-guide') return myGuide({ user });
+  const d = LIB().DOCS.find(x => x.slug === slug); if (!d) return null;
+  return docPage({ user, title: d.title, kicker: d.who, intro: d.summary, blocks: d.blocks, slug });
+}
+
+module.exports = { library, libraryDoc, magic, blocked, assistantPage, notifications, welcome, login, leads, leadDetail, team, teamEdit, settings, signaturePage };

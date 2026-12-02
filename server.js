@@ -147,6 +147,7 @@ function validateLead(b) {
 
 // ---------- admin session ----------
 const COOKIE = 'mj_admin';
+const SESSION_MS = 30 * 864e5; // stay signed in for 30 days (changing a password signs out everywhere)
 function currentUser(req) {
   const u = T.fromSession(sec.unsign(sec.parseCookies(req.headers.cookie)[COOKIE]));
   return u ? { ...u } : null; // a copy: per-request flags must not leak into the shared cache
@@ -234,7 +235,12 @@ async function handle(req, res) {
     if (p === '/thank-you') return sendHtml(req, res, F.thankYou(), 200, { 'X-Robots-Tag': 'noindex' });
 
     // Admin
-    if (p === '/admin/login') return sendHtml(req, res, A.login(), 200, { 'Cache-Control': 'no-store' });
+    if (p === '/portal' || p === '/team' || p === '/login') return redirect(res, '/admin', 302);
+    if (p === '/admin/login') return sendHtml(req, res, A.login({ sent: q.sent === '1' }), 200, { 'Cache-Control': 'no-store' });
+    if (p === '/admin/link') {
+      const person = T.fromLoginLink(str(q.t, 2000));
+      return sendHtml(req, res, person ? A.magic({ person, token: str(q.t, 2000) }) : A.welcome({ expired: true }), person ? 200 : 410, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'same-origin' });
+    }
     if (p === '/admin/manifest.webmanifest') return send(req, res, 200, JSON.stringify({ name: 'Maple Journey Portal', short_name: 'MJ Portal', description: 'Leads, replies and the team assistant.', start_url: '/admin', scope: '/admin', display: 'standalone', orientation: 'portrait', background_color: '#1D1F26', theme_color: '#1D1F26', icons: [{ src: '/android-chrome-192.png', sizes: '192x192', type: 'image/png' }, { src: '/android-chrome-512.png', sizes: '512x512', type: 'image/png' }, { src: '/android-chrome-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }] }), 'application/manifest+json', { 'Cache-Control': 'public, max-age=3600' });
     if (p === '/admin/welcome') {
       const person = T.fromInvite(str(q.t, 2000));
@@ -253,6 +259,9 @@ async function handle(req, res) {
       if (user.must_change && p !== '/admin/settings') return redirect(res, '/admin/settings?error=' + encodeURIComponent('Welcome! Please set your own password to continue.'));
       if (storeReady) user.unread = await store.unreadCount(user.email).catch(() => 0);
       user.hello = q.hello === '1';
+      if (p === '/admin/library') return sendHtml(req, res, A.library({ user }), 200, nc);
+      const lib = p.match(/^\/admin\/library\/([a-z0-9-]{2,40})$/);
+      if (lib) { const page = A.libraryDoc({ user, slug: lib[1] }); if (page) return sendHtml(req, res, page, 200, nc); }
       if (p === '/admin/assistant') return sendHtml(req, res, A.assistantPage({ user, on: require('./lib/assistant').configured() }), 200, nc);
       if (p === '/admin/notifications') return sendHtml(req, res, A.notifications({ user, items: storeReady ? await store.listNotifications(user.email, 100) : [] }), 200, nc);
       const nm = p.match(/^\/admin\/n\/([a-f0-9]{24})$/);
@@ -348,10 +357,32 @@ async function handle(req, res) {
       const u = T.authenticate(email, str(b.password, 200));
       if (!u) { sec.rateLimit('login:' + ip, 8, 15 * 60e3); return sendHtml(req, res, A.login({ error: 'Email or password is not right.' }), 401); }
       if (u.id && u.id !== 'env' && storeReady) store.updateUser(u.id, { last_login_at: new Date().toISOString() }).then(T.refresh).catch(() => {});
-      const token = sec.sign({ email: u.email, v: T.pwv(u), exp: Date.now() + 12 * 3600e3 });
-      return redirect(res, '/admin?hello=1', 303, { 'Set-Cookie': `${COOKIE}=${token}; ${cookieAttrs}; Max-Age=43200` });
+      const token = sec.sign({ email: u.email, v: T.pwv(u), exp: Date.now() + SESSION_MS });
+      return redirect(res, '/admin?hello=1', 303, { 'Set-Cookie': `${COOKIE}=${token}; ${cookieAttrs}; Max-Age=${SESSION_MS / 1000}` });
     }
 
+    if (p === '/admin/login-link') {
+      if (!sameOrigin(req)) return sendHtml(req, res, A.blocked(), 403);
+      const b = await readBody(req, 4 * 1024); const email = str(b.email, 200).toLowerCase();
+      if (sec.rateLimit('link:' + clientIp(req), 6, 15 * 60e3) && sec.rateLimit('link:' + email, 3, 15 * 60e3)) {
+        const u = T.byEmail(email);
+        if (u && u.active && !u.must_change) {
+          const M = require('./lib/mail');
+          const link = `${S.company.siteUrl}/admin/link?t=${encodeURIComponent(T.loginLinkToken(u))}`;
+          M.send({ to: T.inbox(u), ...M.loginLinkEmail(u, link) }).then(r => console.log(`[login-link] ${u.email}: ${r.sent ? 'sent' : 'NOT sent'}`)).catch(() => {});
+        }
+      }
+      return redirect(res, '/admin/login?sent=1'); // same answer either way, so nobody can probe which emails exist
+    }
+    if (p === '/admin/link') {
+      if (!sameOrigin(req)) return sendHtml(req, res, A.blocked(), 403);
+      const b = await readBody(req, 4 * 1024);
+      const person = T.useLoginLink(str(b.t, 2000));
+      if (!person) return sendHtml(req, res, A.welcome({ expired: true }), 410);
+      if (storeReady) store.updateUser(person.id, { last_login_at: new Date().toISOString() }).then(T.refresh).catch(() => {});
+      const token = sec.sign({ email: person.email, v: T.pwv(person), exp: Date.now() + SESSION_MS });
+      return redirect(res, '/admin?hello=1', 303, { 'Set-Cookie': `${COOKIE}=${token}; ${cookieAttrs}; Max-Age=${SESSION_MS / 1000}` });
+    }
     if (p === '/admin/welcome') {
       if (!sameOrigin(req)) return sendHtml(req, res, A.blocked(), 403);
       const b = await readBody(req, 8 * 1024); const t = str(b.t, 2000);
@@ -363,8 +394,8 @@ async function handle(req, res) {
       const hash = sec.hashPassword(pw);
       await store.updateUser(person.id, { hash, must_change: false, last_login_at: new Date().toISOString() }); await T.refresh();
       await notify(ownerAnd().filter(e => e !== person.email), { kind: 'joined', link: '/admin/team', title: `${person.name} joined the portal`, body: 'Their password is set and they’re signed in.' });
-      const token = sec.sign({ email: person.email, v: T.pwv({ hash }), exp: Date.now() + 12 * 3600e3 });
-      return redirect(res, '/admin/settings?hello=1&flash=' + encodeURIComponent('Password set. Welcome aboard! Check your name, title and signature here.'), 303, { 'Set-Cookie': `${COOKIE}=${token}; ${cookieAttrs}; Max-Age=43200` });
+      const token = sec.sign({ email: person.email, v: T.pwv({ hash }), exp: Date.now() + SESSION_MS });
+      return redirect(res, '/admin/settings?hello=1&flash=' + encodeURIComponent('Password set. Welcome aboard! Check your name, title and signature here.'), 303, { 'Set-Cookie': `${COOKIE}=${token}; ${cookieAttrs}; Max-Age=${SESSION_MS / 1000}` });
     }
 
     if (p.startsWith('/admin/')) {
@@ -466,8 +497,8 @@ async function handle(req, res) {
         if (pw !== str(b.password2, 200)) return back('/admin/settings', 'The new passwords don’t match.', true);
         const hash = sec.hashPassword(pw);
         await store.updateUser(user.id, { hash, must_change: false }); await T.refresh();
-        const token = sec.sign({ email: user.email, v: T.pwv({ hash }), exp: Date.now() + 12 * 3600e3 });
-        return redirect(res, '/admin/settings?flash=' + encodeURIComponent('Password changed. Other devices are signed out.'), 303, { 'Set-Cookie': `${COOKIE}=${token}; ${cookieAttrs}; Max-Age=43200` });
+        const token = sec.sign({ email: user.email, v: T.pwv({ hash }), exp: Date.now() + SESSION_MS });
+        return redirect(res, '/admin/settings?flash=' + encodeURIComponent('Password changed. Other devices are signed out.'), 303, { 'Set-Cookie': `${COOKIE}=${token}; ${cookieAttrs}; Max-Age=${SESSION_MS / 1000}` });
       }
 
       // Team & routing (owner only)
