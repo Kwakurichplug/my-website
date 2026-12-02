@@ -72,7 +72,7 @@
     try { if ('speechSynthesis' in window) { var un = new SpeechSynthesisUtterance(' '); un.volume = 0; speechSynthesis.speak(un); } } catch (e) {}
     var go = function () {
       ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/rt/call');
-      ws.onopen = function () { tx({ t: 'start', name: name, topic: topic || 'other', key: callerKey(), page: location.pathname, speech: !!SR }); };
+      ws.onopen = function () { var at = {}; try { at = JSON.parse(sessionStorage.getItem('mj_attr') || '{}'); } catch (e) {} tx({ t: 'start', name: name, topic: topic || 'other', key: callerKey(), page: location.pathname, speech: !!SR, attr: at }); };
       ws.onmessage = function (e) { var d; try { d = JSON.parse(e.data); } catch (x) { return; } handle(d); };
       ws.onclose = function () { if (!ended && mode !== 'vm-sent' && !(vm && vm.sending)) done('The call ended.'); };
       ws.onerror = function () { if (!ended) done('We couldn’t connect the call. Please try WhatsApp or our contact form.'); };

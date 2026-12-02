@@ -895,7 +895,7 @@ const CALLS = require('./lib/calls').attach(server, {
       saved = await store.createLead({
         type: 'CALL', name: c.name || 'Website caller', email: f.email || (back && back.email) || '', phone: f.phone || (back && back.phone) || '', consent: true,
         description: [details, c.page && 'Called from: ' + c.page].filter(Boolean).join('\n\n').slice(0, 5000),
-        landing_page: c.page || '', user_agent: c.ua, ip_hash: sec.ipHash(c.ip),
+        ...(c.attr || {}), landing_page: (c.attr && c.attr.landing_page) || c.page || '', user_agent: c.ua, ip_hash: sec.ipHash(c.ip),
         assigned_to: outcome === 'answered' ? c.agent.email : (firstOwner || undefined)
       });
       await store.addNote(saved.id, line + (c.why === 'time-limit' ? ' (stopped at the 20-minute limit)' : ''), outcome === 'answered' ? c.agent.name : 'Assistant', 'call');
@@ -1031,7 +1031,7 @@ async function saveVoicemail(c, logRow, back) {
   if (back && back.leadId) { const d = await store.getLead(back.leadId); if (d && d.lead.status !== 'LOST') lead = d.lead; }
   if (lead) await store.addNote(lead.id, `Left a voice message.\n${details}`.slice(0, 5000), 'Phone', 'call');
   else {
-    lead = await store.createLead({ type: 'CALL', name: c.name || 'Website caller', email, phone, consent: true, description: [details, c.page && 'Called from: ' + c.page].filter(Boolean).join('\n\n').slice(0, 5000), landing_page: c.page || '', user_agent: c.ua, ip_hash: sec.ipHash(c.ip), assigned_to: (back && back.owner) || T.routeFor('CALL') || undefined });
+    lead = await store.createLead({ type: 'CALL', name: c.name || 'Website caller', email, phone, consent: true, description: [details, c.page && 'Called from: ' + c.page].filter(Boolean).join('\n\n').slice(0, 5000), ...(c.attr || {}), landing_page: (c.attr && c.attr.landing_page) || c.page || '', user_agent: c.ua, ip_hash: sec.ipHash(c.ip), assigned_to: (back && back.owner) || T.routeFor('CALL') || undefined });
     await store.addNote(lead.id, `Left a voice message${seconds ? ' (' + mmss(seconds) + ')' : ''}`, 'Phone', 'call');
   }
   const saved = await store.addVoicemail({ call_id: c.id, lead_id: lead.id, name: c.name || '', phone, email, topic: c.topic || '', duration_s: seconds, audio: hasAudio ? vm.audio : null, transcript, transcript_src: src, summary });
