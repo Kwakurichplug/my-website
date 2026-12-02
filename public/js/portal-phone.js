@@ -28,7 +28,7 @@
   ['click', 'touchend', 'keydown'].forEach(function (ev) { document.addEventListener(ev, unlock, { passive: true }); });
   loadTone();
   function hint(show) { var h = document.getElementById('ph-sound'); if (h) h.hidden = !show; }
-  var TOPIC = { project: '🚀 New project', support: '🛠️ Existing project / support', careers: '💼 Careers', other: '💬 General' };
+  var TOPIC = { project: 'New project', support: 'Existing project · support', careers: 'Careers', other: 'General question' };
   var remote = document.createElement('audio'); remote.autoplay = true; remote.setAttribute('playsinline', ''); document.body.appendChild(remote);
   var status = document.getElementById('ph-status');
   function setStatus(t, cls) { if (status) { status.textContent = t; status.className = 'ph-status ' + (cls || ''); } }
@@ -74,7 +74,7 @@
     var c = ringing[ids[0]];
     var r = c.returning, sub = (TOPIC[c.topic] || 'Website call');
     var more = ids.length > 1 ? '<p class="ph-in-more">+' + (ids.length - 1) + ' more call' + (ids.length > 2 ? 's' : '') + ' waiting</p>' : '';
-    inc.innerHTML = '<div class="ph-in-top"><p class="ph-in-kicker"><span class="ph-in-dot"></span>Incoming website call</p>'
+    inc.innerHTML = '<div class="ph-in-top"><p class="ph-in-brand"><svg viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M50 2 L57.5 18 L67 12 L63.5 33 L85 21 L80 40 L97 43 L84 55 L89 61 L70 69 L73 80 L54 72.5 L53 86 L53 98 L47 98 L47 86 L46 72.5 L27 80 L30 69 L11 61 L16 55 L3 43 L20 40 L15 21 L36.5 33 L33 12 L42.5 18Z"/></svg>Maple Journey</p><p class="ph-in-kicker"><span class="ph-in-dot"></span>Incoming call · maplejourney.tech</p>'
       + '<div class="ph-in-av"><span></span><span></span><b>' + initials(c.name) + '</b></div>'
       + '<h2 class="ph-in-name">' + esc(c.name || 'Website caller') + '</h2><p class="ph-in-sub">' + esc(sub) + '</p>'
       + (r && r.count ? '<p class="ph-in-back">Returning caller · ' + r.count + ' earlier call' + (r.count > 1 ? 's' : '') + (r.lastNeed ? '<br><em>Last time: ' + esc(String(r.lastNeed).slice(0, 90)) + '</em>' : '') + '</p>' : '')

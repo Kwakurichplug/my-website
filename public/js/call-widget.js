@@ -8,19 +8,32 @@
   var ws, pc, stream, rec, listening = false, speaking = false, mode = '', tick, t0, ended = false;
   var actx, vm = null, vmWait = 0; // voicemail recorder state
   function esc(t) { return String(t || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  var TOPICS = [['project', '🚀 New project'], ['support', '🛠️ Existing project or support'], ['careers', '💼 Careers'], ['other', '💬 Something else']];
+  var TOPICS = [['project', 'New project'], ['support', 'Existing project / support'], ['careers', 'Careers'], ['other', 'Something else']];
   function callerKey() { try { var k = localStorage.getItem('mj-caller'); if (!k) { var a = new Uint8Array(12); crypto.getRandomValues(a); k = Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); localStorage.setItem('mj-caller', k); } return k; } catch (e) { return ''; } }
+  // Crisp line icons (no emoji) for a native call-app look.
+  var I = {
+    phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>',
+    mic: '<svg viewBox="0 0 24 24" aria-hidden="true" class="ln"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+    micOff: '<svg viewBox="0 0 24 24" aria-hidden="true" class="ln"><path d="M9 9v2a3 3 0 0 0 5.1 2.1M15 10V6a3 3 0 0 0-5.9-.8M5 11a7 7 0 0 0 11.5 5.4M19 11a7 7 0 0 1-.4 2.3M12 18v3M3 3l18 18"/></svg>',
+    msg: '<svg viewBox="0 0 24 24" aria-hidden="true" class="ln"><circle cx="7" cy="13" r="3.2"/><circle cx="17" cy="13" r="3.2"/><path d="M7 16.2h10"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" aria-hidden="true" class="ln"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+    check: '<svg viewBox="0 0 24 24" aria-hidden="true" class="ln"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    leaf: '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 2 L57.5 18 L67 12 L63.5 33 L85 21 L80 40 L97 43 L84 55 L89 61 L70 69 L73 80 L54 72.5 L53 86 L53 98 L47 98 L47 86 L46 72.5 L27 80 L30 69 L11 61 L16 55 L3 43 L20 40 L15 21 L36.5 33 L33 12 L42.5 18Z" fill="currentColor"/></svg>'
+  };
   var m = document.createElement('div'); m.className = 'cw'; m.hidden = true; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Call Maple Journey');
   document.body.appendChild(m);
   var remote = document.createElement('audio'); remote.autoplay = true; remote.setAttribute('playsinline', ''); document.body.appendChild(remote);
-  function view(h) { m.innerHTML = '<div class="cw-card"><button type="button" class="cw-x" aria-label="Close">×</button>' + h + '</div>'; m.querySelector('.cw-x').onclick = close; }
+  function view(h) {
+    m.innerHTML = '<div class="cw-card"><div class="cwp-top"><span class="cwp-brand"><i>' + I.leaf + '</i>Maple Journey</span><span class="cwp-secure">' + I.lock + 'Secure call</span><button type="button" class="cw-x" aria-label="Close">×</button></div>' + h + '</div>';
+    m.querySelector('.cw-x').onclick = close;
+  }
   function close() { if (vm && vm.recording && !vm.sending) { vmSend(true); return; } if (!ended && ws) { tx({ t: 'hangup' }); } cleanup(); m.hidden = true; document.body.style.overflow = ''; }
   function cleanup() { ended = true; clearInterval(tick); ringback(false); stopGreeting(); stopListening(); vmStop(true); try { speechSynthesis.cancel(); } catch (e) {} if (pc) { try { pc.close(); } catch (e) {} pc = null; } if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; } if (ws) { try { ws.close(); } catch (e) {} ws = null; } }
   function tx(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
 
   function start() {
     ended = false; mode = '';
-    view('<div class="cw-ic">📞</div><h2>Call Maple Journey</h2><p>Talk to our team from your browser. It’s free and you don’t need a phone.</p><label class="cw-l" for="cw-name">Your name <span>(optional)</span></label><input id="cw-name" class="cw-in" autocomplete="name" maxlength="80" placeholder="e.g. Ama"><p class="cw-l" style="margin-top:2px">What’s it about?</p><div class="cw-topics" role="radiogroup">' + TOPICS.map(function (t, i) { return '<label class="cw-topic"><input type="radio" name="cw-topic" value="' + t[0] + '"' + (i === 0 ? ' checked' : '') + '><span>' + t[1] + '</span></label>'; }).join('') + '</div><button type="button" class="cw-go" id="cw-go">Start call</button><p class="cw-small">We’ll ask to use your microphone. If the team is busy, our assistant will answer and take a message.</p>');
+    view('<div class="cwp-hero"><div class="cwp-av sm"><b class="leaf">' + I.leaf + '</b></div><h2>Talk to our team</h2><p class="cwp-meta">A free call from your browser. No phone number needed.</p></div><label class="cw-l" for="cw-name">Your name <span>(optional)</span></label><input id="cw-name" class="cw-in" autocomplete="name" maxlength="80" placeholder="e.g. Ama"><p class="cw-l" style="margin-top:2px">What’s it about?</p><div class="cw-topics" role="radiogroup">' + TOPICS.map(function (t, i) { return '<label class="cw-topic"><input type="radio" name="cw-topic" value="' + t[0] + '"' + (i === 0 ? ' checked' : '') + '><span>' + t[1] + '</span></label>'; }).join('') + '</div><button type="button" class="cw-go cwp-go" id="cw-go">' + I.phone + '<span>Start free call</span></button><p class="cw-small">We’ll ask to use your microphone. If the team is busy, you can leave a voice message and we’ll call you back within one business day.</p>');
     m.hidden = false; document.body.style.overflow = 'hidden';
     var n = m.querySelector('#cw-name'); setTimeout(function () { n.focus(); }, 50);
     var topic = function () { var r = m.querySelector('input[name=cw-topic]:checked'); return r ? r.value : 'other'; };
@@ -45,13 +58,15 @@
     var h = m.querySelector('#cw-status'); if (h && txt) h.textContent = txt;
   }
   function dial(name, topic) {
-    view('<div class="cw-ring"><span></span><span></span><span></span></div><h2 id="cw-status">Connecting your call…</h2><p class="cw-sub" id="cw-detail">Please allow the microphone so the team can hear you.</p>'
-      + '<ol class="cw-steps"><li class="now">Connecting</li><li>Ringing the team</li><li>Talking</li></ol>'
-      + '<div class="cw-prog" aria-hidden="true"><span id="cw-bar"></span></div><p class="cw-clock" id="cw-clock">0:00</p>'
-      + '<button type="button" class="cw-end">Hang up</button><button type="button" class="cw-link" id="cw-leave" hidden>Leave a voice message instead</button>'
-      + '<p class="cw-trust">🔒 Free, private call from your browser · If we can’t pick up, leave a message and we’ll call you back within one business day.</p>');
+    view('<div class="cwp-call"><p class="cwp-state" id="cw-status">Connecting…</p>'
+      + '<div class="cwp-av ringing"><span></span><span></span><span></span><b class="leaf">' + I.leaf + '</b></div>'
+      + '<h2 class="cwp-name">Maple Journey</h2><p class="cwp-meta" id="cw-detail">Please allow the microphone so the team can hear you.</p>'
+      + '<p class="cwp-clock" id="cw-clock">0:00</p><div class="cw-prog" aria-hidden="true"><span id="cw-bar"></span></div>'
+      + '<div class="cwp-ctrls"><button type="button" class="cwp-btn" disabled>' + I.mic + '<span>Mute</span></button><button type="button" class="cw-end cwp-end" aria-label="Hang up">' + I.phone + '<span>End</span></button><button type="button" class="cwp-btn" id="cw-leave2" disabled>' + I.msg + '<span>Message</span></button></div>'
+      + '<button type="button" class="cw-link" id="cw-leave" hidden>Leave a voice message instead</button></div>');
     m.querySelector('.cw-end').onclick = close;
     m.querySelector('#cw-leave').onclick = function () { tx({ t: 'leave' }); };
+    m.querySelector('#cw-leave2').onclick = function () { tx({ t: 'leave' }); };
     // Phones only allow sound and recording that start from a tap, so unlock them now.
     try { var AC = window.AudioContext || window.webkitAudioContext; if (AC && !actx) actx = new AC(); if (actx && actx.state === 'suspended') actx.resume(); } catch (e) {}
     try { if ('speechSynthesis' in window) { var un = new SpeechSynthesisUtterance(' '); un.volume = 0; speechSynthesis.speak(un); } } catch (e) {}
@@ -68,10 +83,10 @@
   function handle(d) {
     if (d.t === 'ringing') {
       loadGreeting();
-      stage(1, 'Ringing Maple Journey…'); var dt = m.querySelector('#cw-detail'); if (dt) dt.textContent = 'We’re ringing the team now. Please stay on the line.';
+      stage(1, 'Ringing…'); var dt = m.querySelector('#cw-detail'); if (dt) dt.textContent = 'We’re ringing the team now. Please stay on the line.';
       ringback(true); var t0r = Date.now(); clearInterval(tick);
       tick = setInterval(function () { var s = Math.floor((Date.now() - t0r) / 1000), c = m.querySelector('#cw-clock'); if (c) c.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); var bar = m.querySelector('#cw-bar'); if (bar && vmWait) bar.style.width = Math.min(100, (Date.now() - t0r) / (vmWait * 10)) + '%'; }, 250);
-      setTimeout(function () { var l = m.querySelector('#cw-leave'); if (l && mode === '') l.hidden = false; }, 6000);
+      setTimeout(function () { var l = m.querySelector('#cw-leave'), l2 = m.querySelector('#cw-leave2'); if (mode !== '') return; if (l) l.hidden = false; if (l2) l2.disabled = false; }, 6000);
     }
     else if (d.t === 'rung') {
       vmWait = d.waitS || 28; var dt2 = m.querySelector('#cw-detail');
@@ -80,13 +95,25 @@
     else if (d.t === 'voicemail') { voicemail(d); }
     else if (d.t === 'answered') {
       ringback(false); clearInterval(tick); mode = 'live'; t0 = Date.now();
-      view('<div class="cw-av">' + esc(String(d.agent || '?').charAt(0)) + '</div><p class="cw-live"><span></span>Connected</p><h2>You’re talking with ' + esc(d.agent) + '</h2><p class="cw-sub">from Maple Journey Technologies</p><p class="cw-time">00:00</p><div class="cw-row"><button type="button" class="cw-mute">Mute</button><button type="button" class="cw-end">Hang up</button></div>' + (stream ? '' : '<p class="cw-small">Your microphone is off, so they can’t hear you. Allow it in your browser and call again, or use WhatsApp.</p>'));
+      view('<div class="cwp-call live"><p class="cwp-state on"><i></i>Connected</p>'
+        + '<div class="cwp-av live" id="cw-av"><b>' + esc(String(d.agent || '?').charAt(0)) + '</b></div>'
+        + '<h2 class="cwp-name">You’re talking with ' + esc(d.agent) + '</h2><p class="cwp-meta">' + esc(d.title ? d.title + ' · ' : '') + 'Maple Journey Technologies</p>'
+        + '<p class="cw-time cwp-clock">00:00</p>'
+        + '<div class="cwp-ctrls"><button type="button" class="cwp-btn cw-mute" aria-pressed="false">' + I.mic + '<span>Mute</span></button><button type="button" class="cw-end cwp-end" aria-label="Hang up">' + I.phone + '<span>End</span></button></div>'
+        + (stream ? '' : '<p class="cw-small">Your microphone is off, so they can’t hear you. Allow it in your browser and call again, or use WhatsApp.</p>') + '</div>');
       m.querySelector('.cw-end').onclick = close;
-      m.querySelector('.cw-mute').onclick = function (e) { var tr = stream && stream.getAudioTracks()[0]; if (!tr) return; tr.enabled = !tr.enabled; e.target.textContent = tr.enabled ? 'Mute' : 'Unmute'; };
+      m.querySelector('.cw-mute').onclick = function () { var b = this, tr = stream && stream.getAudioTracks()[0]; if (!tr) return; tr.enabled = !tr.enabled; b.setAttribute('aria-pressed', String(!tr.enabled)); b.classList.toggle('on', !tr.enabled); b.innerHTML = (tr.enabled ? I.mic : I.micOff) + '<span>' + (tr.enabled ? 'Mute' : 'Unmute') + '</span>'; };
       tick = setInterval(function () { var s = Math.round((Date.now() - t0) / 1000), el = m.querySelector('.cw-time'); if (el) el.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }, 1000);
       pc = new RTCPeerConnection(ICE);
       if (stream) stream.getTracks().forEach(function (t) { pc.addTrack(t, stream); });
-      pc.ontrack = function (e) { remote.srcObject = e.streams[0]; remote.play().catch(function () {}); };
+      pc.ontrack = function (e) {
+        remote.srcObject = e.streams[0]; remote.play().catch(function () {});
+        try {
+          if (!actx) return; var an = actx.createAnalyser(); an.fftSize = 512; actx.createMediaStreamSource(e.streams[0]).connect(an);
+          var buf = new Uint8Array(an.fftSize), lv = 0;
+          (function loop() { if (mode !== 'live') return; an.getByteTimeDomainData(buf); var sum = 0; for (var i = 0; i < buf.length; i += 4) { var v = (buf[i] - 128) / 128; sum += v * v; } lv = lv * 0.7 + Math.min(1, Math.sqrt(sum / (buf.length / 4)) * 5) * 0.3; var av = m.querySelector('#cw-av'); if (av) av.style.setProperty('--lvl', lv.toFixed(3)); requestAnimationFrame(loop); })();
+        } catch (x) {}
+      };
       pc.onicecandidate = function (e) { if (e.candidate) tx({ t: 'signal', data: { candidate: e.candidate } }); };
     }
     else if (d.t === 'signal' && pc) {
@@ -271,7 +298,7 @@
   function sent() {
     if (m.querySelector('#vm-done')) return;
     cleanup();
-    view('<div class="vm-ok" id="vm-done" aria-hidden="true">✓</div><h2>Message sent</h2><p>Thank you. The Maple Journey team has your message and will get back to you within one business day.</p><button type="button" class="cw-go" id="cw-close">Done</button>');
+    view('<div class="cwp-av sm ok" id="vm-done" aria-hidden="true"><b>' + I.check + '</b></div><h2>Message sent</h2><p>Thank you. The Maple Journey team has your message and will get back to you within one business day.</p><button type="button" class="cw-go cwp-go" id="cw-close"><span>Done</span></button>');
     m.querySelector('#cw-close').onclick = function () { m.hidden = true; document.body.style.overflow = ''; };
   }
   function line(who, t) { var log = m.querySelector('#cw-log'); if (!log) return; var p = document.createElement('p'); p.className = 'cw-' + who; p.textContent = t; log.appendChild(p); log.scrollTop = log.scrollHeight; }
@@ -298,7 +325,7 @@
     } catch (e) { listening = false; }
   }
   function stopListening() { if (rec) { try { rec.abort(); } catch (e) {} } listening = false; }
-  function done(msg) { cleanup(); view('<div class="cw-ic">✅</div><h2>' + esc(msg) + '</h2><p>You can also reach us on WhatsApp or through the contact form any time.</p><button type="button" class="cw-go" id="cw-close">Close</button>'); m.querySelector('#cw-close').onclick = function () { m.hidden = true; document.body.style.overflow = ''; }; }
+  function done(msg) { cleanup(); view('<div class="cwp-hero"><div class="cwp-av sm ok"><b>' + I.check + '</b></div><h2>' + esc(msg) + '</h2><p class="cwp-meta">You can also reach us on WhatsApp or through the contact form any time.</p></div><button type="button" class="cw-go cwp-go" id="cw-close"><span>Close</span></button>'); m.querySelector('#cw-close').onclick = function () { m.hidden = true; document.body.style.overflow = ''; }; }
   m.addEventListener('click', function (e) { if (e.target === m) close(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !m.hidden) close(); });
   if ('speechSynthesis' in window) speechSynthesis.getVoices();
