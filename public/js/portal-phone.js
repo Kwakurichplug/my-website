@@ -5,6 +5,13 @@
   function el(h) { var d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; }
   function esc(t) { return String(t || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   var box = el('<div class="ph-box" hidden role="dialog" aria-live="assertive"></div>'); document.body.appendChild(box);
+  // Loud ringtone (loops until answered). Browsers only allow sound after the first tap on the page.
+  var tone = new Audio('/sounds/ring.wav'); tone.loop = true; tone.volume = 1; tone.preload = 'auto';
+  var unlocked = false;
+  function unlock() { if (unlocked) return; tone.muted = true; var p = tone.play(); if (p && p.then) p.then(function () { tone.pause(); tone.currentTime = 0; tone.muted = false; unlocked = true; hint(false); }).catch(function () {}); else { tone.pause(); tone.muted = false; unlocked = true; } }
+  ['click', 'touchstart', 'keydown'].forEach(function (ev) { document.addEventListener(ev, unlock, { passive: true }); });
+  function hint(show) { var h = document.getElementById('ph-sound'); if (h) h.hidden = !show; }
+  var TOPIC = { project: '🚀 New project', support: '🛠️ Existing project / support', careers: '💼 Careers', other: '💬 General' };
   var remote = document.createElement('audio'); remote.autoplay = true; remote.setAttribute('playsinline', ''); document.body.appendChild(remote);
   var status = document.getElementById('ph-status');
   function setStatus(t, cls) { if (status) { status.textContent = t; status.className = 'ph-status ' + (cls || ''); } }
@@ -21,11 +28,17 @@
   function tx(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
 
   function ringSound(on) {
-    clearInterval(ringTimer); if (!on) return;
+    clearInterval(ringTimer);
+    if (!on) { try { tone.pause(); tone.currentTime = 0; } catch (e) {} if (navigator.vibrate) navigator.vibrate(0); return; }
+    if (navigator.vibrate) navigator.vibrate([700, 300, 700, 300, 700, 300, 700, 300, 700]);
+    var p; try { tone.currentTime = 0; p = tone.play(); } catch (e) {}
+    if (p && p.then) { p.then(function () { }).catch(function () { hint(true); beeps(); }); return; }
+    beeps();
+  }
+  function beeps() {
     try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
-    function beep() { [0, 0.35].forEach(function (t) { var o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(audioCtx.destination); g.gain.setValueAtTime(0.0001, audioCtx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.25, audioCtx.currentTime + t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + t + 0.3); o.start(audioCtx.currentTime + t); o.stop(audioCtx.currentTime + t + 0.32); }); }
+    function beep() { [0, 0.35].forEach(function (t) { var o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(audioCtx.destination); g.gain.setValueAtTime(0.0001, audioCtx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.9, audioCtx.currentTime + t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + t + 0.3); o.start(audioCtx.currentTime + t); o.stop(audioCtx.currentTime + t + 0.32); }); }
     beep(); ringTimer = setInterval(beep, 2000);
-    if (navigator.vibrate) navigator.vibrate([300, 200, 300]);
   }
   function showRing() {
     var ids = Object.keys(ringing);
@@ -33,7 +46,8 @@
     if (!ids.length) { box.hidden = true; ringSound(false); return; }
     var c = ringing[ids[0]];
     box.className = 'ph-box ringing';
-    box.innerHTML = '<div class="ph-ico">📞</div><div class="ph-txt"><b>Incoming website call</b><span>' + esc(c.name || 'Visitor') + (c.page ? ' · from ' + esc(c.page) : '') + '</span></div><div class="ph-btns"><button type="button" class="ph-answer">Answer</button><button type="button" class="ph-ignore">Ignore</button></div>';
+    var r = c.returning, sub = (TOPIC[c.topic] || 'Website call') + (r && r.count ? ' · returning caller (' + r.count + ' earlier call' + (r.count > 1 ? 's' : '') + ')' : '');
+    box.innerHTML = '<div class="ph-ico">📞</div><div class="ph-txt"><b>' + esc(c.name || 'Incoming call') + '</b><span>' + esc(sub) + '</span>' + (r && r.lastNeed ? '<em>Last time: ' + esc(String(r.lastNeed).slice(0, 90)) + (r.lastRef ? ' (' + esc(r.lastRef) + ')' : '') + '</em>' : '') + '</div><div class="ph-btns"><button type="button" class="ph-answer">Answer</button><button type="button" class="ph-ignore">Ignore</button></div>';
     box.hidden = false; ringSound(true);
     box.querySelector('.ph-answer').onclick = function () { answer(c.id); };
     box.querySelector('.ph-ignore').onclick = function () { delete ringing[c.id]; showRing(); };
@@ -78,4 +92,5 @@
   }
   if ('WebSocket' in window && window.RTCPeerConnection) connect(); else setStatus('This browser can’t take calls. Use Chrome or Safari.', 'off');
   document.addEventListener('click', function () { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) {} }, { once: true });
+  setTimeout(function () { if (!unlocked) hint(true); }, 800);
 })();

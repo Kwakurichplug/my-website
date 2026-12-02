@@ -23,7 +23,7 @@ const PUBLIC = path.join(__dirname, 'public');
 const store = createStore();
 
 // ---------- helpers ----------
-const MIME = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.pdf': 'application/pdf', '.woff2': 'font/woff2', '.webp': 'image/webp' };
+const MIME = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.pdf': 'application/pdf', '.woff2': 'font/woff2', '.webp': 'image/webp', '.wav': 'audio/wav' };
 
 const CSP = ["default-src 'self'", "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com", "style-src 'self' 'unsafe-inline'", "font-src 'self'", "img-src 'self' data: https://www.google-analytics.com https://www.googletagmanager.com", "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com", "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'"].join('; ');
 
@@ -588,6 +588,9 @@ const server = http.createServer((req, res) => {
 });
 
 // ---------- web calls (website "Call us" + portal phone + AI receptionist) ----------
+const CALL_TOPIC = { project: 'New project', support: 'Existing project / support', careers: 'Careers', other: 'Something else' };
+const CALLS_TARGETS = topic => { const r = T.settings(); return [...new Set([topic === 'project' ? T.routeFor('PROJECT') : topic === 'support' ? (r.handover_won || T.routeFor('CALL')) : topic === 'careers' ? T.routeFor('CAREERS') : T.routeFor('CALL')].filter(Boolean))]; };
+
 const CALLS = require('./lib/calls').attach(server, {
   // The portal page hands its phone connection a short-lived signed pass (?k=), because the
   // session cookie isn't always passed along on WebSocket upgrades through the edge network.
@@ -605,11 +608,22 @@ const CALLS = require('./lib/calls').attach(server, {
     if (!ok) console.warn('[calls] connection refused: origin', o || '(none)', 'host', req.headers.host);
     return ok;
   },
+  // Who is rung first for each kind of call. A returning caller's own contact comes first.
+  targetsFor: topic => CALLS_TARGETS(topic),
+  // Recognise a returning caller from the private id their browser keeps.
+  history: async c => {
+    if (!storeReady || !c.callerKey) return null;
+    const past = await store.callsByCaller(c.callerKey, 20); if (!past.length) return null;
+    const withLead = past.find(x => x.lead_id); const d = withLead ? await store.getLead(withLead.lead_id) : null;
+    const h = { count: past.length, name: (past.find(x => x.name) || {}).name || '', lastAt: past[0].started_at, lastNeed: (past.find(x => x.note) || {}).note || '', lastRef: d ? d.lead.ref : '', lastStatus: d ? d.lead.status : '', leadId: d ? d.lead.id : '', owner: d ? d.lead.assigned_to : '', phone: (past.find(x => x.phone) || {}).phone || '', email: (past.find(x => x.email) || {}).email || '' };
+    return h;
+  },
   rateLimit: sec.rateLimit, ipOf: clientIp, assistant: require('./lib/assistant'), firstName: n => String(n || '').trim().split(/\s+/)[0],
   // Ring every active team member's phone too (push + in-app), so someone can jump into the portal.
   onRing: async (c) => {
     if (!storeReady) return;
-    await notify(T.active().map(u => u.email), { kind: 'call', link: '/admin/phone', title: `📞 Incoming website call${c.name ? ' from ' + c.name : ''}`, body: 'Open the portal to answer. The assistant picks up after 20 seconds.' });
+    const back = c.returning && c.returning.count ? ` · returning caller` : '';
+    await notify(T.active().map(u => u.email), { kind: 'call', link: '/admin/phone', title: `📞 Incoming call${c.name ? ' from ' + c.name : ''}`, body: `${CALL_TOPIC[c.topic] || 'Website call'}${back}. Open the portal to answer. The assistant picks up after about 30 seconds.` });
   },
   onCallEnded: async (c) => {
     if (!storeReady) return;
@@ -621,7 +635,8 @@ const CALLS = require('./lib/calls').attach(server, {
     const dur = s => s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`;
     const spoke = c.log.some(l => l.who === 'caller');
     const outcome = c.was === 'live' ? 'answered' : c.was === 'ai' && spoke ? 'assistant' : 'missed';
-    const logRow = { started_at: new Date(ringStart).toISOString(), ended_at: new Date(end).toISOString(), outcome, name: c.name || '', phone: f.phone || '', email: f.email || '', page: c.page || '', agent_email: c.was === 'live' ? c.agent.email : '', talk_s: outcome === 'missed' ? 0 : talk, ring_s: ring, note: outcome === 'missed' ? (c.was === 'ai' ? 'Hung up while the assistant was greeting them' : 'Hung up before anyone answered') : '' };
+    const back = c.returning && c.returning.count ? c.returning : null;
+    const logRow = { caller_key: c.callerKey || '', topic: c.topic || '', is_return: !!back, started_at: new Date(ringStart).toISOString(), ended_at: new Date(end).toISOString(), outcome, name: c.name || '', phone: f.phone || '', email: f.email || '', page: c.page || '', agent_email: c.was === 'live' ? c.agent.email : '', talk_s: outcome === 'missed' ? 0 : talk, ring_s: ring, note: outcome === 'missed' ? (c.was === 'ai' ? 'Hung up while the assistant was greeting them' : 'Hung up before anyone answered') : '' };
     if (outcome === 'missed') {
       await store.addCall(logRow);
       await notify(T.active().map(u => u.email), { kind: 'call', link: '/admin/phone?f=missed', title: `Missed website call${c.name ? ' from ' + c.name : ''}`, body: logRow.note + '.' });
@@ -632,16 +647,28 @@ const CALLS = require('./lib/calls').attach(server, {
     const AI = require('./lib/assistant');
     if (outcome === 'assistant' && AI.configured()) summary = await AI.summarizeCall(transcript).catch(() => '');
     const line = outcome === 'answered' ? `Answered by ${c.agent.name} · ${dur(talk)}` : `Answered by the assistant · ${dur(talk)}`;
-    const saved = await store.createLead({
-      type: 'CALL', name: c.name || 'Website caller', email: f.email || '', phone: f.phone || '', consent: true,
-      description: [line, summary && 'Summary: ' + summary, f.need && 'What they need: ' + f.need, c.page && 'Called from: ' + c.page, outcome === 'assistant' && transcript && '— Transcript —\n' + transcript].filter(Boolean).join('\n\n').slice(0, 5000),
-      landing_page: c.page || '', user_agent: c.ua, ip_hash: sec.ipHash(c.ip),
-      assigned_to: outcome === 'answered' ? c.agent.email : (T.routeFor('CALL') || undefined)
-    });
+    const topicLine = 'About: ' + (CALL_TOPIC[c.topic] || 'Website call');
+    const details = [line, topicLine, summary && 'Summary: ' + summary, f.need && 'What they need: ' + f.need, (f.phone || f.email) && 'Contact: ' + [f.phone, f.email].filter(Boolean).join(', '), outcome === 'assistant' && transcript && '— Transcript —\n' + transcript].filter(Boolean).join('\n\n');
+    // A returning customer's call is added to their existing lead, so their whole story stays in one place.
+    let saved = null;
+    if (back && back.leadId) { const d = await store.getLead(back.leadId); if (d && d.lead.status !== 'LOST') saved = d.lead; }
+    if (saved) {
+      await store.addNote(saved.id, `Called again (${back.count + 1}${back.count === 1 ? 'nd' : back.count === 2 ? 'rd' : 'th'} call).\n${details}`.slice(0, 5000), outcome === 'answered' ? c.agent.name : 'Assistant', 'call');
+      if (outcome === 'answered' && saved.assigned_to !== c.agent.email) await store.setLeadFields(saved.id, { assigned_to: c.agent.email });
+    } else {
+      const firstOwner = (back && back.owner) || (CALLS_TARGETS(c.topic)[0]) || T.routeFor('CALL');
+      saved = await store.createLead({
+        type: 'CALL', name: c.name || 'Website caller', email: f.email || (back && back.email) || '', phone: f.phone || (back && back.phone) || '', consent: true,
+        description: [details, c.page && 'Called from: ' + c.page].filter(Boolean).join('\n\n').slice(0, 5000),
+        landing_page: c.page || '', user_agent: c.ua, ip_hash: sec.ipHash(c.ip),
+        assigned_to: outcome === 'answered' ? c.agent.email : (firstOwner || undefined)
+      });
+      await store.addNote(saved.id, line + (c.why === 'time-limit' ? ' (stopped at the 20-minute limit)' : ''), outcome === 'answered' ? c.agent.name : 'Assistant', 'call');
+    }
     await store.addCall({ ...logRow, lead_id: saved.id, note: summary || f.need || '' });
-    await store.addNote(saved.id, line + (c.why === 'time-limit' ? ' (stopped at the 20-minute limit)' : ''), outcome === 'answered' ? c.agent.name : 'Assistant', 'call');
     const a = T.byEmail(saved.assigned_to);
-    await notify([saved.assigned_to, T.settings().cc_owner ? (T.owner() || {}).email : null], { kind: 'lead_new', link: `/admin/leads/${saved.id}`, title: `Website call: ${saved.name}`, body: `${saved.ref ? saved.ref + ' · ' : ''}${line}.${f.phone || f.email ? ' Contact: ' + [f.phone, f.email].filter(Boolean).join(', ') : ''}` });
+    if (outcome === 'answered' && saved.assigned_to !== c.agent.email) saved.assigned_to = c.agent.email;
+    await notify([saved.assigned_to, T.settings().cc_owner ? (T.owner() || {}).email : null], { kind: 'lead_new', link: `/admin/leads/${saved.id}`, title: `${back ? 'Returning caller' : 'Website call'}: ${saved.name}`, body: `${saved.ref ? saved.ref + ' · ' : ''}${line}.${f.phone || f.email ? ' Contact: ' + [f.phone, f.email].filter(Boolean).join(', ') : ''}` });
     if (outcome === 'assistant' && a) { const M = require('./lib/mail'); M.send({ to: T.inbox(a), ...M.teamAlert(saved, a) }).catch(() => {}); }
   }
 });
@@ -667,7 +694,7 @@ async function notify(emails, n) {
     const PUSH = require('./lib/push');
     if (to.length && PUSH.configured()) for (const e of to) {
       const unread = await store.unreadCount(e).catch(() => undefined);
-      PUSH.sendTo(store, e, { title: n.title, body: n.body, url: n.link || '/admin/notifications', tag: (n.link || n.kind).replace(/\W+/g, '-'), urgent: n.kind === 'overdue' || n.kind === 'email_failed' || n.kind === 'lead_new', unread }).catch(err => console.warn('[push]', err.message));
+      PUSH.sendTo(store, e, { title: n.title, body: n.body, url: n.link || '/admin/notifications', tag: (n.link || n.kind).replace(/\W+/g, '-'), urgent: n.kind === 'overdue' || n.kind === 'email_failed' || n.kind === 'lead_new' || n.kind === 'call', unread }).catch(err => console.warn('[push]', err.message));
     }
   } catch (e) { console.error('[notify]', e.message); }
 }

@@ -7,6 +7,8 @@
   var ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var ws, pc, stream, rec, listening = false, speaking = false, mode = '', tick, t0, ended = false;
   function esc(t) { return String(t || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var TOPICS = [['project', '🚀 New project'], ['support', '🛠️ Existing project or support'], ['careers', '💼 Careers'], ['other', '💬 Something else']];
+  function callerKey() { try { var k = localStorage.getItem('mj-caller'); if (!k) { var a = new Uint8Array(12); crypto.getRandomValues(a); k = Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); localStorage.setItem('mj-caller', k); } return k; } catch (e) { return ''; } }
   var m = document.createElement('div'); m.className = 'cw'; m.hidden = true; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', 'Call Maple Journey');
   document.body.appendChild(m);
   var remote = document.createElement('audio'); remote.autoplay = true; remote.setAttribute('playsinline', ''); document.body.appendChild(remote);
@@ -17,18 +19,19 @@
 
   function start() {
     ended = false; mode = '';
-    view('<div class="cw-ic">📞</div><h2>Call Maple Journey</h2><p>Talk to our team from your browser. It’s free and you don’t need a phone.</p><label class="cw-l" for="cw-name">Your name <span>(optional)</span></label><input id="cw-name" class="cw-in" autocomplete="name" maxlength="80" placeholder="e.g. Ama"><button type="button" class="cw-go" id="cw-go">Start call</button><p class="cw-small">We’ll ask to use your microphone. If the team is busy, our assistant will answer and take a message.</p>');
+    view('<div class="cw-ic">📞</div><h2>Call Maple Journey</h2><p>Talk to our team from your browser. It’s free and you don’t need a phone.</p><label class="cw-l" for="cw-name">Your name <span>(optional)</span></label><input id="cw-name" class="cw-in" autocomplete="name" maxlength="80" placeholder="e.g. Ama"><p class="cw-l" style="margin-top:2px">What’s it about?</p><div class="cw-topics" role="radiogroup">' + TOPICS.map(function (t, i) { return '<label class="cw-topic"><input type="radio" name="cw-topic" value="' + t[0] + '"' + (i === 0 ? ' checked' : '') + '><span>' + t[1] + '</span></label>'; }).join('') + '</div><button type="button" class="cw-go" id="cw-go">Start call</button><p class="cw-small">We’ll ask to use your microphone. If the team is busy, our assistant will answer and take a message.</p>');
     m.hidden = false; document.body.style.overflow = 'hidden';
     var n = m.querySelector('#cw-name'); setTimeout(function () { n.focus(); }, 50);
-    m.querySelector('#cw-go').onclick = function () { dial(n.value.trim()); };
-    n.onkeydown = function (e) { if (e.key === 'Enter') dial(n.value.trim()); };
+    var topic = function () { var r = m.querySelector('input[name=cw-topic]:checked'); return r ? r.value : 'other'; };
+    m.querySelector('#cw-go').onclick = function () { dial(n.value.trim(), topic()); };
+    n.onkeydown = function (e) { if (e.key === 'Enter') dial(n.value.trim(), topic()); };
   }
-  function dial(name) {
+  function dial(name, topic) {
     view('<div class="cw-ring"><span></span><span></span><span></span></div><h2>Calling the team…</h2><p>Please allow the microphone so we can hear you.</p><button type="button" class="cw-end">Hang up</button>');
     m.querySelector('.cw-end').onclick = close;
     var go = function () {
       ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/rt/call');
-      ws.onopen = function () { tx({ t: 'start', name: name, page: location.pathname, speech: !!SR }); };
+      ws.onopen = function () { tx({ t: 'start', name: name, topic: topic || 'other', key: callerKey(), page: location.pathname, speech: !!SR }); };
       ws.onmessage = function (e) { var d; try { d = JSON.parse(e.data); } catch (x) { return; } handle(d); };
       ws.onclose = function () { if (!ended) done('The call ended.'); };
       ws.onerror = function () { if (!ended) done('We couldn’t connect the call. Please try WhatsApp or our contact form.'); };

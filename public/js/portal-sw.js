@@ -8,7 +8,7 @@ self.addEventListener('push', e => {
   const title = d.title || 'Maple Journey portal';
   const jobs = [self.registration.showNotification(title, {
     body: d.body || '', tag: d.tag || undefined, renotify: !!d.tag, requireInteraction: !!d.urgent,
-    icon: '/android-chrome-192.png', badge: '/favicon-96.png', vibrate: [140, 70, 140],
+    icon: '/android-chrome-192.png', badge: '/favicon-96.png', vibrate: d.urgent ? [600, 250, 600, 250, 600, 250, 600] : [140, 70, 140], silent: false,
     timestamp: Date.now(), data: { url: d.url || '/admin' }
   })];
   if (self.navigator && 'setAppBadge' in self.navigator && typeof d.unread === 'number') jobs.push(d.unread ? self.navigator.setAppBadge(d.unread) : self.navigator.clearAppBadge());

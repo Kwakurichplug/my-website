@@ -487,6 +487,7 @@ function phone({ user, online, calls, all, filter }) {
   return shell({ title: 'Phone', user, active: 'phone', body: html`
 <div class="sec-head" style="margin-bottom:16px"><div class="stack" style="gap:4px"><h1 class="adm-h1">Phone</h1><p class="muted" style="margin:0">Website calls ring for everyone signed in. First to tap Answer gets the call.</p></div>
 <a class="btn btn-outline btn-sm" href="/contact" target="_blank" rel="noopener">Make a test call</a></div>
+<button type="button" class="ph-sound" id="ph-sound" hidden>🔊 Tap here once to turn on the ringtone</button>
 <div class="ph-card card" data-tour="phstatus"><span class="ph-live-dot" aria-hidden="true"></span><div style="flex:1"><p class="ph-status" id="ph-status">Connecting…</p><p class="muted" style="margin:2px 0 0">${others.length ? html`Also online: ${others.join(', ')}` : 'You’re the only one online right now.'}</p></div></div>
 <div class="ph-stats">
 <div><b>${count('', Date.parse(today + 'T00:00:00Z'))}</b><span>Today</span></div>
@@ -498,7 +499,7 @@ function phone({ user, online, calls, all, filter }) {
 <nav class="chips" aria-label="Filter calls">${chip('', 'All', all.length)}${chip('answered', 'Answered', count('answered'))}${chip('assistant', 'Assistant', count('assistant'))}${chip('missed', 'Missed', count('missed'))}</nav>
 <div class="card ph-log" data-tour="phlog">${groups.length ? groups.map(g => html`<h2 class="ph-day">${dayLabel(g.k)}</h2><ul>${g.items.map(c => { const m = META[c.outcome] || META.missed; const wa = String(c.phone || '').replace(/[^0-9]/g, '');
   return html`<li class="ph-row ${m.cls}"><span class="ph-ic" aria-hidden="true">${m.ic}</span>
-<div class="ph-main"><b>${c.name || 'Website caller'}</b><span>${m.what(c)}${c.phone ? ' · ' + c.phone : ''}${c.email ? ' · ' + c.email : ''}</span>${c.note ? html`<em>${String(c.note).slice(0, 140)}</em>` : ''}</div>
+<div class="ph-main"><b>${c.name || 'Website caller'}${c.is_return ? html`<span class="ph-tag">Returning</span>` : ''}</b><span>${({ project: 'New project · ', support: 'Support · ', careers: 'Careers · ' })[c.topic] || ''}${m.what(c)}${c.phone ? ' · ' + c.phone : ''}${c.email ? ' · ' + c.email : ''}</span>${c.note ? html`<em>${String(c.note).slice(0, 140)}</em>` : ''}</div>
 <div class="ph-side"><time>${time(c.started_at)}</time><span class="ph-acts">${c.lead_id ? html`<a href="/admin/leads/${c.lead_id}" class="ph-act">Open</a>` : ''}${wa.length >= 8 ? html`<a href="https://wa.me/${wa}" class="ph-act wa" rel="noopener">WhatsApp</a>` : ''}</span></div></li>`; })}</ul>`) : html`<div class="ph-empty"><span aria-hidden="true">📞</span><b>${filter ? 'No calls here yet' : 'No calls yet'}</b><p>When customers tap “Call us” on the website, every call appears here: answered, taken by the assistant, or missed.</p></div>`}</div>` });
 }
 
