@@ -30,7 +30,7 @@ const CSP = ["default-src 'self'", "script-src 'self' 'unsafe-inline' https://ww
 function baseHeaders(extra = {}) {
   return {
     'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin',
-    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()', 'Content-Security-Policy': CSP,
+    'Permissions-Policy': 'camera=(), microphone=(self), geolocation=()', 'Content-Security-Policy': CSP,
     ...(PROD ? { 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' } : {}), ...extra
   };
 }
@@ -264,6 +264,7 @@ async function handle(req, res) {
       if (user.must_change && p !== '/admin/settings') return redirect(res, '/admin/settings?error=' + encodeURIComponent('Welcome! Please set your own password to continue.'));
       if (storeReady) user.unread = await store.unreadCount(user.email).catch(() => 0);
       user.hello = q.hello === '1';
+      if (p === '/admin/phone') return sendHtml(req, res, A.phone({ user, online: CALLS.online(), recent: storeReady ? (await store.listLeads({ q: '' })).filter(l => l.type === 'CALL').slice(0, 20) : [] }), 200, nc);
       if (p === '/admin/library') return sendHtml(req, res, A.library({ user }), 200, nc);
       const lib = p.match(/^\/admin\/library\/([a-z0-9-]{2,40})$/);
       if (lib) { const page = A.libraryDoc({ user, slug: lib[1] }); if (page) return sendHtml(req, res, page, 200, nc); }
@@ -580,6 +581,46 @@ const server = http.createServer((req, res) => {
     console.error(err);
     if (!res.headersSent) send(req, res, err.status || 500, err.status === 413 ? 'Request too large' : 'Something went wrong', 'text/plain; charset=utf-8');
   });
+});
+
+// ---------- web calls (website "Call us" + portal phone + AI receptionist) ----------
+const CALLS = require('./lib/calls').attach(server, {
+  userFromReq: req => { const u = currentUser(req); return u && !u.must_change ? u : null; },
+  sameOrigin: req => { const o = req.headers.origin || ''; try { return !!o && new URL(o).host === req.headers.host; } catch { return false; } },
+  rateLimit: sec.rateLimit, ipOf: clientIp, assistant: require('./lib/assistant'), firstName: n => String(n || '').trim().split(/\s+/)[0],
+  // Ring every active team member's phone too (push + in-app), so someone can jump into the portal.
+  onRing: async (c) => {
+    if (!storeReady) return;
+    await notify(T.active().map(u => u.email), { kind: 'call', link: '/admin/phone', title: `📞 Incoming website call${c.name ? ' from ' + c.name : ''}`, body: 'Open the portal to answer. The assistant picks up after 20 seconds.' });
+  },
+  onCallEnded: async (c) => {
+    if (!storeReady) return;
+    const f = c.ai.fields || {};
+    const secs = Math.round(((c.endedAt || Date.now()) - (c.answeredAt || c.started)) / 1000);
+    const dur = secs >= 60 ? `${Math.floor(secs / 60)} min ${secs % 60} s` : `${secs} s`;
+    const transcript = c.log.map(l => `${l.who === 'caller' ? (c.name || 'Caller') : l.who === 'assistant' ? 'Assistant' : '•'}: ${l.text}`).join('\n');
+    const spoke = c.log.some(l => l.who === 'caller');
+    if (c.was === 'ringing' && !spoke) {
+      // Hung up before anyone (or the assistant) answered: still worth a note to the team.
+      await notify(T.active().map(u => u.email), { kind: 'call', link: '/admin/phone', title: `Missed website call${c.name ? ' from ' + c.name : ''}`, body: 'They hung up before anyone answered.' });
+      return;
+    }
+    let summary = '';
+    const AI = require('./lib/assistant');
+    if (c.was === 'ai' && spoke && AI.configured()) summary = await AI.summarizeCall(transcript).catch(() => '');
+    const outcome = c.was === 'live' ? `Answered by ${c.agent.name} · ${dur}` : `Answered by the assistant · ${dur}`;
+    const lead = {
+      type: 'CALL', name: c.name || 'Website caller', email: f.email || '', phone: f.phone || '', consent: true,
+      description: [outcome, summary && 'Summary: ' + summary, f.need && 'What they need: ' + f.need, c.page && 'Called from: ' + c.page, transcript && '— Transcript —\n' + transcript].filter(Boolean).join('\n\n').slice(0, 5000),
+      landing_page: c.page || '', user_agent: c.ua, ip_hash: sec.ipHash(c.ip),
+      assigned_to: c.was === 'live' ? c.agent.email : (T.routeFor('CALL') || undefined)
+    };
+    const saved = await store.createLead(lead);
+    await store.addNote(saved.id, outcome + (c.why === 'time-limit' ? ' (stopped at the 20-minute limit)' : ''), c.was === 'live' ? c.agent.name : 'Assistant', 'call');
+    const a = T.byEmail(saved.assigned_to);
+    await notify([saved.assigned_to, T.settings().cc_owner ? (T.owner() || {}).email : null], { kind: 'lead_new', link: `/admin/leads/${saved.id}`, title: `Website call: ${saved.name}`, body: `${saved.ref ? saved.ref + ' · ' : ''}${outcome}.${f.phone || f.email ? ' Contact: ' + [f.phone, f.email].filter(Boolean).join(', ') : ' No contact details left.'}` });
+    if (c.was === 'ai' && a) { const M = require('./lib/mail'); M.send({ to: T.inbox(a), ...M.teamAlert(saved, a) }).catch(() => {}); }
+  }
 });
 
 // Start serving straight away; the database connects in the background and keeps

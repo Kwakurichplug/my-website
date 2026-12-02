@@ -41,7 +41,7 @@ function shell({ title, body, user, active = '', hello = false, page = '' }) {
 <body class="admin" data-page="${page || active}">${user && (hello || user.hello) ? splash(user) : ''}
 <div class="adm-bar"><div class="wrap"><a class="brand" href="/admin" style="color:#fff;gap:14px"><img src="/img/logo-white.svg" alt="${company.name}" width="140" height="38"><span class="adm-tag">Portal</span></a>
 ${user ? html`<form method="post" action="/admin/logout" class="adm-user"><span><b>${user.name}</b>${user.title ? html`<small>${user.title}</small>` : ''}</span><button class="btn btn-ghost-white" style="min-height:38px">Sign out</button></form>` : ''}</div>
-${user ? html`<nav class="adm-nav" aria-label="Portal"><div class="wrap">${link('/admin', 'My queue', 'mine')}${own ? html`${link('/admin?view=all', 'All leads', 'all')}${link('/admin/team', 'Team & routing', 'team')}` : ''}${link('/admin/assistant', 'Assistant', 'assistant')}${raw(String(link('/admin/library', 'Library', 'library')).replace('<a ', '<a data-tour="library" '))}${link('/admin/settings', 'My settings', 'settings')}<a href="/admin/notifications" data-tour="alerts" class="adm-bell ${active === 'notes' ? 'on' : ''}" aria-label="Notifications${user.unread ? ', ' + user.unread + ' unread' : ''}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="adm-count" id="adm-count" ${user.unread ? '' : raw('hidden')}>${user.unread > 99 ? '99+' : String(user.unread || 0)}</span></a></div></nav>
+${user ? html`<nav class="adm-nav" aria-label="Portal"><div class="wrap">${link('/admin', 'My queue', 'mine')}${own ? html`${link('/admin?view=all', 'All leads', 'all')}${link('/admin/team', 'Team & routing', 'team')}` : ''}${link('/admin/phone', 'Phone', 'phone')}${link('/admin/assistant', 'Assistant', 'assistant')}${raw(String(link('/admin/library', 'Library', 'library')).replace('<a ', '<a data-tour="library" '))}${link('/admin/settings', 'My settings', 'settings')}<a href="/admin/notifications" data-tour="alerts" class="adm-bell ${active === 'notes' ? 'on' : ''}" aria-label="Notifications${user.unread ? ', ' + user.unread + ' unread' : ''}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="adm-count" id="adm-count" ${user.unread ? '' : raw('hidden')}>${user.unread > 99 ? '99+' : String(user.unread || 0)}</span></a></div></nav>
 <script>(function(){var c=document.getElementById('adm-count'),base=document.title,seen;try{seen=JSON.parse(localStorage.getItem('mj-seen')||'[]')}catch(e){seen=[]}
 function show(n){c.textContent=n>99?'99+':n;c.hidden=!n;document.title=(n?'('+n+') ':'')+base;}show(${raw(String(+user.unread || 0))});
 function tick(){fetch('/admin/notifications.json',{credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(d){if(!d)return;show(d.unread);
@@ -49,7 +49,7 @@ if(window.Notification&&Notification.permission==='granted'&&!(function(){try{re
 if(window.Notification&&Notification.permission==='granted'){fetch('/admin/notifications.json').then(function(r){return r.json()}).then(function(d){d.latest.forEach(function(n){if(seen.indexOf(n.id)<0)seen.push(n.id)});}).catch(function(){});}
 setInterval(tick,30000);document.addEventListener('visibilitychange',function(){if(!document.hidden)tick();});})();</script>` : ''}</div>
 <main id="main" class="wrap" style="padding-top:28px;padding-bottom:64px">${body}</main>
-${user ? html`<script src="/js/portal-push.js" defer></script><script src="/js/portal-tour.js" defer></script>` : ''}
+${user ? html`<script src="/js/portal-push.js" defer></script><script src="/js/portal-tour.js" defer></script><script src="${asset('js/portal-phone.js')}" defer></script>` : ''}
 ${user ? html`<nav class="tabbar" aria-label="Portal shortcuts">
 <a href="/admin" class="${active === 'mine' || active === 'all' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Queue</span></a>
 
@@ -185,7 +185,8 @@ ${flashBox(flash)}
 <div class="grid lead-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;align-items:start">
 <div class="stack" style="gap:24px">
 <div class="card o-msg" data-tour="msg"><h2 style="font-size:20px">${L.type === 'CONTACT' ? 'Message' : L.type === 'CAREERS' ? 'Application' : 'Brief'}</h2><p style="white-space:pre-wrap">${L.description || '—'}</p></div>
-<form class="card o-reply" method="post" action="/admin/leads/${L.id}/reply" id="reply" data-tour="reply">
+${!L.email ? html`<div class="card o-reply"><h2>No email address</h2><p>${L.type === 'CALL' ? 'This caller didn’t leave an email.' : 'There’s no email for this person.'} ${L.phone ? html`Call or WhatsApp them on <b>${L.phone}</b> using the buttons at the top, then add a note.` : 'Read the transcript below for any contact details they gave.'}</p></div>` : ''}
+<form class="card o-reply" ${!L.email ? raw('hidden') : ''} method="post" action="/admin/leads/${L.id}/reply" id="reply" data-tour="reply">
 <h2 class="r-title">Reply to ${firstName(L.name)}</h2>
 <p class="r-step"><b>1</b>What do you want to say? <span>Tap one.</span></p>
 <div class="r-tiles" data-tour="tiles">${choices.map((c, i) => html`<button type="button" class="r-tile" data-i="${i}"><span class="r-emo" aria-hidden="true">${c.icon}</span><span class="r-lbl">${c.label}</span></button>`)}</div>
@@ -358,7 +359,7 @@ ${pwField('w-pw2', 'password2', 'New password again', 'new-password')}
 <button class="btn btn-primary btn-lg auth-btn" type="submit">Set password and sign in</button></form>` });
 }
 
-const NKIND = { lead_new: ['New lead', 'NEW'], assigned: ['Assigned to you', 'CALL_BOOKED'], overdue: ['Overdue', 'OVERDUE'], email_failed: ['Email problem', 'OVERDUE'], won: ['Won', 'WON'], reply_sent: ['Reply sent', 'CONTACTED'], invite: ['Team', 'CONTACTED'], joined: ['Team', 'WON'] };
+const NKIND = { call: ['Call', 'CALL_BOOKED'], lead_new: ['New lead', 'NEW'], assigned: ['Assigned to you', 'CALL_BOOKED'], overdue: ['Overdue', 'OVERDUE'], email_failed: ['Email problem', 'OVERDUE'], won: ['Won', 'WON'], reply_sent: ['Reply sent', 'CONTACTED'], invite: ['Team', 'CONTACTED'], joined: ['Team', 'WON'] };
 const pushCard = () => html`<div class="card push-card" id="push-card" data-tour="push"><div class="push-row"><div class="push-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div>
 <div class="push-txt"><h2>Phone notifications <span class="push-pill" data-push-state>Checking…</span></h2><p data-push-help>Checking this device…</p></div></div>
 <div class="btns"><button type="button" class="btn btn-primary" data-push-on hidden>Turn on notifications</button><button type="button" class="btn btn-outline btn-sm" data-push-test hidden>Send a test</button><button type="button" class="btn btn-outline btn-sm" data-push-off hidden>Turn off on this device</button></div></div>`;
@@ -465,4 +466,24 @@ function libraryDoc({ user, slug }) {
   return docPage({ user, title: d.title, kicker: d.who, intro: d.summary, blocks: d.blocks, slug });
 }
 
-module.exports = { library, libraryDoc, magic, blocked, assistantPage, notifications, welcome, login, leads, leadDetail, team, teamEdit, settings, signaturePage };
+function phone({ user, online, recent }) {
+  const others = online.filter(e => e !== user.email).map(e => firstName(nameOf(e)));
+  return shell({ title: 'Phone', user, active: 'phone', body: html`
+<div class="sec-head" style="margin-bottom:18px"><div class="stack" style="gap:4px"><h1 class="adm-h1">Phone</h1><p class="muted" style="margin:0">Website calls ring for everyone signed in. First to tap Answer gets the call.</p></div></div>
+<div class="card ph-card"><div class="ph-live-dot" aria-hidden="true"></div><div><p class="ph-status" id="ph-status">Connecting…</p><p class="muted" style="margin:4px 0 0">${others.length ? html`Also online now: ${others.join(', ')}.` : 'Nobody else is online right now.'}</p></div></div>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;margin:18px 0">
+<div class="card"><h2>How it works</h2><ol class="doc-list" style="list-style:decimal;padding-left:18px;margin:0">
+<li>A customer taps <b>Call us</b> on the website.</li>
+<li>Every team member with the portal open hears it ring, and everyone gets a phone notification.</li>
+<li>Tap <b>Answer</b> and allow the microphone. You’re talking.</li>
+<li>If nobody answers in 20 seconds, the assistant picks up, answers questions and takes their details.</li>
+<li>Every call is saved as a lead, with what was said, so you can follow up.</li></ol></div>
+<div class="card"><h2>Be ready for calls</h2><ul class="doc-list" style="list-style:disc;padding-left:18px;margin:0">
+<li>Keep the portal open in a tab (or the MJ Portal app) and turn phone notifications on.</li>
+<li>Use headphones for the best sound.</li>
+<li>Test it: open the website on another device, tap <b>Call us</b>, and answer here.</li></ul>
+<p style="margin-top:12px"><a class="btn btn-outline btn-sm" href="/contact" target="_blank" rel="noopener">Open the website’s Call us</a></p></div></div>
+<div class="card"><h2>Recent calls</h2>${recent.length ? html`<ul class="lead-cards" style="display:block">${recent.map(r => html`<li><a href="/admin/leads/${r.id}"><div class="lc-top"><b>${r.name}</b><span class="lc-ago">${ago(r.created_at)}</span></div><div class="lc-co">${String(r.description || '').split('\n')[0]}</div><div class="lc-meta"><span class="status ${r.status}">${label(r.status)}</span><span class="muted">${r.ref || ''}${r.phone ? ' · ' + r.phone : ''}${r.email ? ' · ' + r.email : ''}</span></div></a></li>`)}</ul>` : html`<p class="muted">No calls yet.</p>`}</div>` });
+}
+
+module.exports = { phone, library, libraryDoc, magic, blocked, assistantPage, notifications, welcome, login, leads, leadDetail, team, teamEdit, settings, signaturePage };

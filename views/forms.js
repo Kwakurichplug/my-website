@@ -134,6 +134,7 @@ function contact({ values = {}, errors = null, sent = false } = {}) {
     </form>`}
   </div>
   <aside class="side">
+    <div class="call-card"><span class="call-card-ic" aria-hidden="true">📞</span><div><b>Talk to us now</b><p>Call from your browser. Free, no phone needed. If we’re busy, our assistant takes your message.</p></div><button type="button" class="btn btn-primary" data-call data-ev="call_click">Call us</button></div>
     ${(company.email || company.whatsapp || company.hours || SOC.list(company.socials).length) ? html`<h2 style="font-size:18px">Reach us directly</h2>` : ''}
     ${company.email ? html`<p><span class="label">Email</span><br><a href="mailto:${company.email}">${company.email}</a></p>` : ''}
     ${company.whatsapp ? html`<p><span class="label">WhatsApp</span><br><a href="${waLink()}">${company.whatsappDisplay}</a></p>` : ''}
