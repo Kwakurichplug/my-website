@@ -25,6 +25,17 @@ const dutyFor = name => DUTIES[String(name || '').trim().split(/\s+/)[0].toLower
 
 const DOCS = [
   {
+    slug: 'documents', title: 'Documents to send', who: 'Everyone', icon: '📎',
+    summary: 'Ready-made PDFs for customers. Attach them to any reply with one tap.',
+    blocks: [
+      { tip: 'When you reply in the portal, tap a document under “Add a document” and it is attached to your email. Some reply buttons pick the right one for you.' },
+      { file: 'profile' }, { file: 'services' }, { file: 'how' }, { file: 'brief' }, { file: 'welcome' },
+      { h: 'Which one should I send?' },
+      { ul: ['New enquiry: the Company profile.', 'They ask what we do: Our services.', 'Before a call: the Project brief checklist.', 'With or before a proposal: How we work.', 'They said yes: the Welcome pack.'] },
+      { tip: 'Never attach more than two documents to one email. One is usually best.' }
+    ]
+  },
+  {
     slug: 'step-by-step', title: 'Step by step, with pictures', who: 'Everyone · start here', icon: '🖼️',
     summary: 'Every screen you will use, with numbered pictures. Follow it once and you know the whole portal.',
     blocks: [

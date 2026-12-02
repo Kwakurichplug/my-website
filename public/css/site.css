@@ -1057,3 +1057,17 @@ tr.overdue td:first-child{box-shadow:inset 3px 0 0 #D62828}
 .doc-qa{border-bottom:1px solid var(--line);padding:12px 0}.doc-qa:last-of-type{border-bottom:0}
 .doc-q{font-weight:700;margin:0 0 4px!important;color:var(--ink)}.doc-a{margin:0!important;color:#33363A}
 @media print{.doc-fig{max-width:62mm;break-inside:avoid}.doc-qa{break-inside:avoid}.doc-fig img{box-shadow:none}}
+/* Attach documents */
+.r-docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.r-doc{position:relative;cursor:pointer}
+.r-doc input{position:absolute;opacity:0;pointer-events:none}
+.r-doc-in{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;background:#fff;transition:border-color .15s,background .15s}
+.r-doc-in b{display:block;font-size:13px;color:var(--ink)}.r-doc-in small{display:block;font-size:11px;color:#6B7280}
+.r-doc-in .r-emo{font-size:18px}
+.r-doc:hover .r-doc-in{border-color:#1D1F26}
+.r-doc input:checked+.r-doc-in{border-color:#006B3F;background:#F0FAF5;box-shadow:0 0 0 3px rgba(0,107,63,.12)}
+.r-doc input:checked+.r-doc-in::after{content:'✓ Attached';margin-left:auto;font:700 11px var(--body);color:#006B3F}
+.r-doc input:focus-visible+.r-doc-in{outline:2px solid #1D1F26;outline-offset:2px}
+.doc-file{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 10px;break-inside:avoid}
+.doc-file b{display:block;font-size:14px}.doc-file small{display:block;font-size:12px;color:#6B7280}.doc-file>div{flex:1}.doc-file .r-emo{font-size:22px}
+@media (max-width:700px){.r-docs{grid-template-columns:1fr}}

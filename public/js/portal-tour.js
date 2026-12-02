@@ -16,6 +16,7 @@
       ['msg', 'Read their message', 'This is what the person wrote to us.'],
       ['tiles', 'Step 1: choose what to say', 'Tap one button. Your email is written for you in a second.'],
       ['message', 'Step 2: check it', 'Read the email. If you see [square brackets], replace them with the right words.'],
+      ['docs', 'Add a document (optional)', 'Tap a PDF, like our Company profile, to attach it to your email. Tap again to remove it.'],
       ['send', 'Step 3: send', 'Tap this button. That’s it! Your name and signature are added for you.'],
       ['steps', 'Where this person is', 'After you reply it moves to “Contacted” by itself. When things move forward (a call, a proposal, they say yes), tap the next step.'],
       ['help', 'Need help again?', 'Tap ? any time to see these tips again.']

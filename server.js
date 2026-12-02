@@ -494,9 +494,10 @@ async function handle(req, res) {
           }
         }
         if (action === 'reply' && str(b.body, 10000)) {
-          const r = await M.replyEmail({ to: L.email, subject: str(b.subject, 200) || 'Your project', body: str(b.body, 10000), user }).catch(e => ({ sent: false, error: e.message }));
-          await store.addNote(lid, `To: ${L.email}${r.via ? ' · from ' + r.via : ''}\nSubject: ${str(b.subject, 200)}\n\n${str(b.body, 10000)}`, who, r.sent ? 'email_sent' : 'email_not_sent');
-          flash = r.sent ? `Reply sent${r.own ? ' from ' + r.via : ''}.` : 'The reply could not be sent, so it was saved on the timeline. Check the email settings.';
+          const D = require('./lib/docs'); const docs = D.pick(b.docs).slice(0, 5);
+          const r = await M.replyEmail({ to: L.email, subject: str(b.subject, 200) || 'Your project', body: str(b.body, 10000), user, attachments: D.attachments(docs) }).catch(e => ({ sent: false, error: e.message }));
+          await store.addNote(lid, `To: ${L.email}${r.via ? ' · from ' + r.via : ''}\nSubject: ${str(b.subject, 200)}${docs.length ? '\nAttached: ' + docs.map(d => d.title).join(', ') : ''}\n\n${str(b.body, 10000)}`, who, r.sent ? 'email_sent' : 'email_not_sent');
+          flash = r.sent ? `Reply sent${docs.length ? ' with ' + docs.map(d => d.title).join(', ') : ''}.` : 'The reply could not be sent, so it was saved on the timeline. Check the email settings.';
           if (r.sent && !L.first_reply_at) await store.setLeadFields(lid, { first_reply_at: new Date().toISOString() });
           await notify(r.sent ? ownerAnd().filter(e => e !== user.email) : ownerAnd(user.email), { kind: r.sent ? 'reply_sent' : 'email_failed', link: `/admin/leads/${lid}`, title: r.sent ? `${firstName(who)} replied to ${L.name}` : `Reply to ${L.name} was not sent`, body: `${L.ref ? L.ref + ' · ' : ''}${str(b.subject, 200)}` });
           if (r.sent && L.status === 'NEW') await store.updateStatus(lid, 'CONTACTED', who);

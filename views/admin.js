@@ -160,14 +160,15 @@ function leadDetail({ lead, notes, user, flash }) {
   const tpls = templates(L);
   const aiOn = require('../lib/assistant').configured();
   const T2 = Object.fromEntries(tpls);
+  const sendDocs = require('../lib/docs').available();
   const choices = L.type === 'CAREERS' ? [
     { icon: '📞', label: 'Invite to a call', text: T2['Invite to call'], ai: 'Invite them to a short get-to-know-you call this week and ask which days and times suit them.' },
     { icon: '📂', label: 'Ask for their work', text: `Hi ${firstName(L.name)},\n\nThanks for applying to Maple Journey. Could you send us a few examples of your work, or a link to your portfolio or GitHub?`, ai: 'Thank them and ask for a few examples of their work or a portfolio link.' },
     { icon: '🙏', label: 'Say no kindly', text: T2['Not this time'], ai: 'Kindly say we will not move forward this time and we will keep their details on file.' }
   ] : [
-    { icon: '👋', label: 'Say thanks & book a call', text: T2['Book a call'] || tpls[0][1], ai: 'Thank them warmly for getting in touch, show you understood what they need in one sentence, and offer a short call this week: ask for two times that suit them, or their WhatsApp number.' },
-    { icon: '❓', label: 'Ask for more details', text: T2['Ask for details'] || tpls[0][1], ai: 'Ask two or three short, friendly questions we still need before we can quote (only things they have not already told us).' },
-    { icon: '📄', label: 'Send the proposal', text: T2['Proposal ready'] || tpls[0][1], ai: 'Tell them the proposal is ready at [link to proposal], say in one sentence what it covers (scope, timeline, price), and offer to walk them through it on a call.' },
+    { icon: '👋', doc: L.type === 'PROFILE' ? '' : 'profile', label: 'Say thanks & book a call', text: T2['Book a call'] || tpls[0][1], ai: 'Thank them warmly for getting in touch, show you understood what they need in one sentence, and offer a short call this week: ask for two times that suit them, or their WhatsApp number.' },
+    { icon: '❓', doc: 'brief', label: 'Ask for more details', text: T2['Ask for details'] || tpls[0][1], ai: 'Ask two or three short, friendly questions we still need before we can quote (only things they have not already told us).' },
+    { icon: '📄', doc: 'how', label: 'Send the proposal', text: T2['Proposal ready'] || tpls[0][1], ai: 'Tell them the proposal is ready at [link to proposal], say in one sentence what it covers (scope, timeline, price), and offer to walk them through it on a call.' },
     { icon: '🔁', label: 'Follow up', text: T2['Follow up'] || T2['Follow up on profile'] || tpls[0][1], ai: 'Write a short, friendly follow-up to our last message asking if they would still like to go ahead, and offer to answer questions.' },
     { icon: '🙅', label: 'Say no politely', text: T2['Not a fit'] || tpls[0][1], ai: 'Politely say this request is not the right fit for us, thank them, and wish them well.' },
     ...(aiOn ? [{ icon: '✨', label: 'Write it for me', text: null, ai: '' }] : [])
@@ -196,22 +197,25 @@ ${flashBox(flash)}
 ${aiOn ? html`<div class="field"><label for="ai-ins">Tell the assistant what to say</label><input type="text" id="ai-ins" maxlength="1000" placeholder="e.g. offer a call on Thursday at 3pm"></div>
 <div class="btns"><button type="button" class="btn btn-outline btn-sm" id="ai-custom">Write it</button><button type="button" class="btn btn-outline btn-sm" id="ai-improve">Make my text better</button></div>` : ''}
 </details>
+${sendDocs.length ? html`<p class="r-step"><b>📎</b>Add a document <span>Optional. Tap to attach or remove.</span></p>
+<div class="r-docs" data-tour="docs">${sendDocs.map(d => html`<label class="r-doc"><input type="checkbox" name="docs" value="${d.slug}"><span class="r-doc-in"><span class="r-emo" aria-hidden="true">${d.icon}</span><span><b>${d.title}</b><small>PDF · ${d.kb > 1024 ? (d.kb / 1024).toFixed(1) + ' MB' : d.kb + ' KB'}</small></span></span></label>`)}</div>` : ''}
 <p class="r-step"><b>3</b>Send it.</p>
 <button class="btn btn-primary btn-lg r-send" type="submit" data-tour="send">Send to ${firstName(L.name)}</button>
 <p class="hint" style="text-align:center;margin-top:8px">It goes from ${sendsFrom} with your signature. A copy is saved below.</p>
-<script>(function(){var C=${raw(JSON.stringify(choices.map(c => ({ t: c.text, ai: c.ai }))).replace(/</g, '\\\\u003c'))},AI=${raw(aiOn ? 'true' : 'false')},LEAD=${raw(JSON.stringify(L.id))};
+<script>(function(){var C=${raw(JSON.stringify(choices.map(c => ({ t: c.text, ai: c.ai, d: c.doc || '' }))).replace(/</g, '\\u003c'))},AI=${raw(aiOn ? 'true' : 'false')},LEAD=${raw(JSON.stringify(L.id))};
 var body=document.getElementById('body'),msg=document.getElementById('ai-msg'),tiles=document.querySelectorAll('.r-tile');
 function say(t,cls){msg.textContent=t;msg.className='r-status '+(cls||'');}
 function lock(on){tiles.forEach(function(b){b.disabled=on});['ai-custom','ai-improve'].forEach(function(id){var e=document.getElementById(id);if(e)e.disabled=on});}
+function attachedNote(){var n=[].slice.call(document.querySelectorAll('.r-doc input:checked')).map(function(x){return x.closest('.r-doc').querySelector('b').textContent});return n.length?' We also attached the '+n.join(' and ')+'. Untick it if you don’t want it.':'';}
 function put(t){body.value=t.replace(/\\s+$/,'')+'\\n\\n';body.focus();body.setSelectionRange(0,0);body.scrollIntoView({block:'center',behavior:'smooth'});var i=body.value.indexOf('[');if(i>-1){body.setSelectionRange(i,body.value.indexOf(']',i)+1);}}
-function draft(instruction,fallback,current){if(!AI){if(fallback!=null){put(fallback);say('Done. Read it, change anything in [brackets], then tap Send.','ok');}return;}
+function draft(instruction,fallback,current){if(!AI){if(fallback!=null){put(fallback);say('Done. Read it, change anything in [brackets], then tap Send.'+attachedNote(),'ok');}return;}
 lock(true);say('Writing your email… (a few seconds)','busy');
 fetch('/admin/assistant/draft',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({lead:LEAD,instruction:instruction,current:current||''})})
 .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'');return j.text})})
-.then(function(t){put(t);say('Done. Read it, change anything in [brackets], then tap Send.','ok');})
+.then(function(t){put(t);say('Done. Read it, change anything in [brackets], then tap Send.'+attachedNote(),'ok');})
 .catch(function(){if(fallback!=null){put(fallback);say('Here’s a ready-made version. Read it, change anything in [brackets], then tap Send.','ok');}else say('The assistant is busy. Pick another button or type your message.','bad');})
 .then(function(){lock(false);});}
-tiles.forEach(function(b){b.addEventListener('click',function(){tiles.forEach(function(x){x.classList.remove('on')});b.classList.add('on');var c=C[+b.dataset.i];draft(c.ai,c.t);});});
+tiles.forEach(function(b){b.addEventListener('click',function(){tiles.forEach(function(x){x.classList.remove('on')});b.classList.add('on');var c=C[+b.dataset.i];document.querySelectorAll('.r-doc input').forEach(function(x){x.checked=!!c.d&&x.value===c.d});draft(c.ai,c.t);});});
 var cu=document.getElementById('ai-custom'),im=document.getElementById('ai-improve'),ins=document.getElementById('ai-ins');
 if(cu)cu.onclick=function(){if(!ins.value.trim()){ins.focus();return;}draft(ins.value,null);};
 if(im)im.onclick=function(){var cur=body.value.trim();if(cur.replace(/^Hi [^,]*,?/,'').trim().length<5){say('Type a few words first, then tap “Make my text better”.','bad');return;}draft(ins?ins.value:'',null,cur);};
@@ -416,6 +420,7 @@ function block(b) {
   if (b.ol) return html`<ol class="doc-list">${b.ol.map(x => html`<li>${x}</li>`)}</ol>`;
   if (b.tip) return html`<p class="doc-tip">${b.tip}</p>`;
   if (b.img) return html`<figure class="doc-fig"><img src="${b.img}" alt="${b.caption || ''}" loading="lazy" width="390" height="760"><figcaption>${b.caption || ''}</figcaption></figure>`;
+  if (b.file) { const d = require('../lib/docs').available().find(x => x.slug === b.file); return d ? html`<div class="doc-file"><span class="r-emo" aria-hidden="true">${d.icon}</span><div><b>${d.title}</b><small>${d.when} · PDF ${d.kb > 1024 ? (d.kb / 1024).toFixed(1) + ' MB' : d.kb + ' KB'}</small></div><a class="btn btn-outline btn-sm no-print" href="${d.url}" target="_blank" rel="noopener">Open</a></div>` : ''; }
   if (b.q) return html`<div class="doc-qa"><p class="doc-q">${b.q}</p><p class="doc-a">${b.a}</p></div>`;
   if (b.copy) return html`<div class="doc-copy"><div class="doc-copy-bar"><span>${b.label || 'Text'}</span><button type="button" class="chip" data-copy>Copy</button></div><pre>${b.copy}</pre></div>`;
   return '';
