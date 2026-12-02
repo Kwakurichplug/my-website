@@ -148,7 +148,8 @@ function validateLead(b) {
 // ---------- admin session ----------
 const COOKIE = 'mj_admin';
 function currentUser(req) {
-  return T.fromSession(sec.unsign(sec.parseCookies(req.headers.cookie)[COOKIE]));
+  const u = T.fromSession(sec.unsign(sec.parseCookies(req.headers.cookie)[COOKIE]));
+  return u ? { ...u } : null; // a copy: per-request flags must not leak into the shared cache
 }
 const cookieAttrs = `Path=/admin; HttpOnly; SameSite=Strict${PROD ? '; Secure' : ''}`;
 
@@ -234,6 +235,7 @@ async function handle(req, res) {
 
     // Admin
     if (p === '/admin/login') return sendHtml(req, res, A.login(), 200, { 'Cache-Control': 'no-store' });
+    if (p === '/admin/manifest.webmanifest') return send(req, res, 200, JSON.stringify({ name: 'Maple Journey Portal', short_name: 'MJ Portal', description: 'Leads, replies and the team assistant.', start_url: '/admin', scope: '/admin', display: 'standalone', orientation: 'portrait', background_color: '#1D1F26', theme_color: '#1D1F26', icons: [{ src: '/android-chrome-192.png', sizes: '192x192', type: 'image/png' }, { src: '/android-chrome-512.png', sizes: '512x512', type: 'image/png' }, { src: '/android-chrome-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }] }), 'application/manifest+json', { 'Cache-Control': 'public, max-age=3600' });
     if (p === '/admin/welcome') {
       const person = T.fromInvite(str(q.t, 2000));
       return sendHtml(req, res, person ? A.welcome({ person, token: str(q.t, 2000) }) : A.welcome({ expired: true }), person ? 200 : 410, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'same-origin' });
@@ -250,6 +252,7 @@ async function handle(req, res) {
       // A temporary password must be replaced before anything else.
       if (user.must_change && p !== '/admin/settings') return redirect(res, '/admin/settings?error=' + encodeURIComponent('Welcome! Please set your own password to continue.'));
       if (storeReady) user.unread = await store.unreadCount(user.email).catch(() => 0);
+      user.hello = q.hello === '1';
       if (p === '/admin/assistant') return sendHtml(req, res, A.assistantPage({ user, on: require('./lib/assistant').configured() }), 200, nc);
       if (p === '/admin/notifications') return sendHtml(req, res, A.notifications({ user, items: storeReady ? await store.listNotifications(user.email, 100) : [] }), 200, nc);
       const nm = p.match(/^\/admin\/n\/([a-f0-9]{24})$/);
@@ -346,7 +349,7 @@ async function handle(req, res) {
       if (!u) { sec.rateLimit('login:' + ip, 8, 15 * 60e3); return sendHtml(req, res, A.login({ error: 'Email or password is not right.' }), 401); }
       if (u.id && u.id !== 'env' && storeReady) store.updateUser(u.id, { last_login_at: new Date().toISOString() }).then(T.refresh).catch(() => {});
       const token = sec.sign({ email: u.email, v: T.pwv(u), exp: Date.now() + 12 * 3600e3 });
-      return redirect(res, '/admin', 303, { 'Set-Cookie': `${COOKIE}=${token}; ${cookieAttrs}; Max-Age=43200` });
+      return redirect(res, '/admin?hello=1', 303, { 'Set-Cookie': `${COOKIE}=${token}; ${cookieAttrs}; Max-Age=43200` });
     }
 
     if (p === '/admin/welcome') {
@@ -361,7 +364,7 @@ async function handle(req, res) {
       await store.updateUser(person.id, { hash, must_change: false, last_login_at: new Date().toISOString() }); await T.refresh();
       await notify(ownerAnd().filter(e => e !== person.email), { kind: 'joined', link: '/admin/team', title: `${person.name} joined the portal`, body: 'Their password is set and they’re signed in.' });
       const token = sec.sign({ email: person.email, v: T.pwv({ hash }), exp: Date.now() + 12 * 3600e3 });
-      return redirect(res, '/admin/settings?flash=' + encodeURIComponent('Password set. Welcome aboard! Check your name, title and signature here.'), 303, { 'Set-Cookie': `${COOKIE}=${token}; ${cookieAttrs}; Max-Age=43200` });
+      return redirect(res, '/admin/settings?hello=1&flash=' + encodeURIComponent('Password set. Welcome aboard! Check your name, title and signature here.'), 303, { 'Set-Cookie': `${COOKIE}=${token}; ${cookieAttrs}; Max-Age=43200` });
     }
 
     if (p.startsWith('/admin/')) {

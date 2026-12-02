@@ -13,13 +13,31 @@ const nameOf = email => { const u = T.byEmail(email); return u ? u.name : (email
 const flashBox = f => f ? html`<p class="notice" role="status" style="margin-bottom:20px">${f}</p>` : '';
 const errBox = e => e ? html`<p class="notice bad" role="alert" style="margin-bottom:20px">${e}</p>` : '';
 
-function shell({ title, body, user, active = '' }) {
+const LEAF = require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'img', 'leaf.svg'), 'utf8').replace(/<\?xml[^>]*>/, '').replace('role="img"', 'aria-hidden="true" focusable="false"').replace(/ aria-label="[^"]*"/, '');
+const leaf = (cls = '') => raw(LEAF.replace('<svg ', `<svg class="${cls}" `));
+const HEAD = (title) => html`<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${title} · Maple Journey Portal</title><meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1D1F26"><link rel="manifest" href="/admin/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="MJ Portal">
+<link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/montserrat-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${asset('css/site.css')}">`;
+
+// Splash after sign-in: leaf, a greeting for the time of day, and the tricolour bar. Skippable.
+function splash(user) {
+  return html`<div class="mj-splash" id="mj-splash" role="status" aria-label="Welcome">
+<div class="mj-splash-in">${leaf('mj-splash-leaf')}<p class="mj-splash-hi"><span id="mj-greet">Welcome</span>, ${firstName(user.name)}</p><p class="mj-splash-sub">Maple Journey Portal</p><div class="mj-splash-bar"><i></i><i></i><i></i></div></div></div>
+<script>(function(){var s=document.getElementById('mj-splash'),h=new Date().getHours();document.getElementById('mj-greet').textContent=h<5?'Good evening':h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+try{history.replaceState(null,'',location.pathname+location.search.replace(/([?&])hello=1(&|$)/,'$1').replace(/[?&]$/,'')+location.hash)}catch(e){}
+var rm=matchMedia('(prefers-reduced-motion: reduce)').matches,done=false;function out(){if(done)return;done=true;s.classList.add('out');setTimeout(function(){s.remove()},500)}
+setTimeout(out,rm?500:1500);s.addEventListener('click',out);addEventListener('keydown',function(e){if(e.key==='Escape')out()});})();</script>`;
+}
+
+function shell({ title, body, user, active = '', hello = false }) {
   const own = T.isOwner(user);
   const link = (href, text, key) => html`<a href="${href}" class="${active === key ? 'on' : ''}" ${active === key ? raw('aria-current="page"') : ''}>${text}</a>`;
-  return html`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title} · Admin</title><meta name="robots" content="noindex, nofollow"><link rel="icon" href="/favicon.ico">
-<link rel="stylesheet" href="${asset('css/site.css')}"></head>
-<body class="admin">
+  return html`<!doctype html><html lang="en"><head>${HEAD(title)}</head>
+<body class="admin">${user && (hello || user.hello) ? splash(user) : ''}
 <div class="adm-bar"><div class="wrap"><a class="brand" href="/admin" style="color:#fff;gap:14px"><img src="/img/logo-white.svg" alt="${company.name}" width="140" height="38"><span class="adm-tag">Portal</span></a>
 ${user ? html`<form method="post" action="/admin/logout" class="adm-user"><span><b>${user.name}</b>${user.title ? html`<small>${user.title}</small>` : ''}</span><button class="btn btn-ghost-white" style="min-height:38px">Sign out</button></form>` : ''}</div>
 ${user ? html`<nav class="adm-nav" aria-label="Portal"><div class="wrap">${link('/admin', 'My queue', 'mine')}${own ? html`${link('/admin?view=all', 'All leads', 'all')}${link('/admin/team', 'Team & routing', 'team')}` : ''}${link('/admin/assistant', 'Assistant', 'assistant')}${link('/admin/settings', 'My settings', 'settings')}<a href="/admin/notifications" class="adm-bell ${active === 'notes' ? 'on' : ''}" aria-label="Notifications${user.unread ? ', ' + user.unread + ' unread' : ''}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="adm-count" id="adm-count" ${user.unread ? '' : raw('hidden')}>${user.unread > 99 ? '99+' : String(user.unread || 0)}</span></a></div></nav>
@@ -32,14 +50,28 @@ setInterval(tick,30000);document.addEventListener('visibilitychange',function(){
 <main id="main" class="wrap" style="padding-top:28px;padding-bottom:64px">${body}</main></body></html>`;
 }
 
+// Full-screen layout for signing in and setting a password: brand panel + form.
+function authShell({ title, body }) {
+  return html`<!doctype html><html lang="en"><head>${HEAD(title)}</head>
+<body class="admin auth"><main class="auth-wrap" id="main">
+<section class="auth-brand" aria-hidden="true"><div class="auth-brand-in">${leaf('auth-leaf')}
+<p class="auth-kicker">Maple Journey Technologies</p><h2 class="auth-big">Every enquiry.<br>One place.</h2><p class="auth-tag">We build anything digital. <span>For anyone, anywhere.</span></p>
+<div class="auth-tri"><i></i><i></i><i></i></div></div></section>
+<section class="auth-form"><div class="auth-card"><a href="/" class="auth-logo"><img src="/img/logo.svg" alt="Maple Journey Technologies" width="168" height="46"></a>${body}</div>
+<p class="auth-foot">Team portal · <a href="/">maplejourney.tech</a></p></section></main>
+<script>document.querySelectorAll('[data-reveal]').forEach(function(b){var i=document.getElementById(b.dataset.reveal);b.addEventListener('click',function(){var show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'Hide':'Show';b.setAttribute('aria-pressed',show);i.focus();});});</script>
+</body></html>`;
+}
+const pwField = (id, name, label, auto, hint = '') => html`<div class="field"><label for="${id}">${label}</label><div class="pw-wrap"><input type="password" id="${id}" name="${name}" required ${name === 'password' && auto === 'current-password' ? '' : raw('minlength="10"')} autocomplete="${auto}"><button type="button" class="pw-toggle" data-reveal="${id}" aria-pressed="false" aria-label="Show password">Show</button></div>${hint ? html`<p class="hint">${hint}</p>` : ''}</div>`;
+
 function login({ error } = {}) {
-  return shell({ title: 'Sign in', body: html`<div class="card" style="max-width:440px;margin:40px auto">
-<h1 style="font-size:21px">Sign in to the portal</h1>
+  return authShell({ title: 'Sign in', body: html`<h1 class="auth-h1">Welcome back</h1><p class="auth-sub">Sign in to the Maple Journey portal.</p>
 ${error ? html`<p class="notice bad" role="alert">${error}</p>` : ''}
 <form class="form" method="post" action="/admin/login">
-<div class="field"><label for="email">Email</label><input type="email" id="email" name="email" required autocomplete="username"></div>
-<div class="field"><label for="password">Password</label><input type="password" id="password" name="password" required autocomplete="current-password"></div>
-<button class="btn btn-primary btn-lg" type="submit">Sign in</button></form></div>` });
+<div class="field"><label for="email">Email</label><input type="email" id="email" name="email" required autocomplete="username" inputmode="email" placeholder="you@maplejourney.tech"></div>
+${pwField('password', 'password', 'Password', 'current-password')}
+<button class="btn btn-primary btn-lg auth-btn" type="submit">Sign in</button></form>
+<p class="auth-help">Forgot your password? Ask the owner to send you a new set-password link from <b>Team &amp; routing</b>.</p>` });
 }
 
 function mailBanner(user) {
@@ -58,7 +90,8 @@ function leads({ rows, stats, view, status, q, who, user, storeKind, flash }) {
   const people = T.active();
   const title = view === 'all' ? 'All leads' : 'My queue';
   return shell({ title, user, active: view === 'all' ? 'all' : 'mine', body: html`
-<div class="sec-head" style="margin-bottom:20px"><div class="stack" style="gap:4px"><h1 style="font-size:24px">${title}</h1><p class="muted" style="margin:0">${view === 'all' ? 'Every lead, from every form.' : html`Leads assigned to you, ${firstName(user.name)}.`}</p></div>
+<div class="sec-head" style="margin-bottom:20px"><div class="stack" style="gap:4px">${view === 'all' ? html`<h1 class="adm-h1">All leads</h1><p class="muted" style="margin:0">Every lead, from every form.</p>` : html`<p class="adm-date" id="adm-date"></p><h1 class="adm-h1"><span id="adm-greet">Welcome back</span>, ${firstName(user.name)}</h1><p class="muted" style="margin:0">${overdue ? html`<b class="txt-red">${overdue} overdue</b> · ` : ''}${sCount('NEW')} new · ${rows.length} in your queue</p>
+<script>(function(){var d=new Date(),h=d.getHours();document.getElementById('adm-greet').textContent=h<5?'Good evening':h<12?'Good morning':h<17?'Good afternoon':'Good evening';document.getElementById('adm-date').textContent=d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});})();</script>`}</div>
 <div style="display:flex;gap:12px;flex-wrap:wrap"><form method="post" action="/admin/email-test"><button class="btn btn-outline" type="submit">Send test email</button></form>${own ? html`<a class="btn btn-outline" href="/admin/leads.csv">Export CSV</a>` : ''}</div></div>
 ${flashBox(flash)}${mailBanner(user)}
 ${storeKind === 'file' ? html`<p class="notice bad" style="margin-bottom:20px">Development mode: data is saved to a local file.</p>` : ''}
@@ -255,16 +288,15 @@ function signaturePage({ user }) {
 }
 
 function welcome({ person, token, error, expired }) {
-  if (expired) return shell({ title: 'Link expired', body: html`<div class="card" style="max-width:480px;margin:40px auto"><h1 style="font-size:21px">This link has expired or was already used</h1><p>Ask the owner to send you a new one from <b>Team &amp; routing</b>, or <a href="/admin/login">sign in</a> if you already set your password.</p></div>` });
-  return shell({ title: 'Set your password', body: html`<div class="card" style="max-width:480px;margin:40px auto">
-<h1 style="font-size:22px">Welcome, ${firstName(person.name)}</h1><p class="muted" style="margin-top:4px">Set your password for the Maple Journey portal.</p>
+  if (expired) return authShell({ title: 'Link expired', body: html`<h1 class="auth-h1">This link has expired</h1><p class="auth-sub">Set-password links work once and last 3 days.</p><p>Ask the owner to send you a new one from <b>Team &amp; routing</b>, or sign in if you already set your password.</p><a class="btn btn-primary btn-lg auth-btn" href="/admin/login">Go to sign in</a>` });
+  return authShell({ title: 'Set your password', body: html`<h1 class="auth-h1">Welcome, ${firstName(person.name)}</h1><p class="auth-sub">Choose a password for your Maple Journey portal account.</p>
 ${error ? html`<p class="notice bad" role="alert">${error}</p>` : ''}
 <form class="form" method="post" action="/admin/welcome">
 <input type="hidden" name="t" value="${token}">
 <div class="field"><label for="w-login">Your login</label><input type="email" id="w-login" value="${person.email}" readonly autocomplete="username"></div>
-<div class="field"><label for="w-pw">New password</label><input type="password" id="w-pw" name="password" required minlength="10" autocomplete="new-password"><p class="hint">At least 10 characters. A short sentence works well.</p></div>
-<div class="field"><label for="w-pw2">New password again</label><input type="password" id="w-pw2" name="password2" required minlength="10" autocomplete="new-password"></div>
-<button class="btn btn-primary btn-lg" type="submit">Set password and sign in</button></form></div>` });
+${pwField('w-pw', 'password', 'New password', 'new-password', 'At least 10 characters. A short sentence works well.')}
+${pwField('w-pw2', 'password2', 'New password again', 'new-password')}
+<button class="btn btn-primary btn-lg auth-btn" type="submit">Set password and sign in</button></form>` });
 }
 
 const NKIND = { lead_new: ['New lead', 'NEW'], assigned: ['Assigned to you', 'CALL_BOOKED'], overdue: ['Overdue', 'OVERDUE'], email_failed: ['Email problem', 'OVERDUE'], won: ['Won', 'WON'], reply_sent: ['Reply sent', 'CONTACTED'], invite: ['Team', 'CONTACTED'], joined: ['Team', 'WON'] };
