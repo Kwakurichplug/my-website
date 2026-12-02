@@ -70,7 +70,7 @@
   function showRing() {
     var ids = Object.keys(ringing);
     if (current) return;
-    if (!ids.length) { inc.hidden = true; document.documentElement.classList.remove('ph-lock'); ringSound(false); titleFlash(false); return; }
+    if (!ids.length) { inc.hidden = true; document.documentElement.classList.remove('ph-lock'); ringSound(false); titleFlash(false); if (!stayReady) wake(false); return; }
     var c = ringing[ids[0]];
     var r = c.returning, sub = (TOPIC[c.topic] || 'Website call');
     var more = ids.length > 1 ? '<p class="ph-in-more">+' + (ids.length - 1) + ' more call' + (ids.length > 2 ? 's' : '') + ' waiting</p>' : '';
@@ -81,11 +81,36 @@
       + more + '</div>'
       + '<div class="ph-in-btns"><button type="button" class="ph-in-no" aria-label="Decline"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></i><span>Decline</span></button><button type="button" class="ph-in-yes" aria-label="Answer"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></i><span>Answer</span></button></div>'
       + '<p class="ph-in-note">The first person to answer gets the call. If nobody does, the caller leaves a voice message.</p>';
-    inc.hidden = false; document.documentElement.classList.add('ph-lock'); box.hidden = true;
+    inc.hidden = false; document.documentElement.classList.add('ph-lock'); box.hidden = true; wake(true);
     ringSound(true); titleFlash(true, c.name);
     inc.querySelector('.ph-in-yes').onclick = function () { answer(c.id); };
-    inc.querySelector('.ph-in-no').onclick = function () { delete ringing[c.id]; showRing(); };
+    // Declining needs a deliberate press-and-hold, so nobody rejects a customer by accident.
+    var no = inc.querySelector('.ph-in-no'), holdT = null, holdStart = 0, raf = 0;
+    var lab = no.querySelector('span'), ring = document.createElement('b'); ring.className = 'ph-hold'; no.querySelector('i').appendChild(ring);
+    function cancelHold() { clearTimeout(holdT); cancelAnimationFrame(raf); holdT = null; ring.style.setProperty('--p', 0); no.classList.remove('holding'); }
+    function prog() { if (!holdT) return; ring.style.setProperty('--p', Math.min(1, (Date.now() - holdStart) / 1500)); raf = requestAnimationFrame(prog); }
+    function startHold(e) { e.preventDefault(); holdStart = Date.now(); no.classList.add('holding'); lab.textContent = 'Keep holding…'; holdT = setTimeout(function () { cancelHold(); delete ringing[c.id]; showRing(); }, 1500); prog(); }
+    function endHold() { if (!holdT) return; cancelHold(); lab.textContent = 'Hold to decline'; setTimeout(function () { if (lab) lab.textContent = 'Decline'; }, 1800); }
+    no.addEventListener('pointerdown', startHold); ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { no.addEventListener(ev, endHold); });
+    no.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    no.onclick = function (e) { e.preventDefault(); };
     if (autoAnswer && autoAnswer === c.id) { autoAnswer = ''; answer(c.id); }
+  }
+  // ---------- keep the screen awake ----------
+  var wl = null, stayReady = false;
+  function wake(on) {
+    if (!('wakeLock' in navigator)) return;
+    if (on && !wl) navigator.wakeLock.request('screen').then(function (l) { wl = l; l.addEventListener('release', function () { wl = null; }); }).catch(function () {});
+    if (!on && wl) { try { wl.release(); } catch (e) {} wl = null; }
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && (stayReady || Object.keys(ringing).length)) wake(true); });
+  var sr = document.getElementById('ph-stay');
+  if (sr) {
+    if (!('wakeLock' in navigator)) sr.hidden = true;
+    try { stayReady = localStorage.getItem('mj-stay') === '1'; } catch (e) {}
+    var paintStay = function () { sr.classList.toggle('on', stayReady); sr.setAttribute('aria-pressed', String(stayReady)); sr.querySelector('span').textContent = stayReady ? 'Ready for calls: screen stays on' : 'Stay ready: keep the screen on'; };
+    paintStay(); if (stayReady) wake(true);
+    sr.onclick = function () { stayReady = !stayReady; try { localStorage.setItem('mj-stay', stayReady ? '1' : '0'); } catch (e) {} paintStay(); wake(stayReady); };
   }
   // Opened from a call alert: ?call=<id> shows that call; &answer=1 picks it up straight away.
   var qs = new URLSearchParams(location.search), wantCall = qs.get('call') || '', autoAnswer = qs.get('answer') ? wantCall : '';

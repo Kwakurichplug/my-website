@@ -521,6 +521,7 @@ ${v.phone || v.email ? html`<p class="vm-contact">${v.phone ? html`<a href="tel:
   return shell({ title: 'Phone', user, active: 'phone', body: html`
 <div class="sec-head" style="margin-bottom:16px"><div class="stack" style="gap:4px"><h1 class="adm-h1">Phone</h1><p class="muted" style="margin:0">Website calls ring for everyone at once. First to tap Answer gets the call. If nobody can, the caller leaves a voice message.</p></div>
 <span class="row" style="gap:8px;flex-wrap:wrap"><a class="btn btn-primary btn-sm" href="/admin/setup">📲 Ring on my phone</a><a class="btn btn-outline btn-sm" href="/contact" target="_blank" rel="noopener">Make a test call</a></span></div>
+<button type="button" class="ph-stay" id="ph-stay" aria-pressed="false"><i aria-hidden="true"></i><span>Stay ready: keep the screen on</span></button>
 <button type="button" class="ph-sound" id="ph-sound" hidden>🔊 Tap here once to turn on the ringtone</button>
 <div class="ph-card card" data-tour="phstatus"><span class="ph-live-dot" aria-hidden="true"></span><div style="flex:1"><p class="ph-status" id="ph-status">Connecting…</p><p class="muted" style="margin:2px 0 0">${others.length ? html`Also online: ${others.join(', ')}` : 'You’re the only one online right now.'}</p></div></div>
 <div class="ph-stats">
