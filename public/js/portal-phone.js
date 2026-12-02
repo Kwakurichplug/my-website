@@ -1,6 +1,6 @@
 /* Portal phone: rings for everyone signed in, first to answer gets the call (WebRTC audio). */
 (function () {
-  var ws, retry = 1000, pc, stream, current = null, ringing = {}, audioCtx, ringTimer, startedAt, tick;
+  var ws, fails = 0, retry = 1000, pc, stream, current = null, ringing = {}, audioCtx, ringTimer, startedAt, tick;
   var ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   function el(h) { var d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; }
   function esc(t) { return String(t || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -10,9 +10,12 @@
   function setStatus(t, cls) { if (status) { status.textContent = t; status.className = 'ph-status ' + (cls || ''); } }
 
   function connect() {
-    ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/admin/rt');
+    var k = document.querySelector('meta[name="mj-rt"]');
+    ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/admin/rt' + (k ? '?k=' + encodeURIComponent(k.content) : ''));
+    var opened = false; ws.addEventListener('open', function () { opened = true; fails = 0; });
+    ws.addEventListener('close', function () { if (!opened && ++fails >= 3) setStatus('Can’t connect to the phone line. Refresh the page; if it keeps happening, sign out and back in.', 'off'); });
     ws.onopen = function () { retry = 1000; setStatus('You’re online. Calls ring here while the portal is open.', 'on'); };
-    ws.onclose = function () { setStatus('Reconnecting…', 'off'); setTimeout(connect, retry); retry = Math.min(retry * 2, 15000); };
+    ws.onclose = function () { if (fails < 3) setStatus('Reconnecting…', 'off'); setTimeout(connect, retry); retry = Math.min(retry * 2, 15000); };
     ws.onmessage = function (e) { var m; try { m = JSON.parse(e.data); } catch (x) { return; } handle(m); };
   }
   function tx(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }

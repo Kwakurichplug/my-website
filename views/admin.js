@@ -49,6 +49,7 @@ if(window.Notification&&Notification.permission==='granted'&&!(function(){try{re
 if(window.Notification&&Notification.permission==='granted'){fetch('/admin/notifications.json').then(function(r){return r.json()}).then(function(d){d.latest.forEach(function(n){if(seen.indexOf(n.id)<0)seen.push(n.id)});}).catch(function(){});}
 setInterval(tick,30000);document.addEventListener('visibilitychange',function(){if(!document.hidden)tick();});})();</script>` : ''}</div>
 <main id="main" class="wrap" style="padding-top:28px;padding-bottom:64px">${body}</main>
+${user ? html`<meta name="mj-rt" content="${require('../lib/security').sign({ rt: user.email, v: T.pwv(user), exp: Date.now() + 12 * 3600e3 })}">` : ''}
 ${user ? html`<script src="/js/portal-push.js" defer></script><script src="/js/portal-tour.js" defer></script><script src="${asset('js/portal-phone.js')}" defer></script>` : ''}
 ${user ? html`<nav class="tabbar" aria-label="Portal shortcuts">
 <a href="/admin" class="${active === 'mine' || active === 'all' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Queue</span></a>

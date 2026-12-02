@@ -585,8 +585,22 @@ const server = http.createServer((req, res) => {
 
 // ---------- web calls (website "Call us" + portal phone + AI receptionist) ----------
 const CALLS = require('./lib/calls').attach(server, {
-  userFromReq: req => { const u = currentUser(req); return u && !u.must_change ? u : null; },
-  sameOrigin: req => { const o = req.headers.origin || ''; try { return !!o && new URL(o).host === req.headers.host; } catch { return false; } },
+  // The portal page hands its phone connection a short-lived signed pass (?k=), because the
+  // session cookie isn't always passed along on WebSocket upgrades through the edge network.
+  userFromReq: req => {
+    let u = null;
+    try { const k = new URL(req.url, 'http://x').searchParams.get('k'); const p = k && sec.unsign(k); if (p && p.rt) u = T.fromSession({ email: p.rt, v: p.v }); } catch {}
+    if (!u) u = currentUser(req);
+    if (!u) console.warn('[calls] team connection refused: not signed in', req.headers.cookie ? '(cookie present)' : '(no cookie)');
+    else if (u.must_change) { console.warn('[calls] team connection refused: ' + u.email + ' must set a password first'); return null; }
+    return u ? { ...u } : null;
+  },
+  sameOrigin: req => {
+    const o = req.headers.origin || ''; let ok = false;
+    try { const h = new URL(o).host; ok = !!o && (h === req.headers.host || h === req.headers['x-forwarded-host'] || h === new URL(S.company.siteUrl).host); } catch {}
+    if (!ok) console.warn('[calls] connection refused: origin', o || '(none)', 'host', req.headers.host);
+    return ok;
+  },
   rateLimit: sec.rateLimit, ipOf: clientIp, assistant: require('./lib/assistant'), firstName: n => String(n || '').trim().split(/\s+/)[0],
   // Ring every active team member's phone too (push + in-app), so someone can jump into the portal.
   onRing: async (c) => {
