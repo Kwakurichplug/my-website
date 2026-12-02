@@ -264,7 +264,11 @@ async function handle(req, res) {
       if (user.must_change && p !== '/admin/settings') return redirect(res, '/admin/settings?error=' + encodeURIComponent('Welcome! Please set your own password to continue.'));
       if (storeReady) user.unread = await store.unreadCount(user.email).catch(() => 0);
       user.hello = q.hello === '1';
-      if (p === '/admin/phone') return sendHtml(req, res, A.phone({ user, online: CALLS.online(), recent: storeReady ? (await store.listLeads({ q: '' })).filter(l => l.type === 'CALL').slice(0, 20) : [] }), 200, nc);
+      if (p === '/admin/phone') {
+        const filter = ['answered', 'assistant', 'missed'].includes(q.f) ? q.f : '';
+        const all = storeReady ? await store.listCalls({ limit: 500 }) : [];
+        return sendHtml(req, res, A.phone({ user, online: CALLS.online(), calls: filter ? all.filter(c => c.outcome === filter) : all, all, filter }), 200, nc);
+      }
       if (p === '/admin/library') return sendHtml(req, res, A.library({ user }), 200, nc);
       const lib = p.match(/^\/admin\/library\/([a-z0-9-]{2,40})$/);
       if (lib) { const page = A.libraryDoc({ user, slug: lib[1] }); if (page) return sendHtml(req, res, page, 200, nc); }
@@ -610,30 +614,35 @@ const CALLS = require('./lib/calls').attach(server, {
   onCallEnded: async (c) => {
     if (!storeReady) return;
     const f = c.ai.fields || {};
-    const secs = Math.round(((c.endedAt || Date.now()) - (c.answeredAt || c.started)) / 1000);
-    const dur = secs >= 60 ? `${Math.floor(secs / 60)} min ${secs % 60} s` : `${secs} s`;
-    const transcript = c.log.map(l => `${l.who === 'caller' ? (c.name || 'Caller') : l.who === 'assistant' ? 'Assistant' : '•'}: ${l.text}`).join('\n');
+    const end = c.endedAt || Date.now(), ringStart = c.ringAt || c.started;
+    const pickedAt = c.answeredAt || c.aiAt || end;
+    const talk = Math.max(0, Math.round((end - (c.answeredAt || c.aiAt || end)) / 1000));
+    const ring = Math.max(0, Math.round((pickedAt - ringStart) / 1000));
+    const dur = s => s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`;
     const spoke = c.log.some(l => l.who === 'caller');
-    if (c.was === 'ringing' && !spoke) {
-      // Hung up before anyone (or the assistant) answered: still worth a note to the team.
-      await notify(T.active().map(u => u.email), { kind: 'call', link: '/admin/phone', title: `Missed website call${c.name ? ' from ' + c.name : ''}`, body: 'They hung up before anyone answered.' });
+    const outcome = c.was === 'live' ? 'answered' : c.was === 'ai' && spoke ? 'assistant' : 'missed';
+    const logRow = { started_at: new Date(ringStart).toISOString(), ended_at: new Date(end).toISOString(), outcome, name: c.name || '', phone: f.phone || '', email: f.email || '', page: c.page || '', agent_email: c.was === 'live' ? c.agent.email : '', talk_s: outcome === 'missed' ? 0 : talk, ring_s: ring, note: outcome === 'missed' ? (c.was === 'ai' ? 'Hung up while the assistant was greeting them' : 'Hung up before anyone answered') : '' };
+    if (outcome === 'missed') {
+      await store.addCall(logRow);
+      await notify(T.active().map(u => u.email), { kind: 'call', link: '/admin/phone?f=missed', title: `Missed website call${c.name ? ' from ' + c.name : ''}`, body: logRow.note + '.' });
       return;
     }
+    const transcript = c.log.map(l => `${l.who === 'caller' ? (c.name || 'Caller') : l.who === 'assistant' ? 'Assistant' : '•'}: ${l.text}`).join('\n');
     let summary = '';
     const AI = require('./lib/assistant');
-    if (c.was === 'ai' && spoke && AI.configured()) summary = await AI.summarizeCall(transcript).catch(() => '');
-    const outcome = c.was === 'live' ? `Answered by ${c.agent.name} · ${dur}` : `Answered by the assistant · ${dur}`;
-    const lead = {
+    if (outcome === 'assistant' && AI.configured()) summary = await AI.summarizeCall(transcript).catch(() => '');
+    const line = outcome === 'answered' ? `Answered by ${c.agent.name} · ${dur(talk)}` : `Answered by the assistant · ${dur(talk)}`;
+    const saved = await store.createLead({
       type: 'CALL', name: c.name || 'Website caller', email: f.email || '', phone: f.phone || '', consent: true,
-      description: [outcome, summary && 'Summary: ' + summary, f.need && 'What they need: ' + f.need, c.page && 'Called from: ' + c.page, transcript && '— Transcript —\n' + transcript].filter(Boolean).join('\n\n').slice(0, 5000),
+      description: [line, summary && 'Summary: ' + summary, f.need && 'What they need: ' + f.need, c.page && 'Called from: ' + c.page, outcome === 'assistant' && transcript && '— Transcript —\n' + transcript].filter(Boolean).join('\n\n').slice(0, 5000),
       landing_page: c.page || '', user_agent: c.ua, ip_hash: sec.ipHash(c.ip),
-      assigned_to: c.was === 'live' ? c.agent.email : (T.routeFor('CALL') || undefined)
-    };
-    const saved = await store.createLead(lead);
-    await store.addNote(saved.id, outcome + (c.why === 'time-limit' ? ' (stopped at the 20-minute limit)' : ''), c.was === 'live' ? c.agent.name : 'Assistant', 'call');
+      assigned_to: outcome === 'answered' ? c.agent.email : (T.routeFor('CALL') || undefined)
+    });
+    await store.addCall({ ...logRow, lead_id: saved.id, note: summary || f.need || '' });
+    await store.addNote(saved.id, line + (c.why === 'time-limit' ? ' (stopped at the 20-minute limit)' : ''), outcome === 'answered' ? c.agent.name : 'Assistant', 'call');
     const a = T.byEmail(saved.assigned_to);
-    await notify([saved.assigned_to, T.settings().cc_owner ? (T.owner() || {}).email : null], { kind: 'lead_new', link: `/admin/leads/${saved.id}`, title: `Website call: ${saved.name}`, body: `${saved.ref ? saved.ref + ' · ' : ''}${outcome}.${f.phone || f.email ? ' Contact: ' + [f.phone, f.email].filter(Boolean).join(', ') : ' No contact details left.'}` });
-    if (c.was === 'ai' && a) { const M = require('./lib/mail'); M.send({ to: T.inbox(a), ...M.teamAlert(saved, a) }).catch(() => {}); }
+    await notify([saved.assigned_to, T.settings().cc_owner ? (T.owner() || {}).email : null], { kind: 'lead_new', link: `/admin/leads/${saved.id}`, title: `Website call: ${saved.name}`, body: `${saved.ref ? saved.ref + ' · ' : ''}${line}.${f.phone || f.email ? ' Contact: ' + [f.phone, f.email].filter(Boolean).join(', ') : ''}` });
+    if (outcome === 'assistant' && a) { const M = require('./lib/mail'); M.send({ to: T.inbox(a), ...M.teamAlert(saved, a) }).catch(() => {}); }
   }
 });
 

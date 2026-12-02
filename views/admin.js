@@ -467,24 +467,39 @@ function libraryDoc({ user, slug }) {
   return docPage({ user, title: d.title, kicker: d.who, intro: d.summary, blocks: d.blocks, slug });
 }
 
-function phone({ user, online, recent }) {
+function phone({ user, online, calls, all, filter }) {
   const others = online.filter(e => e !== user.email).map(e => firstName(nameOf(e)));
+  const dayKey = iso => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Accra' });
+  const today = dayKey(new Date().toISOString()), yesterday = dayKey(new Date(Date.now() - 864e5).toISOString());
+  const dayLabel = k => k === today ? 'Today' : k === yesterday ? 'Yesterday' : new Date(k + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  const time = iso => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Accra' });
+  const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  const week = Date.now() - 7 * 864e5;
+  const count = (o, since) => all.filter(c => (!o || c.outcome === o) && (!since || Date.parse(c.started_at) > since)).length;
+  const groups = [];
+  for (const c of calls) { const k = dayKey(c.started_at); const g = groups[groups.length - 1]; if (g && g.k === k) g.items.push(c); else groups.push({ k, items: [c] }); }
+  const META = {
+    answered: { ic: '↙', cls: 'ans', what: c => `Answered by ${firstName(nameOf(c.agent_email))} · ${mmss(c.talk_s)}` },
+    assistant: { ic: '✦', cls: 'ai', what: c => `Assistant took a message · ${mmss(c.talk_s)}` },
+    missed: { ic: '↙', cls: 'miss', what: c => `Missed · rang ${c.ring_s} s` }
+  };
+  const chip = (f, t, n) => html`<a class="chip-f ${filter === f ? 'on' : ''}" href="/admin/phone${f ? '?f=' + f : ''}">${t}<span>${n}</span></a>`;
   return shell({ title: 'Phone', user, active: 'phone', body: html`
-<div class="sec-head" style="margin-bottom:18px"><div class="stack" style="gap:4px"><h1 class="adm-h1">Phone</h1><p class="muted" style="margin:0">Website calls ring for everyone signed in. First to tap Answer gets the call.</p></div></div>
-<div class="card ph-card"><div class="ph-live-dot" aria-hidden="true"></div><div><p class="ph-status" id="ph-status">Connecting…</p><p class="muted" style="margin:4px 0 0">${others.length ? html`Also online now: ${others.join(', ')}.` : 'Nobody else is online right now.'}</p></div></div>
-<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;margin:18px 0">
-<div class="card"><h2>How it works</h2><ol class="doc-list" style="list-style:decimal;padding-left:18px;margin:0">
-<li>A customer taps <b>Call us</b> on the website.</li>
-<li>Every team member with the portal open hears it ring, and everyone gets a phone notification.</li>
-<li>Tap <b>Answer</b> and allow the microphone. You’re talking.</li>
-<li>If nobody answers in 20 seconds, the assistant picks up, answers questions and takes their details.</li>
-<li>Every call is saved as a lead, with what was said, so you can follow up.</li></ol></div>
-<div class="card"><h2>Be ready for calls</h2><ul class="doc-list" style="list-style:disc;padding-left:18px;margin:0">
-<li>Keep the portal open in a tab (or the MJ Portal app) and turn phone notifications on.</li>
-<li>Use headphones for the best sound.</li>
-<li>Test it: open the website on another device, tap <b>Call us</b>, and answer here.</li></ul>
-<p style="margin-top:12px"><a class="btn btn-outline btn-sm" href="/contact" target="_blank" rel="noopener">Open the website’s Call us</a></p></div></div>
-<div class="card"><h2>Recent calls</h2>${recent.length ? html`<ul class="lead-cards" style="display:block">${recent.map(r => html`<li><a href="/admin/leads/${r.id}"><div class="lc-top"><b>${r.name}</b><span class="lc-ago">${ago(r.created_at)}</span></div><div class="lc-co">${String(r.description || '').split('\n')[0]}</div><div class="lc-meta"><span class="status ${r.status}">${label(r.status)}</span><span class="muted">${r.ref || ''}${r.phone ? ' · ' + r.phone : ''}${r.email ? ' · ' + r.email : ''}</span></div></a></li>`)}</ul>` : html`<p class="muted">No calls yet.</p>`}</div>` });
+<div class="sec-head" style="margin-bottom:16px"><div class="stack" style="gap:4px"><h1 class="adm-h1">Phone</h1><p class="muted" style="margin:0">Website calls ring for everyone signed in. First to tap Answer gets the call.</p></div>
+<a class="btn btn-outline btn-sm" href="/contact" target="_blank" rel="noopener">Make a test call</a></div>
+<div class="ph-card card" data-tour="phstatus"><span class="ph-live-dot" aria-hidden="true"></span><div style="flex:1"><p class="ph-status" id="ph-status">Connecting…</p><p class="muted" style="margin:2px 0 0">${others.length ? html`Also online: ${others.join(', ')}` : 'You’re the only one online right now.'}</p></div></div>
+<div class="ph-stats">
+<div><b>${count('', Date.parse(today + 'T00:00:00Z'))}</b><span>Today</span></div>
+<div><b class="t-ans">${count('answered', week)}</b><span>Answered</span></div>
+<div><b class="t-ai">${count('assistant', week)}</b><span>By assistant</span></div>
+<div><b class="t-miss">${count('missed', week)}</b><span>Missed</span></div>
+</div>
+<p class="muted" style="margin:-6px 0 14px;font-size:12px">Last 7 days</p>
+<nav class="chips" aria-label="Filter calls">${chip('', 'All', all.length)}${chip('answered', 'Answered', count('answered'))}${chip('assistant', 'Assistant', count('assistant'))}${chip('missed', 'Missed', count('missed'))}</nav>
+<div class="card ph-log" data-tour="phlog">${groups.length ? groups.map(g => html`<h2 class="ph-day">${dayLabel(g.k)}</h2><ul>${g.items.map(c => { const m = META[c.outcome] || META.missed; const wa = String(c.phone || '').replace(/[^0-9]/g, '');
+  return html`<li class="ph-row ${m.cls}"><span class="ph-ic" aria-hidden="true">${m.ic}</span>
+<div class="ph-main"><b>${c.name || 'Website caller'}</b><span>${m.what(c)}${c.phone ? ' · ' + c.phone : ''}${c.email ? ' · ' + c.email : ''}</span>${c.note ? html`<em>${String(c.note).slice(0, 140)}</em>` : ''}</div>
+<div class="ph-side"><time>${time(c.started_at)}</time><span class="ph-acts">${c.lead_id ? html`<a href="/admin/leads/${c.lead_id}" class="ph-act">Open</a>` : ''}${wa.length >= 8 ? html`<a href="https://wa.me/${wa}" class="ph-act wa" rel="noopener">WhatsApp</a>` : ''}</span></div></li>`; })}</ul>`) : html`<div class="ph-empty"><span aria-hidden="true">📞</span><b>${filter ? 'No calls here yet' : 'No calls yet'}</b><p>When customers tap “Call us” on the website, every call appears here: answered, taken by the assistant, or missed.</p></div>`}</div>` });
 }
 
 module.exports = { phone, library, libraryDoc, magic, blocked, assistantPage, notifications, welcome, login, leads, leadDetail, team, teamEdit, settings, signaturePage };
