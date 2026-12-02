@@ -94,6 +94,15 @@ function readBody(req, limit = 64 * 1024) {
   });
 }
 
+function readRaw(req, limit) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', c => { size += c.length; if (size > limit) { reject(Object.assign(new Error('too large'), { status: 413 })); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
 // Admin forms must come from this site (CSRF guard alongside SameSite=Strict cookies).
 function sameOrigin(req) {
   // Browsers set Sec-Fetch-Site themselves and pages can't fake it: trust it when present.
@@ -264,10 +273,27 @@ async function handle(req, res) {
       if (user.must_change && p !== '/admin/settings') return redirect(res, '/admin/settings?error=' + encodeURIComponent('Welcome! Please set your own password to continue.'));
       if (storeReady) user.unread = await store.unreadCount(user.email).catch(() => 0);
       user.hello = q.hello === '1';
+      const va = p.match(/^\/admin\/voicemail\/([a-f0-9]{24})\.wav$/);
+      if (va && storeReady) {
+        const v = await store.getVoicemail(va[1], true);
+        if (!v || !v.audio) return send(req, res, 404, 'Not found', 'text/plain');
+        const buf = Buffer.isBuffer(v.audio) ? v.audio : Buffer.from(v.audio);
+        const name = `voice-message-${String(v.name || 'caller').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${String(v.created_at).slice(0, 10)}.wav`;
+        const head = { 'Content-Type': 'audio/wav', 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex', 'Content-Disposition': `${q.download ? 'attachment' : 'inline'}; filename="${name}"` };
+        // Safari plays audio only with byte-range support.
+        const rg = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+        if (rg) {
+          let a = rg[1] === '' ? buf.length - Number(rg[2]) : Number(rg[1]); let b = rg[1] !== '' && rg[2] !== '' ? Number(rg[2]) : buf.length - 1;
+          a = Math.max(0, a); b = Math.min(buf.length - 1, b);
+          if (a > b) { res.writeHead(416, { 'Content-Range': `bytes */${buf.length}` }); return res.end(); }
+          res.writeHead(206, { ...head, 'Content-Range': `bytes ${a}-${b}/${buf.length}`, 'Content-Length': b - a + 1 }); return res.end(buf.subarray(a, b + 1));
+        }
+        res.writeHead(200, { ...head, 'Content-Length': buf.length }); return res.end(buf);
+      }
       if (p === '/admin/phone') {
-        const filter = ['answered', 'assistant', 'missed'].includes(q.f) ? q.f : '';
-        const all = storeReady ? await store.listCalls({ limit: 500 }) : [];
-        return sendHtml(req, res, A.phone({ user, online: CALLS.online(), calls: filter ? all.filter(c => c.outcome === filter) : all, all, filter }), 200, nc);
+        const filter = ['answered', 'assistant', 'missed', 'voicemail'].includes(q.f) ? q.f : '';
+        const [all, vms] = storeReady ? await Promise.all([store.listCalls({ limit: 500 }), store.listVoicemails(300)]) : [[], []];
+        return sendHtml(req, res, A.phone({ user, online: CALLS.online(), calls: filter ? all.filter(c => c.outcome === filter) : all, all, filter, vms, open: str(q.vm, 30) }), 200, nc);
       }
       if (p === '/admin/library') return sendHtml(req, res, A.library({ user }), 200, nc);
       const lib = p.match(/^\/admin\/library\/([a-z0-9-]{2,40})$/);
@@ -304,6 +330,11 @@ async function handle(req, res) {
   }
 
   if (method === 'POST') {
+    // Voice message recording from the website caller (the call's one-time token is required)
+    if (p === '/rt/voicemail') {
+      if (!sameOrigin(req)) return send(req, res, 403, '{"error":"Forbidden"}', 'application/json');
+      return CALLS.voicemailUpload(req, res, q, readRaw);
+    }
     // Public lead endpoint
     if (p === '/api/leads') {
       const ip = clientIp(req);
@@ -463,6 +494,13 @@ async function handle(req, res) {
       }
       const own = T.isOwner(user);
       const back = (path, msg, bad) => redirect(res, `${path}?${bad ? 'error' : 'flash'}=${encodeURIComponent(msg)}`);
+      const vh = p.match(/^\/admin\/voicemail\/([a-f0-9]{24})\/(heard|unheard)$/);
+      if (vh && storeReady) {
+        await readBody(req, 2048).catch(() => ({}));
+        await store.updateVoicemail(vh[1], vh[2] === 'heard' ? { heard_at: new Date().toISOString(), heard_by: user.name } : { heard_at: null, heard_by: '' });
+        if ((req.headers.accept || '').includes('application/json')) return send(req, res, 200, '{"ok":true}', 'application/json', { 'Cache-Control': 'no-store' });
+        return redirect(res, '/admin/phone?f=voicemail', 303);
+      }
       const M = require('./lib/mail');
       const m = p.match(/^\/admin\/leads\/([a-f0-9]{24})\/(status|notes|reply|assign)$/);
       if (m) {
@@ -623,13 +661,13 @@ const CALLS = require('./lib/calls').attach(server, {
   onRing: async (c) => {
     if (!storeReady) return;
     const back = c.returning && c.returning.count ? ` · returning caller` : '';
-    await notify(T.active().map(u => u.email), { kind: 'call', link: '/admin/phone', title: `📞 Incoming call${c.name ? ' from ' + c.name : ''}`, body: `${CALL_TOPIC[c.topic] || 'Website call'}${back}. Open the portal to answer. The assistant picks up after about 30 seconds.` });
+    await notify(T.active().map(u => u.email), { kind: 'call', link: '/admin/phone', title: `📞 Incoming call${c.name ? ' from ' + c.name : ''}`, body: `${CALL_TOPIC[c.topic] || 'Website call'}${back}. Open Phone to answer. After about 30 seconds they can leave a voice message.` });
   },
   onCallEnded: async (c) => {
     if (!storeReady) return;
     const f = c.ai.fields || {};
     const end = c.endedAt || Date.now(), ringStart = c.ringAt || c.started;
-    const pickedAt = c.answeredAt || c.aiAt || end;
+    const pickedAt = c.answeredAt || c.aiAt || c.vmAt || end;
     const talk = Math.max(0, Math.round((end - (c.answeredAt || c.aiAt || end)) / 1000));
     const ring = Math.max(0, Math.round((pickedAt - ringStart) / 1000));
     const dur = s => s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`;
@@ -637,6 +675,7 @@ const CALLS = require('./lib/calls').attach(server, {
     const outcome = c.was === 'live' ? 'answered' : c.was === 'ai' && spoke ? 'assistant' : 'missed';
     const back = c.returning && c.returning.count ? c.returning : null;
     const logRow = { caller_key: c.callerKey || '', topic: c.topic || '', is_return: !!back, started_at: new Date(ringStart).toISOString(), ended_at: new Date(end).toISOString(), outcome, name: c.name || '', phone: f.phone || '', email: f.email || '', page: c.page || '', agent_email: c.was === 'live' ? c.agent.email : '', talk_s: outcome === 'missed' ? 0 : talk, ring_s: ring, note: outcome === 'missed' ? (c.was === 'ai' ? 'Hung up while the assistant was greeting them' : 'Hung up before anyone answered') : '' };
+    if (c.was === 'vm') return saveVoicemail(c, logRow, back);
     if (outcome === 'missed') {
       await store.addCall(logRow);
       await notify(T.active().map(u => u.email), { kind: 'call', link: '/admin/phone?f=missed', title: `Missed website call${c.name ? ' from ' + c.name : ''}`, body: logRow.note + '.' });
@@ -672,6 +711,54 @@ const CALLS = require('./lib/calls').attach(server, {
     if (outcome === 'assistant' && a) { const M = require('./lib/mail'); M.send({ to: T.inbox(a), ...M.teamAlert(saved, a) }).catch(() => {}); }
   }
 });
+
+// A voice message: keep the recording, write down what they said, pull out their contact details,
+// file it on their lead (or a new one) and alert the whole team.
+const spokenContact = text => {
+  const t = String(text || '');
+  const em = t.replace(/\s+at\s+/gi, '@').replace(/\s+dot\s+/gi, '.').replace(/\s*@\s*/g, '@').match(/[^\s@,;:]+@[^\s@,;:]+\.[a-z]{2,}/i);
+  // Numbers said as words ("zero five five…") are written as digits by speech recognition.
+  const ph = t.replace(/\b(oh)\b/gi, '0').match(/(\+?\d[\d\s().-]{6,}\d)/);
+  return { email: em ? em[0].toLowerCase().replace(/[.]+$/, '') : '', phone: ph && ph[1].replace(/\D/g, '').length >= 7 ? ph[1].replace(/\s+/g, ' ').trim() : '' };
+};
+async function saveVoicemail(c, logRow, back) {
+  const vm = c.vm || {};
+  const hasAudio = !!(vm.audio && vm.audio.length > 44 + 16000); // at least half a second
+  let transcript = String(vm.text || '').trim(), src = transcript ? (vm.typed ? 'typed' : 'browser') : '';
+  const STT = require('./lib/transcribe');
+  if (hasAudio && STT.configured()) { const t = await STT.transcribe(vm.audio, 'audio/wav'); if (t) { transcript = t; src = 'exact'; } }
+  if (!hasAudio && !transcript) {
+    await store.addCall({ ...logRow, outcome: 'missed', note: 'Hung up at the voice message greeting' });
+    await notify(T.active().map(u => u.email), { kind: 'call', link: '/admin/phone?f=missed', title: `Missed website call${c.name ? ' from ' + c.name : ''}`, body: 'They hung up without leaving a message.' });
+    return;
+  }
+  const got = spokenContact(transcript + ' ' + (vm.contact || ''));
+  const phone = got.phone || (back && back.phone) || '', email = got.email || (back && back.email) || '';
+  const seconds = hasAudio ? vm.seconds || 0 : 0;
+  const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  let summary = '';
+  const AI = require('./lib/assistant');
+  if (transcript && AI.configured()) summary = await AI.summarizeCall(`Voice message left by ${c.name || 'a caller'} about ${CALL_TOPIC[c.topic] || 'something'}:\n${transcript}`).catch(() => '');
+  const topicLabel = CALL_TOPIC[c.topic] || 'Website call';
+  const details = [`Voice message${seconds ? ' · ' + mmss(seconds) : ''}${vm.typed ? ' (typed, no microphone)' : ''}`, 'About: ' + topicLabel, summary && 'In short: ' + summary, transcript ? 'What they said: “' + transcript + '”' : 'No transcript: play the recording in Phone → Voice messages.', (phone || email) && 'Contact: ' + [phone, email].filter(Boolean).join(', ')].filter(Boolean).join('\n\n');
+  let lead = null;
+  if (back && back.leadId) { const d = await store.getLead(back.leadId); if (d && d.lead.status !== 'LOST') lead = d.lead; }
+  if (lead) await store.addNote(lead.id, `Left a voice message.\n${details}`.slice(0, 5000), 'Phone', 'call');
+  else {
+    lead = await store.createLead({ type: 'CALL', name: c.name || 'Website caller', email, phone, consent: true, description: [details, c.page && 'Called from: ' + c.page].filter(Boolean).join('\n\n').slice(0, 5000), landing_page: c.page || '', user_agent: c.ua, ip_hash: sec.ipHash(c.ip), assigned_to: (back && back.owner) || T.routeFor('CALL') || undefined });
+    await store.addNote(lead.id, `Left a voice message${seconds ? ' (' + mmss(seconds) + ')' : ''}`, 'Phone', 'call');
+  }
+  const saved = await store.addVoicemail({ call_id: c.id, lead_id: lead.id, name: c.name || '', phone, email, topic: c.topic || '', duration_s: seconds, audio: hasAudio ? vm.audio : null, transcript, transcript_src: src, summary });
+  await store.addCall({ ...logRow, outcome: 'voicemail', phone, email, talk_s: seconds, lead_id: lead.id, vm_id: saved.id, note: summary || transcript.slice(0, 200) });
+  const link = `/admin/phone?f=voicemail&vm=${saved.id}`;
+  await notify(T.active().map(u => u.email), { kind: 'call', link, title: `🎙️ Voice message from ${c.name || 'a website caller'}`, body: (transcript ? '“' + transcript.slice(0, 120) + (transcript.length > 120 ? '…' : '') + '”' : 'Tap to listen.') + (phone ? ' · ' + phone : '') });
+  // Email the team, with the recording attached (kept under typical mailbox limits).
+  const M = require('./lib/mail');
+  const e = M.voicemailEmail({ vm: { ...saved, topicLabel, has_audio: hasAudio }, lead, listenUrl: S.company.siteUrl + link });
+  const to = [...new Set(T.active().map(u => T.inbox(u)).filter(Boolean))];
+  if (to.length) M.send({ to: to.join(', '), ...e, replyTo: email || undefined, attachments: hasAudio && vm.audio.length < 8 * 1024 * 1024 ? [{ filename: `voice-message-${String(c.name || 'caller').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.wav`, content: vm.audio, contentType: 'audio/wav' }] : [] }).then(r => { if (!r.sent) console.warn('[voicemail] email not sent'); }).catch(() => {});
+  console.log(`[voicemail] saved ${saved.id} · ${seconds}s · transcript ${src || 'none'} · lead ${lead.ref || lead.id}`);
+}
 
 // Start serving straight away; the database connects in the background and keeps
 // retrying, so a database blip at deploy time can't take the whole site offline.

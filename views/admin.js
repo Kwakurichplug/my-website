@@ -467,7 +467,7 @@ function libraryDoc({ user, slug }) {
   return docPage({ user, title: d.title, kicker: d.who, intro: d.summary, blocks: d.blocks, slug });
 }
 
-function phone({ user, online, calls, all, filter }) {
+function phone({ user, online, calls, all, filter, vms = [], open = '' }) {
   const others = online.filter(e => e !== user.email).map(e => firstName(nameOf(e)));
   const dayKey = iso => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Accra' });
   const today = dayKey(new Date().toISOString()), yesterday = dayKey(new Date(Date.now() - 864e5).toISOString());
@@ -481,26 +481,44 @@ function phone({ user, online, calls, all, filter }) {
   const META = {
     answered: { ic: '↙', cls: 'ans', what: c => `Answered by ${firstName(nameOf(c.agent_email))} · ${mmss(c.talk_s)}` },
     assistant: { ic: '✦', cls: 'ai', what: c => `Assistant took a message · ${mmss(c.talk_s)}` },
-    missed: { ic: '↙', cls: 'miss', what: c => `Missed · rang ${c.ring_s} s` }
+    missed: { ic: '↙', cls: 'miss', what: c => `Missed · rang ${c.ring_s} s` },
+    voicemail: { ic: '🎙', cls: 'vm', what: c => `Voice message${c.talk_s ? ' · ' + mmss(c.talk_s) : ''}` }
   };
+  const unheard = vms.filter(v => !v.heard_at);
+  const SRC = { exact: 'Exact transcript', browser: 'Transcript written while they spoke', typed: 'Typed by the caller (no microphone)' };
+  const TOPIC = { project: 'New project', support: 'Support', careers: 'Careers', other: 'Something else' };
+  const when = iso => { const k = dayKey(iso); return `${k === today ? 'Today' : k === yesterday ? 'Yesterday' : new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Africa/Accra' })}, ${time(iso)}`; };
+  const vmCard = v => { const tel = String(v.phone || '').replace(/[^0-9+]/g, ''), wa = tel.replace(/\D/g, '');
+    return html`<article class="vm-card ${v.heard_at ? 'heard' : 'new'} ${open === v.id ? 'focus' : ''}" id="vm-${v.id}">
+<header class="vm-top"><span class="vm-av" aria-hidden="true">${(v.name || '?').trim().charAt(0).toUpperCase()}</span><div class="vm-who"><b>${v.name || 'Website caller'}${v.heard_at ? '' : html`<span class="vm-new">New</span>`}</b><span>${when(v.created_at)}${v.topic ? ' · ' + (TOPIC[v.topic] || v.topic) : ''}${v.duration_s ? ' · ' + mmss(v.duration_s) : ''}</span></div></header>
+${v.has_audio ? html`<audio class="vm-audio" controls preload="none" src="/admin/voicemail/${v.id}.wav"></audio>` : ''}
+${v.summary ? html`<p class="vm-sum"><b>In short:</b> ${v.summary}</p>` : ''}
+${v.transcript ? html`<div class="vm-tr"><p class="vm-trl">What they said</p><blockquote>${v.transcript}</blockquote><p class="vm-src">${SRC[v.transcript_src] || 'Transcript'}${v.has_audio && v.transcript_src !== 'exact' ? ' · play the recording for the exact words' : ''}</p></div>` : html`<p class="vm-src">No transcript for this one. Play the recording above.</p>`}
+${v.phone || v.email ? html`<p class="vm-contact">${v.phone ? html`<a href="tel:${tel}">📞 ${v.phone}</a>` : ''}${v.email ? html`<a href="mailto:${v.email}">✉️ ${v.email}</a>` : ''}</p>` : ''}
+<div class="vm-acts">${tel.length >= 8 ? html`<a class="btn btn-sm vm-call" href="tel:${tel}">Call back</a>` : ''}${wa.length >= 8 ? html`<a class="btn btn-outline btn-sm" href="https://wa.me/${wa}" rel="noopener">WhatsApp</a>` : ''}${v.lead_id ? html`<a class="btn btn-outline btn-sm" href="/admin/leads/${v.lead_id}">Open lead</a>` : ''}${v.has_audio ? html`<a class="btn btn-outline btn-sm" href="/admin/voicemail/${v.id}.wav?download=1">Download</a>` : ''}
+<form method="post" action="/admin/voicemail/${v.id}/${v.heard_at ? 'unheard' : 'heard'}" class="vm-heard">${v.heard_at ? html`<span class="muted">✓ Heard by ${firstName(v.heard_by || '')}</span><button class="linkish" type="submit">Mark as new</button>` : html`<button class="btn btn-sm btn-dark" type="submit">✓ Mark as heard</button>`}</form></div>
+</article>`; };
   const chip = (f, t, n) => html`<a class="chip-f ${filter === f ? 'on' : ''}" href="/admin/phone${f ? '?f=' + f : ''}">${t}<span>${n}</span></a>`;
   return shell({ title: 'Phone', user, active: 'phone', body: html`
-<div class="sec-head" style="margin-bottom:16px"><div class="stack" style="gap:4px"><h1 class="adm-h1">Phone</h1><p class="muted" style="margin:0">Website calls ring for everyone signed in. First to tap Answer gets the call.</p></div>
+<div class="sec-head" style="margin-bottom:16px"><div class="stack" style="gap:4px"><h1 class="adm-h1">Phone</h1><p class="muted" style="margin:0">Website calls ring for everyone at once. First to tap Answer gets the call. If nobody can, the caller leaves a voice message.</p></div>
 <a class="btn btn-outline btn-sm" href="/contact" target="_blank" rel="noopener">Make a test call</a></div>
 <button type="button" class="ph-sound" id="ph-sound" hidden>🔊 Tap here once to turn on the ringtone</button>
 <div class="ph-card card" data-tour="phstatus"><span class="ph-live-dot" aria-hidden="true"></span><div style="flex:1"><p class="ph-status" id="ph-status">Connecting…</p><p class="muted" style="margin:2px 0 0">${others.length ? html`Also online: ${others.join(', ')}` : 'You’re the only one online right now.'}</p></div></div>
 <div class="ph-stats">
 <div><b>${count('', Date.parse(today + 'T00:00:00Z'))}</b><span>Today</span></div>
 <div><b class="t-ans">${count('answered', week)}</b><span>Answered</span></div>
-<div><b class="t-ai">${count('assistant', week)}</b><span>By assistant</span></div>
+<div><b class="t-vm">${count('voicemail', week)}</b><span>Messages</span></div>
 <div><b class="t-miss">${count('missed', week)}</b><span>Missed</span></div>
 </div>
 <p class="muted" style="margin:-6px 0 14px;font-size:12px">Last 7 days</p>
-<nav class="chips" aria-label="Filter calls">${chip('', 'All', all.length)}${chip('answered', 'Answered', count('answered'))}${chip('assistant', 'Assistant', count('assistant'))}${chip('missed', 'Missed', count('missed'))}</nav>
+${unheard.length && filter !== 'voicemail' ? html`<a class="vm-alert" href="/admin/phone?f=voicemail"><span aria-hidden="true">🎙️</span><b>${unheard.length} new voice message${unheard.length > 1 ? 's' : ''}</b><span>Listen →</span></a>` : ''}
+<nav class="chips" aria-label="Filter calls">${chip('', 'All', all.length)}${chip('voicemail', 'Voice messages', vms.length)}${chip('answered', 'Answered', count('answered'))}${count('assistant') ? chip('assistant', 'Assistant', count('assistant')) : ''}${chip('missed', 'Missed', count('missed'))}</nav>
+${filter === 'voicemail' ? html`<section class="vm-list" aria-label="Voice messages">${vms.length ? vms.map(vmCard) : html`<div class="card ph-empty"><span aria-hidden="true">🎙️</span><b>No voice messages yet</b><p>When nobody can pick up, callers hear a greeting and leave a message. Each one shows up here with the recording, what they said and their number.</p></div>`}</section>
+<script>(function(){var f=document.querySelector('.vm-card.focus');if(f)f.scrollIntoView({block:'center'});document.querySelectorAll('.vm-audio').forEach(function(a){a.addEventListener('play',function(){document.querySelectorAll('.vm-audio').forEach(function(b){if(b!==a)b.pause()})})})})()</script>` : html`
 <div class="card ph-log" data-tour="phlog">${groups.length ? groups.map(g => html`<h2 class="ph-day">${dayLabel(g.k)}</h2><ul>${g.items.map(c => { const m = META[c.outcome] || META.missed; const wa = String(c.phone || '').replace(/[^0-9]/g, '');
   return html`<li class="ph-row ${m.cls}"><span class="ph-ic" aria-hidden="true">${m.ic}</span>
 <div class="ph-main"><b>${c.name || 'Website caller'}${c.is_return ? html`<span class="ph-tag">Returning</span>` : ''}</b><span>${({ project: 'New project · ', support: 'Support · ', careers: 'Careers · ' })[c.topic] || ''}${m.what(c)}${c.phone ? ' · ' + c.phone : ''}${c.email ? ' · ' + c.email : ''}</span>${c.note ? html`<em>${String(c.note).slice(0, 140)}</em>` : ''}</div>
-<div class="ph-side"><time>${time(c.started_at)}</time><span class="ph-acts">${c.lead_id ? html`<a href="/admin/leads/${c.lead_id}" class="ph-act">Open</a>` : ''}${wa.length >= 8 ? html`<a href="https://wa.me/${wa}" class="ph-act wa" rel="noopener">WhatsApp</a>` : ''}</span></div></li>`; })}</ul>`) : html`<div class="ph-empty"><span aria-hidden="true">📞</span><b>${filter ? 'No calls here yet' : 'No calls yet'}</b><p>When customers tap “Call us” on the website, every call appears here: answered, taken by the assistant, or missed.</p></div>`}</div>` });
+<div class="ph-side"><time>${time(c.started_at)}</time><span class="ph-acts">${c.vm_id ? html`<a href="/admin/phone?f=voicemail&vm=${c.vm_id}" class="ph-act">Listen</a>` : ''}${c.lead_id ? html`<a href="/admin/leads/${c.lead_id}" class="ph-act">Open</a>` : ''}${wa.length >= 8 ? html`<a href="https://wa.me/${wa}" class="ph-act wa" rel="noopener">WhatsApp</a>` : ''}</span></div></li>`; })}</ul>`) : html`<div class="ph-empty"><span aria-hidden="true">📞</span><b>${filter ? 'No calls here yet' : 'No calls yet'}</b><p>When customers tap “Call us” on the website, every call appears here: answered, voice messages, or missed.</p></div>`}</div>`}` });
 }
 
 module.exports = { phone, library, libraryDoc, magic, blocked, assistantPage, notifications, welcome, login, leads, leadDetail, team, teamEdit, settings, signaturePage };
