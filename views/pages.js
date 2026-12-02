@@ -31,9 +31,10 @@ function caseCard(w) {
   <a class="case-shot" href="/work/${w.slug}" tabindex="-1" aria-hidden="true">${deviceMock(w)}</a>
   <div class="case-body">
     <h3><a href="/work/${w.slug}" style="color:inherit">${w.name}</a></h3>
+    ${w.pilot ? html`<p class="pilot-badge"><span aria-hidden="true"></span>${w.pilot}</p>` : ''}
     <p class="muted">${w.summary}</p>
     <div class="chips">${w.tags.map(t => html`<span class="chip">${t}</span>`)}</div>
-    <div class="case-links"><a class="btn btn-primary btn-sm" href="/work/${w.slug}">Case study</a><a class="btn btn-outline btn-sm ext" href="${w.url}" rel="noopener" target="_blank" data-ev="outbound_live_site_click">Visit live site ↗</a></div>
+    <div class="case-links"><a class="btn btn-primary btn-sm" href="/work/${w.slug}">Case study</a><a class="btn btn-outline btn-sm ext" href="${w.url}" rel="noopener" target="_blank" data-ev="outbound_live_site_click">${w.linkLabel || 'Visit live site'} ↗</a></div>
   </div>
 </article>`;
 }
@@ -208,9 +209,9 @@ ${(() => { const reads = require('../content/blog').posts.filter(b => b.body.inc
 // ---------- Work ----------
 function workIndex() {
   const body = html`
-<section class="page-hero"><div class="wrap">${crumbs([['Home', '/'], ['Work', '/work']])}<h1>Work we've built and run</h1><p class="lead">Live products, built by our team. Click through and try them yourself.</p></div></section>
+<section class="page-hero"><div class="wrap">${crumbs([['Home', '/'], ['Work', '/work']])}<h1>Work we've built</h1><p class="lead">Our own products, built by our team: one live, one in pilot and launching this December.</p></div></section>
 <section class="band" aria-labelledby="work-h"><h2 id="work-h" class="sr-only">Case studies</h2><div class="wrap grid g2">${work.map(caseCard)}</div></section>`;
-  return page({ title: 'Our Work | Case Studies | Maple Journey Technologies', description: 'Live products built by Maple Journey Technologies, including SurePay mobile-money escrow and the Ultra Blaze delivery store.', path: '/work', body });
+  return page({ title: 'Our Work | Case Studies | Maple Journey Technologies', description: 'Products built by Maple Journey Technologies: the Ultra Blaze delivery store, and SurePay mobile-money escrow, in pilot and launching December 2026.', path: '/work', body });
 }
 
 function caseStudy(w) {
@@ -222,9 +223,10 @@ function caseStudy(w) {
   <div class="wrap">
     ${crumbs(bc)}
     <h1>${w.name}</h1>
+    ${w.pilot ? html`<p class="pilot-badge lg"><span aria-hidden="true"></span>${w.pilot}</p>` : ''}
     <p class="lead">${w.summary}</p>
     <div class="chips" style="margin-top:18px">${w.tags.map(t => html`<span class="chip" style="background:#fff">${t}</span>`)}</div>
-    <div class="btns"><a class="btn btn-primary btn-lg" href="${w.url}" rel="noopener" target="_blank" data-ev="outbound_live_site_click">Visit live site ↗</a></div>
+    <div class="btns"><a class="btn btn-primary btn-lg" href="${w.url}" rel="noopener" target="_blank" data-ev="outbound_live_site_click">${w.linkLabel || 'Visit live site'} ↗</a></div>
   </div>
 </section>
 <section class="band-sm case-hero-shot"><div class="wrap">${deviceMock(w, { eager: true })}</div></section>
@@ -306,13 +308,13 @@ function aboutPage() {
   const body = html`
 <section class="page-hero"><div class="wrap">${crumbs([['Home', '/'], ['About', '/about']])}<h1>About Maple Journey Technologies</h1><p class="lead">We design, build and run software for businesses anywhere, and we run our own live products too.</p></div></section>
 <section class="band"><div class="wrap grid g2" style="gap:56px;align-items:center">
-<div class="stack"><h2>Our story</h2><p>Maple Journey started with a simple idea: the best way to prove you can build is to build. Our team built and launched our own products: <a href="/work/surepay">SurePay</a>, a mobile-money escrow platform, and <a href="/work/ultra-blaze">Ultra Blaze</a>, a delivery store with its own Telegram ordering bot. Today we bring that same hands-on experience to businesses around the world, from first sketch to live product and beyond.</p></div>
+<div class="stack"><h2>Our story</h2><p>Maple Journey started with a simple idea: the best way to prove you can build is to build. Our team built our own products: <a href="/work/ultra-blaze">Ultra Blaze</a>, a live delivery store with its own Telegram ordering bot, and <a href="/work/surepay">SurePay</a>, a mobile-money escrow platform now in pilot and launching in December 2026. Today we bring that same hands-on experience to businesses around the world, from first sketch to live product and beyond.</p></div>
 <img src="/img/hero-leaf.svg" alt="" width="600" height="560" loading="lazy">
 </div></section>
 <section class="band soft"><div class="wrap"><h2 style="margin-bottom:22px">What we stand for</h2><div class="grid g4">
 <div class="card card-ico">${icon('handshake')}<h3>Honest pricing</h3><p class="muted">A written quote before work starts. If the scope changes, you see the new price before we build it.</p></div>
 <div class="card card-ico">${icon('zap')}<h3>Weekly progress</h3><p class="muted">A working demo every week and a short written update you can forward.</p></div>
-<div class="card card-ico">${icon('key')}<h3>Owner-minded</h3><p class="muted">We run SurePay and Ultra Blaze ourselves, so we build what we'd want to maintain.</p></div>
+<div class="card card-ico">${icon('key')}<h3>Owner-minded</h3><p class="muted">We run our own products, Ultra Blaze live and SurePay in pilot, so we build what we'd want to maintain.</p></div>
 <div class="card card-ico">${icon('shield')}<h3>Built to hand over</h3><p class="muted">Clean, documented code, and a full handover of code, accounts and logins at the end.</p></div>
 </div></div></section>
 <section class="band"><div class="wrap"><h2 style="margin-bottom:22px">The team</h2><div class="grid g3">${team.map(t => html`<div class="card" style="flex-direction:row;align-items:center;gap:18px"><span class="avatar" aria-hidden="true">${initials(t.name)}</span><div><h3>${t.name}</h3>${t.role ? html`<p class="muted">${t.role}</p>` : ''}</div></div>`)}</div></div></section>

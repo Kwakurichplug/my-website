@@ -68,11 +68,11 @@ const locations = [
     context: [
       'In Ghana, a website or app that cannot take mobile money loses a large share of its customers at checkout. Card-first platforms built for other markets often treat MoMo as an afterthought, if they support it at all.',
       'We build mobile money in from the start, through providers such as Paystack and Hubtel, and we design for the way people really pay: prompts on the phone, payment confirmations that sometimes arrive late, and customers who want proof that their money went through.',
-      'We know this from running our own product. SurePay, our mobile-money escrow platform, holds a buyer’s payment until delivery is confirmed, so we have dealt first-hand with payment callbacks, refunds, disputes and the trust problems of buying from strangers online.'
+      'We know this from building our own product. SurePay, our mobile-money escrow platform (in pilot, launching December 2026), holds a buyer’s payment until delivery is confirmed, so we have dealt first-hand with payment callbacks, refunds, disputes and the trust problems of buying from strangers online.'
     ],
     why: [
       ['Mobile money, done properly', 'MTN MoMo, Telecel Cash and AT Money through Paystack or Hubtel, with clear confirmations and reconciliation.'],
-      ['Proof we can do it', 'SurePay is our own fintech product, and you can see it at surepayghana.com.'],
+      ['Proof we can do it', 'SurePay is our own fintech product, in pilot now and launching in December 2026. Preview it at surepayghana.com.'],
       ['For every size of organisation', 'Shops, schools, churches, SMEs, startups and larger companies. The same care for each.']
     ],
     services: ['fintech-payment-integration', 'web-development', 'ecommerce-development', 'mobile-app-development', 'chatbots-telegram-whatsapp', 'seo'],

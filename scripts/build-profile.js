@@ -49,7 +49,7 @@ const LOGO_W = img('img/logo-white.svg');
 const values = [
   ['Honest pricing', 'A written quote before work starts. If the scope changes, you see the new price before we build it.'],
   ['Weekly progress', 'A working demo every week and a short written update you can forward.'],
-  ['Owner-minded', "We run SurePay and Ultra Blaze ourselves, so we build what we'd want to maintain."],
+  ['Owner-minded', "We run our own products, Ultra Blaze live and SurePay in pilot, so we build what we'd want to maintain."],
   ['Built to hand over', 'Clean, documented code, and a full handover of code, accounts and logins at the end.']
 ];
 const agency = {
@@ -122,7 +122,7 @@ interior(SEC.about, 'About us', `
   <div class="cols c-62">
     <div>
       <h3>Our story</h3>
-      <p>Maple Journey started with a simple idea: the best way to prove you can build is to build. Our team built and launched our own products: SurePay, a mobile-money escrow platform, and Ultra Blaze, a delivery store with its own Telegram ordering bot.</p>
+      <p>Maple Journey started with a simple idea: the best way to prove you can build is to build. Our team built our own products: Ultra Blaze, a live delivery store with its own Telegram ordering bot, and SurePay, a mobile-money escrow platform now in pilot and launching in December 2026.</p>
       <p>Today we bring that same hands-on experience to businesses around the world, from first sketch to live product and beyond. We take on any digital job, of any size, from any country: custom software, websites, mobile apps, e-commerce, payments and fintech, bots, AI and automation, UI/UX and branding, SEO, social media, paid ads, hosting and ongoing support.</p>
     </div>
     <img class="illus" src="${img('img/hero-leaf.svg')}" alt="">
@@ -164,7 +164,7 @@ interior(SEC.services, 'Spotlight · Payments & fintech', `
   <p class="lead">${e(fx.intro)}</p>
   <div class="cols">
     <div><h3>Who it's for</h3><p>${e(fx.who)}</p><h3>What you get</h3><p>${e(fx.get)}</p>
-      <div class="note"><b>Built by a team that runs payments.</b> SurePay, our mobile-money escrow platform, is live at surepayghana.com.</div></div>
+      <div class="note"><b>Built by a team that builds payments.</b> SurePay, our mobile-money escrow platform, is in pilot now and launches in December 2026 (surepayghana.com).</div></div>
     <div class="panel"><h3>What's included</h3><ul class="ticks">${fx.included.map(x => `<li>${e(x)}</li>`).join('')}</ul></div>
   </div>
   ${fx.faq && fx.faq.length ? `<h3 style="margin-top:9mm">Common questions</h3><div class="faq">${fx.faq.slice(0, 3).map(f => `<div><b>${e(f.q)}</b><p>${e(f.a)}</p></div>`).join('')}</div>` : ''}

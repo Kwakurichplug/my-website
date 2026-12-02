@@ -105,7 +105,7 @@ const posts = [
 </ol>
 
 <h2>Why businesses choose us</h2>
-<p>We don't just build for clients. We build and run our own live products, including <a href="/work/surepay">SurePay</a> and <a href="/work/ultra-blaze">Ultra Blaze</a>, so we know what it takes for a website to actually bring in business. And you own everything: the code, the domain and the accounts.</p>
+<p>We don't just build for clients. We build our own products too: <a href="/work/ultra-blaze">Ultra Blaze</a> is live, and <a href="/work/surepay">SurePay</a> is in pilot and launching in December 2026, so we know what it takes for a website to actually bring in business. And you own everything: the code, the domain and the accounts.</p>
 
 <div class="callout"><p><strong>Ready to get online?</strong> Tell us what your business does and what you want the website to achieve. We'll reply with a plan and a fixed quote.</p></div>
 
@@ -146,7 +146,7 @@ const posts = [
 </ul>
 
 <h2>Built by a team that runs a payments product</h2>
-<p>We built and run <a href="/work/surepay">SurePay</a>, a mobile-money escrow platform, so payments are a core part of what we do. We integrate licensed providers such as Paystack and Hubtel, and help you through the business verification they require.</p>
+<p>We built <a href="/work/surepay">SurePay</a>, our mobile-money escrow platform (in pilot now, launching December 2026), so payments are a core part of what we do. We integrate licensed providers such as Paystack and Hubtel, and help you through the business verification they require.</p>
 
 <div class="callout"><p><strong>Want to start taking payments online?</strong> Tell us what you sell and how your customers like to pay. We'll recommend the right set-up and give you a fixed quote.</p></div>
 
@@ -233,7 +233,7 @@ const posts = [
 <tr><td>Client portal</td><td>A law firm's clients uploading documents and seeing case status</td><td>Web app</td></tr>
 <tr><td>Platform</td><td>A marketplace or payments product</td><td>Web app</td></tr>
 </tbody></table></div>
-<p>Our own products sit at different points. <a href="/work/ultra-blaze">Ultra Blaze</a> is an online store with a Telegram ordering bot. <a href="/work/surepay">SurePay</a> is a full payments platform.</p>
+<p>Our own products sit at different points. <a href="/work/ultra-blaze">Ultra Blaze</a> is an online store with a Telegram ordering bot. <a href="/work/surepay">SurePay</a> is a full payments platform, in pilot and launching in December 2026.</p>
 
 <h2>Where the cost really comes from</h2>
 <p>A web app costs more because of what you can't see on the screen:</p>

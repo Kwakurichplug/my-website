@@ -88,6 +88,7 @@ ${pwField('password', 'password', 'Password', 'current-password')}
 }
 
 function mailBanner(user) {
+  if (require('../lib/mail').sharedMode()) return '';
   const P = require('../lib/smtp-pool'); const st = P.status();
   if (!P.configured()) return html`<p class="notice bad" style="margin-bottom:20px">Email is not set up, so nobody is notified about new leads.</p>`;
   if (st && st.length && st.every(x => x[1] === 'fail')) return html`<p class="notice bad" style="margin-bottom:20px">Email is not working: every mailbox failed to log in (${st.map(x => x[0]).join(', ')}). New leads are saved here but nobody is emailed.</p>`;
@@ -175,7 +176,7 @@ function leadDetail({ lead, notes, user, flash, quotes = [], pricer = null }) {
   ];
   const others = T.active().filter(u => u.email !== L.assigned_to);
   const P = require('../lib/smtp-pool');
-  const sendsFrom = user.mailbox && P.mailboxStatus(user.mailbox) === 'ok' ? user.mailbox : `${(P.accounts()[0] || {}).user || 'the shared address'} (replies come to ${user.mailbox || user.email})`;
+  const sendsFrom = require('../lib/mail').sharedMode() ? `${company.email} as “${firstName(user.name)} at Maple Journey”` : user.mailbox && P.mailboxStatus(user.mailbox) === 'ok' ? user.mailbox : `${(P.accounts()[0] || {}).user || 'the shared address'} (replies come to ${user.mailbox || user.email})`;
   return shell({ title: `${L.ref ? L.ref + ' · ' : ''}${L.name}`, user, page: 'lead', active: own && L.assigned_to !== user.email ? 'all' : 'mine', body: html`
 <p style="margin-bottom:12px"><a href="${own && L.assigned_to !== user.email ? '/admin?view=all' : '/admin'}">← Back</a></p>
 ${flashBox(flash)}
@@ -375,14 +376,19 @@ ${pushCard()}
 ` });
 }
 
-function assistantPage({ user, on }) {
+function assistantPage({ user, on, flash = '', error = '' }) {
   const SIG = require('../lib/signature');
   const sig = SIG.render(user, 'plain').text;
   const starters = [['Follow-up', 'Write a friendly follow-up to a client who hasn’t replied to our proposal for a week.'], ['Proposal intro', 'Write the opening paragraph of a proposal for a restaurant that wants a website with online ordering and mobile money payments.'], ['Social post', 'Write an Instagram caption promoting our website design service for small businesses in Ghana, with 5 hashtags.'], ['Translate', 'Translate my next message into French, keeping the tone friendly and professional.'], ['Say no nicely', 'Help me politely decline a project that is outside what we do, and suggest what they could look for instead.']];
   return shell({ title: 'Assistant', user, active: 'assistant', body: html`
 <div class="sec-head" style="margin-bottom:16px"><div class="stack" style="gap:4px"><h1 style="font-size:24px">Assistant</h1><p class="muted" style="margin:0">Knows Maple Journey’s services, process and voice, and keeps internal details private. Ask it to draft emails, posts, proposals or anything else.</p></div>
 <button type="button" class="btn btn-outline" id="as-new">New chat</button></div>
-${on ? '' : html`<p class="notice bad" style="margin-bottom:16px">The assistant isn’t switched on yet. Add <code>ANTHROPIC_API_KEY</code> in Railway (website service → Variables) to turn it on.</p>`}
+${flashBox(flash)}${errBox(error)}
+${on ? '' : T.isOwner(user) ? html`<form class="card ai-on" method="post" action="/admin/assistant/key" style="margin-bottom:16px"><h2 style="font-size:18px;margin:0 0 6px">✨ Switch on the AI assistant for the whole team</h2>
+<ol class="ai-steps"><li>Go to <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener"><b>console.anthropic.com</b></a> and sign in (or create the company account).</li><li>Add a payment method or credit under <b>Billing</b>.</li><li>Under <b>API keys</b>, tap <b>Create key</b>, name it “Maple Journey portal”, and copy it.</li><li>Paste it below and tap <b>Switch on</b>. We test it first, then it works for everyone.</li></ol>
+<label class="q-l" for="ai-key">API key</label><input id="ai-key" name="key" class="q-in" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" required minlength="20" maxlength="300">
+<button class="btn btn-primary" style="margin-top:10px;width:100%">Switch on</button><p class="hint" style="margin:8px 0 0">The key is kept on the server and never shown again. Usage is billed to that Anthropic account.</p></form>` : html`<p class="notice bad" style="margin-bottom:16px">The assistant isn’t switched on yet. Elvis can switch it on from this page.</p>`}
+${on && T.isOwner(user) && !process.env.ANTHROPIC_API_KEY ? html`<form method="post" action="/admin/assistant/key" onsubmit="return confirm('Switch the assistant off for everyone?')" style="margin:0 0 12px;text-align:right"><input type="hidden" name="off" value="1"><button class="linkish" style="background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer">Switch the assistant off</button></form>` : ''}
 <div class="card as-card"><div id="as-log" class="as-log" aria-live="polite"><div class="as-empty" id="as-empty"><p><b>What do you need, ${firstName(user.name)}?</b></p><div class="as-starters">${starters.map(([t, q]) => html`<button type="button" class="chip" data-q="${q}">${t}</button>`)}</div></div></div>
 <form id="as-form" class="as-form"><label for="as-in" class="sr-only">Message</label><textarea data-tour="asinput" id="as-in" rows="3" placeholder="e.g. Draft a reply to a customer asking how much an e-commerce site costs" required maxlength="8000"></textarea><button class="btn btn-primary" type="submit" id="as-send">Send</button></form>
 <p class="hint" style="padding:0 20px 16px;margin:0">Press Enter to send, Shift+Enter for a new line. Check facts and fill anything in [brackets] before you use a draft.</p></div>

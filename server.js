@@ -317,7 +317,7 @@ async function handle(req, res) {
       if (p === '/admin/setup') return sendHtml(req, res, A.setup({ user }), 200, nc);
       const lib = p.match(/^\/admin\/library\/([a-z0-9-]{2,40})$/);
       if (lib) { const page = A.libraryDoc({ user, slug: lib[1] }); if (page) return sendHtml(req, res, page, 200, nc); }
-      if (p === '/admin/assistant') return sendHtml(req, res, A.assistantPage({ user, on: require('./lib/assistant').configured() }), 200, nc);
+      if (p === '/admin/assistant') return sendHtml(req, res, A.assistantPage({ user, on: require('./lib/assistant').configured(), flash: str(q.flash, 300), error: str(q.error, 300) }), 200, nc);
       if (p === '/admin/notifications') return sendHtml(req, res, A.notifications({ user, items: storeReady ? await store.listNotifications(user.email, 100) : [] }), 200, nc);
       const nm = p.match(/^\/admin\/n\/([a-f0-9]{24})$/);
       if (nm && storeReady) { const n = await store.getNotification(user.email, nm[1]); if (n) { await store.markRead(user.email, n.id); return redirect(res, /^\/admin\//.test(n.link) ? n.link : '/admin/notifications'); } }
@@ -545,6 +545,19 @@ async function handle(req, res) {
           return json(200, { sent: r.sent });
         }
         return json(404, { error: 'Not found.' });
+      }
+      if (p === '/admin/assistant/key' && T.isOwner(user)) {
+        const b = await readBody(req, 4096); const AI = require('./lib/assistant');
+        if (b.off) { await store.setSetting('ai_key', ''); await T.refresh(); return redirect(res, '/admin/assistant?flash=' + encodeURIComponent('Assistant switched off.'), 303); }
+        const k = String(b.key || '').trim();
+        if (!/^sk-ant-[A-Za-z0-9_-]{20,}$/.test(k)) return redirect(res, '/admin/assistant?error=' + encodeURIComponent('That doesn’t look like an Anthropic API key. It starts with sk-ant-'), 303);
+        if (!sec.rateLimit('aikey:' + user.email, 10, 3600e3)) return redirect(res, '/admin/assistant?error=' + encodeURIComponent('Too many tries. Wait a bit and try again.'), 303);
+        const t = await AI.testKey(k);
+        if (!t.ok) return redirect(res, '/admin/assistant?error=' + encodeURIComponent(t.error), 303);
+        await store.setSetting('ai_key', k); await T.refresh();
+        console.log(`[assistant] switched on by ${user.email}`);
+        await notify(T.active().map(u => u.email).filter(e => e !== user.email), { kind: 'invite', link: '/admin/assistant', title: '✨ The AI assistant is on', body: 'Tap “Write it for me” on any lead, or ask it anything on the Assistant page.' });
+        return redirect(res, '/admin/assistant?flash=' + encodeURIComponent('✨ The assistant is on for the whole team. Try it below.'), 303);
       }
       if (p === '/admin/assistant/draft' || p === '/admin/assistant/chat') {
         const AI = require('./lib/assistant');

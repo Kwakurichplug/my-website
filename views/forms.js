@@ -158,7 +158,7 @@ function careers({ values = {}, errors = null, sent = false } = {}) {
 <section class="band"><div class="wrap">
   <h2 style="margin-bottom:22px">Working with us</h2>
   <div class="grid g3">
-    <div class="card"><h3>Real products</h3><p class="muted">You work on live products people use, including our own, like <a href="/work/surepay">SurePay</a> and <a href="/work/ultra-blaze">Ultra Blaze</a>.</p></div>
+    <div class="card"><h3>Real products</h3><p class="muted">You work on real products, including our own: <a href="/work/ultra-blaze">Ultra Blaze</a> (live) and <a href="/work/surepay">SurePay</a> (launching December 2026).</p></div>
     <div class="card"><h3>Every kind of work</h3><p class="muted">Software, apps, payments, bots, AI, design and marketing, for clients in many industries and countries.</p></div>
     <div class="card"><h3>Remote team</h3><p class="muted">We work remotely across time zones, with clear tasks, weekly demos and written updates.</p></div>
   </div>
