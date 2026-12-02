@@ -5,11 +5,28 @@
   function el(h) { var d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; }
   function esc(t) { return String(t || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   var box = el('<div class="ph-box" hidden role="dialog" aria-live="assertive"></div>'); document.body.appendChild(box);
-  // Loud ringtone (loops until answered). Browsers only allow sound after the first tap on the page.
-  var tone = new Audio('/sounds/ring.wav'); tone.loop = true; tone.volume = 1; tone.preload = 'auto';
-  var unlocked = false;
-  function unlock() { if (unlocked) return; tone.muted = true; var p = tone.play(); if (p && p.then) p.then(function () { tone.pause(); tone.currentTime = 0; tone.muted = false; unlocked = true; hint(false); }).catch(function () {}); else { tone.pause(); tone.muted = false; unlocked = true; } }
-  ['click', 'touchstart', 'keydown'].forEach(function (ev) { document.addEventListener(ev, unlock, { passive: true }); });
+  // Loud ringtone (loops until answered), played through Web Audio. Phones only allow sound after
+  // a tap, so the first tap on a page silently wakes the audio up (a zero-volume blip, no ringtone).
+  var AC = window.AudioContext || window.webkitAudioContext, ringBuf = null, ringSrc = null, ringGain = null, unlocked = false;
+  function ctx() { if (!audioCtx && AC) { try { audioCtx = new AC(); } catch (e) {} } return audioCtx; }
+  function loadTone() {
+    var c = ctx(); if (!c || ringBuf) return;
+    fetch('/sounds/ring.wav').then(function (r) { return r.arrayBuffer(); }).then(function (data) {
+      return new Promise(function (ok, bad) { var p = c.decodeAudioData(data, ok, bad); if (p && p.then) p.then(ok, bad); });
+    }).then(function (buf) { ringBuf = buf; }).catch(function () {});
+  }
+  function unlock() {
+    var c = ctx(); if (!c) return;
+    try {
+      if (c.state === 'suspended') c.resume();
+      var b = c.createBuffer(1, 1, 22050), src = c.createBufferSource(), g = c.createGain();
+      g.gain.value = 0; src.buffer = b; src.connect(g); g.connect(c.destination); src.start(0);
+    } catch (e) {}
+    loadTone();
+    if (c.state !== 'suspended') { unlocked = true; hint(false); ['click', 'touchend', 'keydown'].forEach(function (ev) { document.removeEventListener(ev, unlock); }); }
+  }
+  ['click', 'touchend', 'keydown'].forEach(function (ev) { document.addEventListener(ev, unlock, { passive: true }); });
+  loadTone();
   function hint(show) { var h = document.getElementById('ph-sound'); if (h) h.hidden = !show; }
   var TOPIC = { project: '🚀 New project', support: '🛠️ Existing project / support', careers: '💼 Careers', other: '💬 General' };
   var remote = document.createElement('audio'); remote.autoplay = true; remote.setAttribute('playsinline', ''); document.body.appendChild(remote);
@@ -29,14 +46,19 @@
 
   function ringSound(on) {
     clearInterval(ringTimer);
-    if (!on) { try { tone.pause(); tone.currentTime = 0; } catch (e) {} if (navigator.vibrate) navigator.vibrate(0); return; }
+    if (ringSrc) { try { ringSrc.stop(); } catch (e) {} ringSrc = null; }
+    if (!on) { if (navigator.vibrate) navigator.vibrate(0); return; }
     if (navigator.vibrate) navigator.vibrate([700, 300, 700, 300, 700, 300, 700, 300, 700]);
-    var p; try { tone.currentTime = 0; p = tone.play(); } catch (e) {}
-    if (p && p.then) { p.then(function () { }).catch(function () { hint(true); beeps(); }); return; }
+    var c = ctx();
+    if (c && c.state === 'suspended') c.resume();
+    if (c && ringBuf && c.state !== 'suspended') {
+      try { ringGain = ringGain || c.createGain(); ringGain.gain.value = 1; ringGain.connect(c.destination); ringSrc = c.createBufferSource(); ringSrc.buffer = ringBuf; ringSrc.loop = true; ringSrc.connect(ringGain); ringSrc.start(0); return; } catch (e) {}
+    }
+    if (!c || c.state === 'suspended') hint(true);
     beeps();
   }
   function beeps() {
-    try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    if (!ctx()) return;
     function beep() { [0, 0.35].forEach(function (t) { var o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(audioCtx.destination); g.gain.setValueAtTime(0.0001, audioCtx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.9, audioCtx.currentTime + t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + t + 0.3); o.start(audioCtx.currentTime + t); o.stop(audioCtx.currentTime + t + 0.32); }); }
     beep(); ringTimer = setInterval(beep, 2000);
   }
@@ -117,6 +139,5 @@
     else if (m.t === 'ended') { if (current && current.id === m.id) finish('The caller hung up.'); }
   }
   if ('WebSocket' in window && window.RTCPeerConnection) connect(); else setStatus('This browser can’t take calls. Use Chrome or Safari.', 'off');
-  document.addEventListener('click', function () { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) {} }, { once: true });
-  setTimeout(function () { if (!unlocked) hint(true); }, 800);
+  setTimeout(function () { if (!unlocked && (!audioCtx || audioCtx.state === 'suspended')) hint(true); }, 800);
 })();
