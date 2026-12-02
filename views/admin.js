@@ -47,7 +47,14 @@ function tick(){fetch('/admin/notifications.json',{credentials:'same-origin'}).t
 if(window.Notification&&Notification.permission==='granted'){d.latest.forEach(function(n){if(seen.indexOf(n.id)>-1)return;seen.push(n.id);var x=new Notification(n.title,{body:n.body,tag:n.id,icon:'/favicon-96.png'});x.onclick=function(){window.focus();location.href='/admin/n/'+n.id;};});seen=seen.slice(-200);try{localStorage.setItem('mj-seen',JSON.stringify(seen))}catch(e){}}}).catch(function(){});}
 if(window.Notification&&Notification.permission==='granted'){fetch('/admin/notifications.json').then(function(r){return r.json()}).then(function(d){d.latest.forEach(function(n){if(seen.indexOf(n.id)<0)seen.push(n.id)});}).catch(function(){});}
 setInterval(tick,30000);document.addEventListener('visibilitychange',function(){if(!document.hidden)tick();});})();</script>` : ''}</div>
-<main id="main" class="wrap" style="padding-top:28px;padding-bottom:64px">${body}</main></body></html>`;
+<main id="main" class="wrap" style="padding-top:28px;padding-bottom:64px">${body}</main>
+${user ? html`<nav class="tabbar" aria-label="Portal shortcuts">
+<a href="/admin" class="${active === 'mine' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Queue</span></a>
+${own ? html`<a href="/admin?view=all" class="${active === 'all' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M9 10v10"/></svg><span>All</span></a>` : ''}
+<a href="/admin/assistant" class="${active === 'assistant' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Assistant</span></a>
+<a href="/admin/notifications" class="${active === 'notes' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span>Alerts</span>${user.unread ? html`<b class="tb-dot">${user.unread > 9 ? '9+' : String(user.unread)}</b>` : ''}</a>
+<a href="/admin/settings" class="${active === 'settings' || active === 'team' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Me</span></a></nav>` : ''}
+</body></html>`;
 }
 
 // Full-screen layout for signing in and setting a password: brand panel + form.
@@ -102,6 +109,7 @@ ${storeKind === 'file' ? html`<p class="notice bad" style="margin-bottom:20px">D
 <div class="stat"><span class="label">Proposal sent</span><b>${sCount('PROPOSAL_SENT')}</b></div>
 <div class="stat"><span class="label">Won</span><b>${sCount('WON')}</b></div>
 </div>
+<nav class="chips" aria-label="Filter by status">${[['', 'All', stats.total], ...['NEW', 'CONTACTED', 'CALL_BOOKED', 'PROPOSAL_SENT', 'WON', 'LOST'].map(k => [k, label(k), sCount(k)])].map(([k, t, n]) => html`<a class="chip-f ${k === (status || '') ? 'on' : ''}" href="/admin?${view === 'all' ? 'view=all&' : ''}${k ? 'status=' + k : ''}${who && view === 'all' ? '&who=' + encodeURIComponent(who) : ''}">${t}<span>${n || 0}</span></a>`)}</nav>
 <form method="get" action="/admin" class="btns" style="margin-bottom:20px;align-items:flex-end">
 ${view === 'all' ? html`<input type="hidden" name="view" value="all">` : ''}
 <div class="field" style="flex:1 1 220px"><label for="q">Search</label><input type="text" id="q" name="q" value="${q || ''}" placeholder="Name, email, company, country or MJ-number"></div>
@@ -117,7 +125,11 @@ ${view === 'all' ? html`<div class="field" style="flex:0 1 210px"><label for="wh
 <td>${T.TYPE_LABEL[r.type] || label(r.type)}</td><td>${r.country || '—'}</td>
 ${view === 'all' ? html`<td>${r.assigned_to ? firstName(nameOf(r.assigned_to)) : html`<span class="muted">Unassigned</span>`}</td>` : ''}
 <td><span class="status ${r.status}">${label(r.status)}</span>${T.isOverdue(r) ? html` <span class="status OVERDUE">Overdue</span>` : ''}</td></tr>`) : html`<tr><td colspan="7" class="muted" style="padding:28px">${view === 'all' ? 'No leads match.' : 'Nothing assigned to you right now.'}</td></tr>`}</tbody>
-</table></div>` });
+</table></div>
+<ul class="lead-cards">${rows.length ? rows.map(r => html`<li class="${T.isOverdue(r) ? 'overdue' : ''}"><a href="/admin/leads/${r.id}">
+<div class="lc-top"><b>${r.name}</b><span class="lc-ago">${ago(r.created_at)}</span></div>
+${r.company || r.agency_name ? html`<div class="lc-co">${r.company || r.agency_name}</div>` : ''}
+<div class="lc-meta"><span class="status ${r.status}">${label(r.status)}</span>${T.isOverdue(r) ? html`<span class="status OVERDUE">Overdue</span>` : ''}<span class="muted">${r.ref || ''} · ${T.TYPE_LABEL[r.type] || label(r.type)}${r.country ? ' · ' + r.country : ''}${view === 'all' && r.assigned_to ? ' · ' + firstName(nameOf(r.assigned_to)) : ''}</span></div></a></li>`) : html`<li class="lc-empty">${view === 'all' ? 'No leads match.' : 'Nothing assigned to you right now. New leads will appear here.'}</li>`}</ul>` });
 }
 
 // Reply templates. The sender's signature is added automatically.
@@ -149,13 +161,13 @@ ${flashBox(flash)}
 <div class="sec-head" style="margin-bottom:24px"><div class="stack" style="gap:6px"><p class="muted" style="margin:0;font-weight:600">${L.ref || ''} · ${T.TYPE_LABEL[L.type] || label(L.type)}</p><h1 style="font-size:26px">${L.name}${L.company ? html`<span class="muted" style="font-weight:600">, ${L.company}</span>` : ''}</h1>
 <p style="margin:0"><span class="status ${L.status}">${label(L.status)}</span>${T.isOverdue(L) ? html` <span class="status OVERDUE">Overdue</span>` : ''} <span class="muted">· Assigned to <b>${L.assigned_to ? nameOf(L.assigned_to) : 'nobody'}</b></span></p></div>
 <div class="btns"><a class="btn btn-outline" href="mailto:${L.email}">Email</a>${wa ? html`<a class="btn btn-outline" href="https://wa.me/${wa}" rel="noopener">WhatsApp</a><a class="btn btn-outline" href="tel:+${wa}">Call</a>` : ''}</div></div>
-<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;align-items:start">
+<div class="grid lead-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;align-items:start">
 <div class="stack" style="gap:24px">
-<div class="card"><h2 style="font-size:20px">${L.type === 'CONTACT' ? 'Message' : L.type === 'CAREERS' ? 'Application' : 'Brief'}</h2><p style="white-space:pre-wrap">${L.description || '—'}</p></div>
-<form class="card" method="post" action="/admin/leads/${L.id}/reply" id="reply"><h2 style="font-size:20px">Reply by email</h2>
+<div class="card o-msg"><h2 style="font-size:20px">${L.type === 'CONTACT' ? 'Message' : L.type === 'CAREERS' ? 'Application' : 'Brief'}</h2><p style="white-space:pre-wrap">${L.description || '—'}</p></div>
+<form class="card o-reply" method="post" action="/admin/leads/${L.id}/reply" id="reply"><h2 style="font-size:20px">Reply by email</h2>
 <div class="ai-box"><label for="ai-ins" class="ai-label">✨ Write it with the assistant</label>
 <div class="ai-row"><input type="text" id="ai-ins" maxlength="1000" placeholder="Optional: what to say, e.g. “offer a call on Thursday, ask about budget”"></div>
-<div class="btns" style="margin-top:8px"><button type="button" class="btn btn-primary btn-sm" id="ai-draft" data-lead="${L.id}">Draft reply</button><button type="button" class="btn btn-outline btn-sm" id="ai-improve">Improve my draft</button></div>
+<div class="btns" style="margin-top:8px"><button type="button" class="btn btn-primary btn-sm" id="ai-draft" data-lead="${L.id}">Draft reply</button><button type="button" class="btn btn-outline btn-sm" id="ai-improve">Improve draft</button></div>
 <p class="hint" id="ai-msg" role="status" aria-live="polite"></p></div>
 <p class="hint" style="margin-top:6px">Or start from a template: ${tpls.map((t, i) => html`<button type="button" class="chip" data-tpl="${i}">${t[0]}</button> `)}</p>
 <div class="field"><label for="subject">Subject</label><input type="text" id="subject" name="subject" value="Re: your ${L.type === 'CAREERS' ? 'application' : L.type === 'CONTACT' ? 'message' : 'project'} with ${company.short}${L.ref ? ` [${L.ref}]` : ''}" required maxlength="200"></div>
@@ -170,19 +182,24 @@ fetch('/admin/assistant/draft',{method:'POST',headers:{'Content-Type':'applicati
 d.addEventListener('click',function(){run(false)});im.addEventListener('click',function(){run(true)});
 if(location.hash==='#reply'){var f=function(){body.scrollIntoView({block:'center'});body.focus();body.setSelectionRange(body.value.length,body.value.length);};if(document.readyState==='complete')f();else addEventListener('load',f);}})();</script>
 <script>(function(){var t=${raw(JSON.stringify(tpls.map(x => x[1])).replace(/</g, '\\u003c'))};document.querySelectorAll('#reply [data-tpl]').forEach(function(b){b.addEventListener('click',function(){var a=document.getElementById('body');a.value=t[+b.dataset.tpl];a.focus();a.setSelectionRange(a.value.length,a.value.length);});});})();</script></form>
-<div class="card"><h2 style="font-size:20px">Details</h2><dl class="kv">${fields.map(([k, v]) => html`<dt>${k}</dt><dd>${/^https?:\/\//.test(v) ? html`<a href="${v}" rel="noopener noreferrer" target="_blank">${v}</a>` : v}</dd>`)}</dl></div>
+<div class="card o-details"><h2 style="font-size:20px">Details</h2><dl class="kv">${fields.map(([k, v]) => html`<dt>${k}</dt><dd>${/^https?:\/\//.test(v) ? html`<a href="${v}" rel="noopener noreferrer" target="_blank">${v}</a>` : v}</dd>`)}</dl></div>
 </div>
 <div class="stack" style="gap:24px">
-<form class="card" method="post" action="/admin/leads/${L.id}/status"><h2 style="font-size:20px">Status</h2>
-<div class="btns"><select name="status" aria-label="Status" style="flex:1">${STATUSES.map(s => html`<option value="${s}" ${s === L.status ? raw('selected') : ''}>${label(s)}</option>`)}</select><button class="btn btn-primary" type="submit">Update</button></div>
+<form class="card o-status" method="post" action="/admin/leads/${L.id}/status"><h2 style="font-size:20px">Status</h2>
+${(() => { const flow = ['NEW', 'CONTACTED', 'CALL_BOOKED', 'PROPOSAL_SENT', 'WON']; const at = flow.indexOf(L.status);
+  return html`<div class="stepper" role="group" aria-label="Move this lead along">${flow.map((k, i) => html`<button type="submit" name="status" value="${k}" class="step ${L.status === 'LOST' ? '' : i < at ? 'done' : i === at ? 'now' : ''}" ${i === at ? raw('aria-current="step"') : ''}><i>${i < at && L.status !== 'LOST' ? '✓' : i + 1}</i><span>${label(k)}</span></button>`)}</div>
+<div class="step-foot">${L.status === 'LOST' ? html`<span class="status LOST">Lost</span> <button type="submit" name="status" value="NEW" class="linkish">Reopen</button>` : html`<button type="submit" name="status" value="LOST" class="linkish">Mark as lost</button>`}</div>`; })()}
 ${(T.settings().handover_won && T.settings().handover_won !== L.assigned_to && L.status !== 'WON') ? html`<p class="hint">Marking it Won hands it to ${nameOf(T.settings().handover_won)} for delivery.</p>` : ''}</form>
-${others.length ? html`<form class="card" method="post" action="/admin/leads/${L.id}/assign"><h2 style="font-size:20px">${own ? 'Assign' : 'Hand over'}</h2>
+${others.length ? html`<form class="card o-assign" method="post" action="/admin/leads/${L.id}/assign"><h2 style="font-size:20px">${own ? 'Assign' : 'Hand over'}</h2>
 <div class="field"><label for="to">To</label><select id="to" name="to">${others.map(u => html`<option value="${u.email}">${u.name}${u.title ? ' · ' + u.title : ''}</option>`)}</select></div>
 <div class="field"><label for="anote">Note for them ${own ? html`<span class="muted">(optional)</span>` : ''}</label><textarea id="anote" name="note" style="min-height:70px" ${own ? '' : raw('required')} placeholder="What they need to know"></textarea></div>
 <button class="btn btn-outline" type="submit">${own ? 'Assign' : 'Hand over'}</button><p class="hint">They get an email. ${own ? '' : 'You won’t see this lead afterwards.'}</p></form>` : ''}
-<form class="card" method="post" action="/admin/leads/${L.id}/notes"><h2 style="font-size:20px">Add a note</h2>
+<form class="card o-note" method="post" action="/admin/leads/${L.id}/notes"><h2 style="font-size:20px">Add a note</h2>
 <div class="field"><label for="note">Note <span class="muted">(only the team sees this)</span></label><textarea id="note" name="note" required style="min-height:90px"></textarea></div><button class="btn btn-outline" type="submit">Save note</button></form>
-<div class="card"><h2 style="font-size:20px">Timeline</h2>${notes.length ? html`<ul class="timeline">${notes.map(n => html`<li class="k-${n.kind}"><span class="label">${fmt(n.created_at)} · ${n.author || 'system'} · ${label(n.kind)}</span><div style="white-space:pre-wrap">${n.body}</div></li>`)}</ul>` : html`<p class="muted">Nothing yet.</p>`}</div>
+<div class="card o-convo"><h2 style="font-size:20px">Conversation &amp; history</h2>${notes.length ? html`<ul class="convo">${notes.map(n => { const k = n.kind === 'email_sent' ? 'out' : n.kind === 'note' ? 'note' : n.kind === 'email_not_sent' || n.kind === 'overdue' ? 'warn' : 'sys';
+  const body = k === 'out' ? String(n.body).replace(/^To:[^\n]*\n/, '') : n.body;
+  return k === 'sys' ? html`<li class="cv-sys"><span>${n.body.split('\n')[0]}</span><time>${n.author ? n.author.split(' ')[0] + ' · ' : ''}${ago(n.created_at)}</time></li>`
+    : html`<li class="cv-${k}"><div class="cv-meta">${k === 'out' ? 'Email sent' : k === 'note' ? 'Note' : label(n.kind)} · ${n.author || 'system'} · <time title="${fmt(n.created_at)}">${ago(n.created_at)}</time></div><div class="cv-body">${body}</div></li>`; })}</ul>` : html`<p class="muted">Nothing yet. Replies, notes and status changes will show here.</p>`}</div>
 </div></div>` });
 }
 
@@ -260,7 +277,7 @@ function settings({ user, flash, error }) {
   const SIG = require('../lib/signature');
   const style = SIG.styleOf(user);
   return shell({ title: 'My settings', user, active: 'settings', body: html`
-<h1 style="font-size:24px;margin-bottom:20px">My settings</h1>${user.must_change ? html`<p class="notice bad" role="alert" style="margin-bottom:20px"><b>Welcome to the portal, ${firstName(user.name)}.</b> Please set your own password to continue. You signed in with a temporary one.</p>` : html`${flashBox(flash)}${errBox(error)}`}
+<div class="sec-head" style="margin-bottom:20px"><h1 style="font-size:24px;margin:0">My settings</h1>${T.isOwner(user) ? html`<a class="btn btn-outline btn-sm only-phone" href="/admin/team">Team &amp; routing</a>` : ''}</div>${user.must_change ? html`<p class="notice bad" role="alert" style="margin-bottom:20px"><b>Welcome to the portal, ${firstName(user.name)}.</b> Please set your own password to continue. You signed in with a temporary one.</p>` : html`${flashBox(flash)}${errBox(error)}`}
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;align-items:start">
 <div class="stack" style="gap:24px">
 <form class="card form" method="post" action="/admin/settings/profile"><h2 style="font-size:20px">Profile &amp; signature</h2>
