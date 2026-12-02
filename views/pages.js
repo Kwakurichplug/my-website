@@ -330,7 +330,7 @@ function legal(kind) {
     privacy: { title: 'Privacy Policy', body: html`${who}
 <h2>What we collect</h2><ul><li>What you send us through our forms: your name, email, phone or WhatsApp number, company, country and project details.</li><li>Basic technical data needed to run and protect the site, such as a one-way hashed IP address used to stop spam.</li><li>Analytics data, only if you accept analytics cookies.</li></ul>
 <h2>Why we use it</h2><p>To reply to your enquiry, prepare proposals, deliver work you ask for, and keep the site secure. We do not sell your information.</p>
-<h2>Who we share it with</h2><p>Only service providers that help us run the site and reply to you (for example hosting, email and analytics providers), under their own security commitments.</p>
+<h2>Visit counting</h2><p>To see how many people visit and which pages are useful, our own server counts page visits anonymously. It uses no cookies and stores no IP addresses: each visitor gets a random code that changes every day, and we record only the page, the website or campaign that sent you, your device type (phone or computer) and the region set in your browser’s language. This data is never shared or sold and is deleted after about a year.</p><h2>Who we share it with</h2><p>Only service providers that help us run the site and reply to you (for example hosting, email and analytics providers), under their own security commitments.</p>
 <h2>Where it is stored</h2><p>Our providers may store data in other countries. We choose reputable providers and limit what we share.</p>
 <h2>How long we keep it</h2><p>Enquiries are kept for up to 24 months unless you become a client, then for as long as needed for the work and our legal obligations.</p>
 <h2>Your rights</h2><p>You can ask to see, correct or delete the information we hold about you by contacting us. We handle personal information in line with applicable data-protection laws.</p>
@@ -344,7 +344,7 @@ function legal(kind) {
 <h2>Changes</h2><p>We may update these terms; the date below shows the latest version.</p>` },
     cookies: { title: 'Cookie Policy', body: html`${who}
 <h2>Essential cookies</h2><p>The admin area uses a secure session cookie so team members stay signed in. We store your cookie choice so we don't ask again.</p>
-<h2>Analytics cookies</h2><p>If enabled, we use Google Analytics to understand which pages are useful. These only load after you click Accept on the cookie notice.</p>
+<h2>Visit counting</h2><p>Our own anonymous visit counter (see the privacy policy) uses no cookies at all.</p><h2>Analytics cookies</h2><p>If enabled, we use Google Analytics to understand which pages are useful. These only load after you click Accept on the cookie notice.</p>
 <h2>Changing your choice</h2><p>Clear this site's cookies in your browser to see the notice again.</p>` }
   };
   const d = docs[kind];

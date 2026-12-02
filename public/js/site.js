@@ -35,6 +35,17 @@
     store = { landing_page: location.pathname + location.search, referrer: document.referrer || '', utm_source: sp.get('utm_source') || '', utm_medium: sp.get('utm_medium') || '', utm_campaign: sp.get('utm_campaign') || '' };
     try { sessionStorage.setItem('mj_attr', JSON.stringify(store)); } catch (e) { }
   }
+  // ---- Anonymous visit counter (no cookies). The team's own browsers are skipped. ----
+  (function () {
+    try {
+      if (/^\/(admin|q\/)/.test(location.pathname) || localStorage.getItem('mj-team') || navigator.webdriver && !window.__mjCount) return;
+      var first = !sessionStorage.getItem('mj_v'); sessionStorage.setItem('mj_v', '1');
+      var beat = function (o) { var j = JSON.stringify(o); if (navigator.sendBeacon) navigator.sendBeacon('/api/v', new Blob([j], { type: 'application/json' })); else fetch('/api/v', { method: 'POST', body: j, headers: { 'Content-Type': 'application/json' }, keepalive: true, credentials: 'same-origin' }); };
+      beat({ p: location.pathname, r: first ? document.referrer : '', f: first ? 1 : 0, us: store.utm_source, um: store.utm_medium, uc: store.utm_campaign });
+      // "Live now": a light heartbeat while the page is open and visible (stops after 30 minutes).
+      var n = 0, hb = setInterval(function () { if (++n > 15) return clearInterval(hb); if (document.visibilityState === 'visible') beat({ hb: 1, p: location.pathname }); }, 120000);
+    } catch (e) { }
+  })();
   document.querySelectorAll('form[action="/api/leads"]').forEach(function (f) {
     ['landing_page', 'referrer', 'utm_source', 'utm_medium', 'utm_campaign'].forEach(function (k) {
       var el = f.querySelector('[name="' + k + '"]'); if (el && !el.value && store[k]) el.value = store[k];

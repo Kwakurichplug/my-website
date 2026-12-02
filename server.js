@@ -391,6 +391,14 @@ async function handle(req, res) {
       const m = p.match(/^\/admin\/leads\/([a-f0-9]{24})$/);
       if (m) { const d = await store.getLead(m[1]); if (d && T.canSee(user, d.lead)) return sendHtml(req, res, A.leadDetail({ ...d, user, flash: str(q.flash, 300), quotes: await store.listQuotes({ lead_id: d.lead.id }), pricer: T.pricer() }), 200, nc); }
       if (p === '/admin/more') return sendHtml(req, res, A.more({ user }), 200, nc);
+      if ((p === '/admin/visitors' || p === '/admin/visitors.json') && own) {
+        const st = storeReady ? await store.visitStats() : null;
+        if (p === '/admin/visitors.json') return send(req, res, 200, JSON.stringify({ live: st ? st.live : 0, recent: st ? st.recent.slice(0, 12) : [] }), 'application/json', nc);
+        const since = Date.now() - 30 * 864e5;
+        const leads = (await store.listLeads({})).filter(l => Date.parse(l.created_at) > since);
+        const calls = (await store.listCalls({ limit: 3000 })).filter(c => Date.parse(c.started_at) > since);
+        return sendHtml(req, res, require('./views/visitors').page({ user, st, leads, calls }), 200, nc);
+      }
       if (p === '/admin/billing' && own) return sendHtml(req, res, QV.billing({ user, settings: T.settings(), flash: str(q.flash, 300) }), 200, nc);
       if (p === '/admin/quotes') {
         const all = await store.listLeads({}); const byId = Object.fromEntries(all.map(l => [l.id, l]));
@@ -420,6 +428,19 @@ async function handle(req, res) {
   }
 
   if (method === 'POST') {
+    // Anonymous visit counter (see lib/visits.js). Always answers 204 quickly; never blocks a page.
+    if (p === '/api/v') {
+      const V = require('./lib/visits'); const ua = String(req.headers['user-agent'] || '').slice(0, 300); const ip = clientIp(req);
+      let b = {}; try { b = await readBody(req, 2048); } catch { }
+      res.writeHead(204, { 'Cache-Control': 'no-store' }); res.end();
+      if (!storeReady || V.isBot(ua) || !sameOrigin(req) || !sec.rateLimit('v:' + ip, 240, 10 * 60e3)) return;
+      const str2 = (v, n) => String(v || '').slice(0, n);
+      store.addVisit({ vid: V.visitorCode(ip, ua), hb: !!b.hb, path: V.cleanPath(b.p), ref: b.hb ? '' : str2(b.r, 300),
+        utm_source: str2(b.us, 60), utm_medium: str2(b.um, 60), utm_campaign: str2(b.uc, 80), device: V.device(ua), browser: V.browser(ua), region: V.region(req.headers['accept-language']),
+        src: b.hb ? '' : V.source({ ref: b.r, utm_source: b.f ? b.us : '', utm_medium: b.um, first: !!b.f, host: req.headers.host })
+      }).catch(e => console.warn('[visits]', e.message));
+      return;
+    }
     // A client accepts a proposal, or says they've paid an invoice.
     const qa = p.match(/^\/q\/([A-Za-z0-9_-]{20,40})\/(accept|paid)$/);
     if (qa) {
@@ -1130,6 +1151,7 @@ function startOverdueChecks() {
     } catch (e) { console.error('[overdue]', e.message); }
   };
   overdueTimer = setInterval(run, 15 * 60e3); overdueTimer.unref(); setTimeout(run, 30e3).unref();
+  setInterval(() => store.pruneVisits && store.pruneVisits().catch(() => {}), 24 * 3600e3).unref();
 }
 // One stray promise error must never take the whole site down for everyone.
 process.on('unhandledRejection', e => console.error('[unhandled]', e && e.stack || e));
