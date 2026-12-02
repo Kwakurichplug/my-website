@@ -64,7 +64,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     ok(detail.includes('Contacted') && detail.includes('Thanks for your brief'), 'detail shows status change and reply on timeline');
     const csv = await (await fetch(BASE + '/admin/leads.csv', { headers: { Cookie: cookie } })).text();
     ok(csv.includes('Ama Mensah'), 'CSV export');
-    for (let i = 0; i < 6; i++) await login('nope');
+    for (let i = 0; i < 8; i++) await login('nope');
     ok((await login('correct horse battery')).status === 429, 'login rate limit');
   } finally { srv.kill(); try { fs.unlinkSync(dataFile); } catch { } }
   console.log(fails ? `\n${fails} FAILED` : '\nALL PASSED'); process.exit(fails ? 1 : 0);

@@ -1167,3 +1167,15 @@ tr.overdue td:first-child{box-shadow:inset 3px 0 0 #D62828}
 .cw-topic input:checked+span{border-color:#006B3F;background:#F0FAF5;box-shadow:0 0 0 3px rgba(0,107,63,.12)}
 .cw-topic input:focus-visible+span{outline:2px solid #1D1F26;outline-offset:2px}
 .ph-row .ph-tag{display:inline-block;font:700 10.5px var(--body);letter-spacing:.04em;text-transform:uppercase;border-radius:980px;padding:2px 7px;margin-left:6px;vertical-align:2px;background:#FFF4D6;color:#8A5A00}
+
+/* ===== Positioning fixes ===== */
+/* Open mobile menu: solid header so the page never shows through behind the logo */
+.site-header.open{background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 1px 0 var(--line)}
+/* Touch screens: no "stuck" hover underline after tapping a link */
+@media (hover:none){.nav a:hover,.nav summary:hover,.site-footer a:hover{text-decoration:none}}
+/* Leave room at the very bottom so the floating WhatsApp button never sits on footer links */
+.site-footer{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.wa-float{bottom:calc(20px + env(safe-area-inset-bottom))}
+/* Anchor links land below the sticky header */
+html{scroll-padding-top:calc(var(--hdr-h,64px) + 16px)}
+.site-header{background:rgba(255,255,255,.94)}
