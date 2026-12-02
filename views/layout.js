@@ -150,7 +150,7 @@ ${noindex ? raw('<meta name="robots" content="noindex, nofollow">') : ''}
 ${schema.map(s => html`<script type="application/ld+json">${jsonLd(s)}</script>`)}
 ${ga ? html`<script>window.MJ_GA=${jsonLd(ga)}</script>` : ''}
 <script src="${asset('js/site.js')}" defer></script>
-<script src="${asset('js/call-widget.js')}" defer></script>
+<script src="${asset('js/call-quality.js')}" defer></script><script src="${asset('js/call-widget.js')}" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>

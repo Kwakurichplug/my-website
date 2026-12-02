@@ -841,6 +841,7 @@ const CALLS = require('./lib/calls').attach(server, {
     const h = { count: past.length, name: (past.find(x => x.name) || {}).name || '', lastAt: past[0].started_at, lastNeed: (past.find(x => x.note) || {}).note || '', lastRef: d ? d.lead.ref : '', lastStatus: d ? d.lead.status : '', leadId: d ? d.lead.id : '', owner: d ? d.lead.assigned_to : '', phone: (past.find(x => x.phone) || {}).phone || '', email: (past.find(x => x.email) || {}).email || '' };
     return h;
   },
+  ice: () => require('./lib/ice').servers(),
   rateLimit: sec.rateLimit, ipOf: clientIp, assistant: require('./lib/assistant'), firstName: n => String(n || '').trim().split(/\s+/)[0],
   // Ring every free team member's phone like a call: a call alert that rings again every few
   // seconds (with Answer / Decline) until someone picks up or the caller leaves a message.
@@ -870,7 +871,8 @@ const CALLS = require('./lib/calls').attach(server, {
     const spoke = c.log.some(l => l.who === 'caller');
     const outcome = c.was === 'live' ? 'answered' : c.was === 'ai' && spoke ? 'assistant' : 'missed';
     const back = c.returning && c.returning.count ? c.returning : null;
-    const logRow = { caller_key: c.callerKey || '', topic: c.topic || '', is_return: !!back, started_at: new Date(ringStart).toISOString(), ended_at: new Date(end).toISOString(), outcome, name: c.name || '', phone: f.phone || '', email: f.email || '', page: c.page || '', agent_email: c.was === 'live' ? c.agent.email : '', talk_s: outcome === 'missed' ? 0 : talk, ring_s: ring, note: outcome === 'missed' ? (c.was === 'ai' ? 'Hung up while the assistant was greeting them' : 'Hung up before anyone answered') : '' };
+    const quality = callQuality(c);
+    const logRow = { quality, caller_key: c.callerKey || '', topic: c.topic || '', is_return: !!back, started_at: new Date(ringStart).toISOString(), ended_at: new Date(end).toISOString(), outcome, name: c.name || '', phone: f.phone || '', email: f.email || '', page: c.page || '', agent_email: c.was === 'live' ? c.agent.email : '', talk_s: outcome === 'missed' ? 0 : talk, ring_s: ring, note: outcome === 'missed' ? (c.was === 'ai' ? 'Hung up while the assistant was greeting them' : 'Hung up before anyone answered') : '' };
     if (c.was === 'vm') return saveVoicemail(c, logRow, back);
     if (outcome === 'missed') {
       await store.addCall(logRow);
@@ -907,6 +909,20 @@ const CALLS = require('./lib/calls').attach(server, {
     if (outcome === 'assistant' && a) { const M = require('./lib/mail'); M.send({ to: T.inbox(a), ...M.teamAlert(saved, a) }).catch(() => {}); }
   }
 });
+
+// One quality summary per call, from what both browsers measured.
+function callQuality(c) {
+  const q = c.q || {}; const a = q.caller || {}, b = q.agent || {};
+  if (!q.caller && !q.agent && !c.mediaFail) return null;
+  const worst = (x, y) => (x == null ? y : y == null ? x : Math.max(x, y));
+  return {
+    audio_ok: !c.mediaFail && (a.audio_ok || b.audio_ok) ? true : false,
+    failed: c.mediaFail ? c.mediaFail.reason : (a.failed || b.failed || null),
+    connect_ms: worst(a.connect_ms, b.connect_ms), path: a.path === 'relay' || b.path === 'relay' ? 'relay' : (a.path || b.path || ''),
+    rtt_ms: worst(a.rtt_ms, b.rtt_ms), loss_pct: worst(a.loss_pct, b.loss_pct), jitter_ms: worst(a.jitter_ms, b.jitter_ms),
+    relay_on: require('./lib/ice').relayOn()
+  };
+}
 
 // ---------- proposals & invoices ----------
 // Everyone who should hear about a quote: who sent it, who owns the lead, watchers, and the owner.
@@ -1035,7 +1051,7 @@ async function saveVoicemail(c, logRow, back) {
     await store.addNote(lead.id, `Left a voice message${seconds ? ' (' + mmss(seconds) + ')' : ''}`, 'Phone', 'call');
   }
   const saved = await store.addVoicemail({ call_id: c.id, lead_id: lead.id, name: c.name || '', phone, email, topic: c.topic || '', duration_s: seconds, audio: hasAudio ? vm.audio : null, transcript, transcript_src: src, summary });
-  await store.addCall({ ...logRow, outcome: 'voicemail', phone, email, talk_s: seconds, lead_id: lead.id, vm_id: saved.id, note: summary || transcript.slice(0, 200) });
+  await store.addCall({ ...logRow, outcome: 'voicemail', phone, email, talk_s: seconds, lead_id: lead.id, vm_id: saved.id, agent_email: c.mediaFail && c.mediaFail.agent ? c.mediaFail.agent.email : '', note: (c.mediaFail ? 'Answered, but the audio couldn’t connect on the caller’s network. ' : '') + (summary || transcript.slice(0, 200)) });
   const link = `/admin/phone?f=voicemail&vm=${saved.id}`;
   await notify(T.active().map(u => u.email), { kind: 'call', tag: 'call-' + c.id, link, title: `🎙️ Voice message from ${c.name || 'a website caller'}`, body: (transcript ? '“' + transcript.slice(0, 120) + (transcript.length > 120 ? '…' : '') + '”' : 'Tap to listen.') + (phone ? ' · ' + phone : '') });
   // Email the team, with the recording attached (kept under typical mailbox limits).

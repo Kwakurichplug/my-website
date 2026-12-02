@@ -6,7 +6,7 @@
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var ws, pc, stream, rec, listening = false, speaking = false, mode = '', tick, t0, ended = false;
-  var actx, vm = null, vmWait = 0; // voicemail recorder state
+  var actx, vm = null, vmWait = 0, qw = null; // voicemail recorder state; call quality watcher
   function esc(t) { return String(t || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   var TOPICS = [['project', 'New project'], ['support', 'Existing project / support'], ['careers', 'Careers'], ['other', 'Something else']];
   function callerKey() { try { var k = localStorage.getItem('mj-caller'); if (!k) { var a = new Uint8Array(12); crypto.getRandomValues(a); k = Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); localStorage.setItem('mj-caller', k); } return k; } catch (e) { return ''; } }
@@ -27,8 +27,8 @@
     m.innerHTML = '<div class="cw-card"><div class="cwp-top"><span class="cwp-brand"><i>' + I.leaf + '</i>Maple Journey</span><span class="cwp-secure">' + I.lock + 'Secure call</span><button type="button" class="cw-x" aria-label="Close">×</button></div>' + h + '</div>';
     m.querySelector('.cw-x').onclick = close;
   }
-  function close() { if (vm && vm.recording && !vm.sending) { vmSend(true); return; } if (!ended && ws) { tx({ t: 'hangup' }); } cleanup(); m.hidden = true; document.body.style.overflow = ''; }
-  function cleanup() { ended = true; clearInterval(tick); ringback(false); stopGreeting(); stopListening(); vmStop(true); try { speechSynthesis.cancel(); } catch (e) {} if (pc) { try { pc.close(); } catch (e) {} pc = null; } if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; } if (ws) { try { ws.close(); } catch (e) {} ws = null; } }
+  function close() { if (vm && vm.recording && !vm.sending) { vmSend(true); return; } if (qw && mode === 'live') tx({ t: 'quality', q: qw.stop() }); if (!ended && ws) { tx({ t: 'hangup' }); } cleanup(); m.hidden = true; document.body.style.overflow = ''; }
+  function cleanup() { ended = true; clearInterval(tick); if (qw) { try { qw.stop(); } catch (e) {} qw = null; } ringback(false); stopGreeting(); stopListening(); vmStop(true); try { speechSynthesis.cancel(); } catch (e) {} if (pc) { try { pc.close(); } catch (e) {} pc = null; } if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; } if (ws) { try { ws.close(); } catch (e) {} ws = null; } }
   function tx(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
 
   function start() {
@@ -104,7 +104,8 @@
       m.querySelector('.cw-end').onclick = close;
       m.querySelector('.cw-mute').onclick = function () { var b = this, tr = stream && stream.getAudioTracks()[0]; if (!tr) return; tr.enabled = !tr.enabled; b.setAttribute('aria-pressed', String(!tr.enabled)); b.classList.toggle('on', !tr.enabled); b.innerHTML = (tr.enabled ? I.mic : I.micOff) + '<span>' + (tr.enabled ? 'Mute' : 'Unmute') + '</span>'; };
       tick = setInterval(function () { var s = Math.round((Date.now() - t0) / 1000), el = m.querySelector('.cw-time'); if (el) el.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }, 1000);
-      pc = new RTCPeerConnection(ICE);
+      pc = new RTCPeerConnection(d.ice && d.ice.length ? { iceServers: d.ice } : ICE);
+      if (window.MJQuality) qw = MJQuality.watch(pc, { onReport: function (q) { tx({ t: 'quality', q: q }); }, onFail: function (r, q) { tx({ t: 'media-failed', reason: r, q: q }); } });
       if (stream) stream.getTracks().forEach(function (t) { pc.addTrack(t, stream); });
       pc.ontrack = function (e) {
         remote.srcObject = e.streams[0]; remote.play().catch(function () {});
@@ -135,6 +136,8 @@
   var ANDROID = /Android/i.test(navigator.userAgent); // speech recognition takes over the microphone there
   function mmss(s) { return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
   function voicemail(d) {
+    if (qw) { try { qw.stop(); } catch (e) {} qw = null; }
+    if (pc) { try { pc.close(); } catch (e) {} pc = null; remote.srcObject = null; }
     ringback(false); clearInterval(tick); mode = 'vm'; vm = { id: d.id, token: d.token, maxS: d.maxS || 180, chunks: [], rate: 48000, text: '', interim: '', recording: false, sending: false };
     if (!stream) return vmTyped(d, 'Your microphone is off, so please type your message instead.');
     view('<div class="vm"><div class="vm-badge" aria-hidden="true"><span class="vm-dot"></span>Voice message</div><h2>Nobody could pick up</h2><p class="vm-greet" id="vm-greet">' + esc(d.greeting) + '</p>'

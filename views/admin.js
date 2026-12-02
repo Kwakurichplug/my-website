@@ -50,7 +50,7 @@ if(window.Notification&&Notification.permission==='granted'){fetch('/admin/notif
 setInterval(tick,30000);document.addEventListener('visibilitychange',function(){if(!document.hidden)tick();});})();</script>` : ''}</div>
 <main id="main" class="wrap" style="padding-top:28px;padding-bottom:64px">${user && page !== 'setup' ? html`<a class="su-banner" id="su-banner" href="/admin/setup" hidden><span class="su-banner-ic" aria-hidden="true">📲</span><span><b>Get calls on your phone</b><small>It rings like a normal call, even when the portal is closed</small></span><span class="su-banner-go">Set up</span></a>` : ''}${body}</main>
 ${user ? html`<meta name="mj-rt" content="${require('../lib/security').sign({ rt: user.email, v: T.pwv(user), exp: Date.now() + 12 * 3600e3 })}">` : ''}
-${user ? html`<script src="/js/portal-push.js" defer></script><script src="/js/portal-tour.js" defer></script><script src="${asset('js/portal-phone.js')}" defer></script>` : ''}
+${user ? html`<script src="/js/portal-push.js" defer></script><script src="/js/portal-tour.js" defer></script><script src="${asset('js/call-quality.js')}" defer></script><script src="${asset('js/portal-phone.js')}" defer></script>` : ''}
 ${user ? html`<nav class="tabbar" aria-label="Portal shortcuts">
 <a href="/admin" class="${active === 'mine' || active === 'all' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Queue</span></a>
 <a href="/admin/phone" class="${active === 'phone' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg><span>Phone</span></a>
@@ -491,6 +491,19 @@ function phone({ user, online, calls, all, filter, vms = [], open = '' }) {
     voicemail: { ic: '🎙', cls: 'vm', what: c => `Voice message${c.talk_s ? ' · ' + mmss(c.talk_s) : ''}` }
   };
   const unheard = vms.filter(v => !v.heard_at);
+  // ---------- call quality (last 30 days) ----------
+  const Qof = c => { let q = c.quality; if (typeof q === 'string') { try { q = JSON.parse(q); } catch { q = null; } } return q || null; };
+  const qLabel = q => { if (!q) return null; if (q.failed || q.audio_ok === false) return { cls: 'bad', t: 'Audio failed' + (q.failed === 'network' ? ' · network blocked' : '') };
+    const r = q.rtt_ms, l = q.loss_pct || 0; const good = (r == null || r < 250) && l < 2, ok = (r == null || r < 500) && l < 5;
+    return { cls: good ? 'good' : ok ? 'ok' : 'poor', t: (good ? 'Clear audio' : ok ? 'Good audio' : 'Weak audio') + (r != null ? ' · ' + r + ' ms' : '') + (q.path === 'relay' ? ' · relayed' : '') }; };
+  const since30 = Date.now() - 30 * 864e5, recent = all.filter(c => Date.parse(c.started_at) > since30);
+  const answered = recent.filter(c => c.outcome === 'answered'), measured = recent.filter(c => Qof(c));
+  const audioOk = measured.filter(c => { const q = Qof(c); return q.audio_ok && !q.failed; }).length;
+  const rtts = measured.map(c => Qof(c).rtt_ms).filter(v => v != null).sort((a, b) => a - b);
+  const median = rtts.length ? rtts[Math.floor(rtts.length / 2)] : null;
+  const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–';
+  const avgAnswer = answered.length ? Math.round(answered.reduce((x, c) => x + (+c.ring_s || 0), 0) / answered.length) + ' s' : '–';
+  const relay = require('../lib/ice').relayOn();
   const SRC = { exact: 'Exact transcript', browser: 'Transcript written while they spoke', typed: 'Typed by the caller (no microphone)' };
   const TOPIC = { project: 'New project', support: 'Support', careers: 'Careers', other: 'Something else' };
   const when = iso => { const k = dayKey(iso); return `${k === today ? 'Today' : k === yesterday ? 'Yesterday' : new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Africa/Accra' })}, ${time(iso)}`; };
@@ -517,13 +530,17 @@ ${v.phone || v.email ? html`<p class="vm-contact">${v.phone ? html`<a href="tel:
 <div><b class="t-miss">${count('missed', week)}</b><span>Missed</span></div>
 </div>
 <p class="muted" style="margin:-6px 0 14px;font-size:12px">Last 7 days</p>
+<section class="card ph-q" aria-label="Call quality"><div class="ph-q-head"><h2>Call quality</h2><span class="muted">Last 30 days · measured on every call</span></div>
+<div class="ph-q-grid"><div><b>${pct(answered.length, recent.length)}</b><span>Answered live</span></div><div><b>${avgAnswer}</b><span>Average time to answer</span></div>
+<div><b class="${measured.length && audioOk < measured.length ? 't-miss' : 't-ans'}">${pct(audioOk, measured.length)}</b><span>Calls with clear audio</span></div><div><b>${median != null ? median + ' ms' : '–'}</b><span>Typical delay</span></div></div>
+<p class="ph-q-relay ${relay ? 'on' : 'off'}">${relay ? '✓ Relay on: calls connect even on networks that block direct calls.' : html`Relay off: a few networks (some mobile data, office Wi-Fi) block direct calls. Those callers are moved to a voice message automatically.${T.isOwner(user) ? html` <a href="/admin/library/my-guide">Switching the relay on</a> needs one setting in Railway.` : ''}`}</p></section>
 ${unheard.length && filter !== 'voicemail' ? html`<a class="vm-alert" href="/admin/phone?f=voicemail"><span aria-hidden="true">🎙️</span><b>${unheard.length} new voice message${unheard.length > 1 ? 's' : ''}</b><span>Listen →</span></a>` : ''}
 <nav class="chips" aria-label="Filter calls">${chip('', 'All', all.length)}${chip('voicemail', 'Voice messages', vms.length)}${chip('answered', 'Answered', count('answered'))}${count('assistant') ? chip('assistant', 'Assistant', count('assistant')) : ''}${chip('missed', 'Missed', count('missed'))}</nav>
 ${filter === 'voicemail' ? html`<section class="vm-list" aria-label="Voice messages">${vms.length ? vms.map(vmCard) : html`<div class="card ph-empty"><span aria-hidden="true">🎙️</span><b>No voice messages yet</b><p>When nobody can pick up, callers hear a greeting and leave a message. Each one shows up here with the recording, what they said and their number.</p></div>`}</section>
 <script>(function(){var f=document.querySelector('.vm-card.focus');if(f)f.scrollIntoView({block:'center'});document.querySelectorAll('.vm-audio').forEach(function(a){a.addEventListener('play',function(){document.querySelectorAll('.vm-audio').forEach(function(b){if(b!==a)b.pause()})})})})()</script>` : html`
 <div class="card ph-log" data-tour="phlog">${groups.length ? groups.map(g => html`<h2 class="ph-day">${dayLabel(g.k)}</h2><ul>${g.items.map(c => { const m = META[c.outcome] || META.missed; const wa = String(c.phone || '').replace(/[^0-9]/g, '');
   return html`<li class="ph-row ${m.cls}"><span class="ph-ic" aria-hidden="true">${m.ic}</span>
-<div class="ph-main"><b>${c.name || 'Website caller'}${c.is_return ? html`<span class="ph-tag">Returning</span>` : ''}</b><span>${({ project: 'New project · ', support: 'Support · ', careers: 'Careers · ' })[c.topic] || ''}${m.what(c)}${c.phone ? ' · ' + c.phone : ''}${c.email ? ' · ' + c.email : ''}</span>${c.note ? html`<em>${String(c.note).slice(0, 140)}</em>` : ''}</div>
+<div class="ph-main"><b>${c.name || 'Website caller'}${c.is_return ? html`<span class="ph-tag">Returning</span>` : ''}</b><span>${({ project: 'New project · ', support: 'Support · ', careers: 'Careers · ' })[c.topic] || ''}${m.what(c)}${c.phone ? ' · ' + c.phone : ''}${c.email ? ' · ' + c.email : ''}</span>${c.note ? html`<em>${String(c.note).slice(0, 140)}</em>` : ''}${(() => { const L = qLabel(Qof(c)); return L ? html`<i class="ph-ql ${L.cls}">${L.t}</i>` : ''; })()}</div>
 <div class="ph-side"><time>${time(c.started_at)}</time><span class="ph-acts">${c.vm_id ? html`<a href="/admin/phone?f=voicemail&vm=${c.vm_id}" class="ph-act">Listen</a>` : ''}${c.lead_id ? html`<a href="/admin/leads/${c.lead_id}" class="ph-act">Open</a>` : ''}${wa.length >= 8 ? html`<a href="https://wa.me/${wa}" class="ph-act wa" rel="noopener">WhatsApp</a>` : ''}</span></div></li>`; })}</ul>`) : html`<div class="ph-empty"><span aria-hidden="true">📞</span><b>${filter ? 'No calls here yet' : 'No calls yet'}</b><p>When customers tap “Call us” on the website, every call appears here: answered, voice messages, or missed.</p></div>`}</div>`}` });
 }
 

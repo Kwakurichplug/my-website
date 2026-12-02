@@ -1,6 +1,6 @@
 /* Portal phone: rings for everyone signed in, first to answer gets the call (WebRTC audio). */
 (function () {
-  var ws, fails = 0, retry = 1000, pc, stream, current = null, ringing = {}, audioCtx, ringTimer, startedAt, tick;
+  var qw = null, ws, fails = 0, retry = 1000, pc, stream, current = null, ringing = {}, audioCtx, ringTimer, startedAt, tick;
   var ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   function el(h) { var d = document.createElement('div'); d.innerHTML = h.trim(); return d.firstChild; }
   function esc(t) { return String(t || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -113,21 +113,22 @@
     box.hidden = false;
     tick = setInterval(function () { var s = Math.round((Date.now() - startedAt) / 1000); var t = box.querySelector('.ph-time'); if (t) t.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }, 1000);
     box.querySelector('.ph-mute').onclick = function (e) { var tr = stream && stream.getAudioTracks()[0]; if (!tr) return; tr.enabled = !tr.enabled; e.target.textContent = tr.enabled ? 'Mute' : 'Unmute'; e.target.classList.toggle('on', !tr.enabled); };
-    box.querySelector('.ph-hang').onclick = function () { tx({ t: 'hangup', id: c.id }); finish('Call ended.'); };
-    pc = new RTCPeerConnection(ICE);
+    box.querySelector('.ph-hang').onclick = function () { if (qw) tx({ t: 'quality', id: c.id, q: qw.stop() }); tx({ t: 'hangup', id: c.id }); finish('Call ended.'); };
+    pc = new RTCPeerConnection(c.ice && c.ice.length ? { iceServers: c.ice } : ICE);
+    if (window.MJQuality) qw = MJQuality.watch(pc, { onReport: function (q) { tx({ t: 'quality', id: c.id, q: q }); }, onFail: function (r, q) { tx({ t: 'media-failed', id: c.id, reason: r, q: q }); } });
     stream.getTracks().forEach(function (t) { pc.addTrack(t, stream); });
     pc.ontrack = function (e) { remote.srcObject = e.streams[0]; remote.play().catch(function () {}); };
     pc.onicecandidate = function (e) { if (e.candidate) tx({ t: 'signal', id: c.id, data: { candidate: e.candidate } }); };
     pc.onconnectionstatechange = function () { if (pc && pc.connectionState === 'failed') { var t = box.querySelector('.ph-txt span'); if (t) t.textContent = 'Connection problem: the caller’s network may block calls.'; } };
     pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).then(function () { tx({ t: 'signal', id: c.id, data: { sdp: pc.localDescription } }); });
   }
-  function finish(msg) {
-    clearInterval(tick);
+  function finish(msg, sub, warn) {
+    clearInterval(tick); if (qw) { try { qw.stop(); } catch (e) {} qw = null; }
     if (pc) { try { pc.close(); } catch (e) {} pc = null; }
     if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
     current = null;
     box.className = 'ph-box';
-    box.innerHTML = '<div class="ph-ico">✅</div><div class="ph-txt"><b>' + esc(msg) + '</b><span>It’s saved as a lead in your queue.</span></div><div class="ph-btns"><a class="ph-answer" href="/admin">Open queue</a><button type="button" class="ph-ignore">Close</button></div>';
+    box.innerHTML = '<div class="ph-ico">' + (warn ? '⚠️' : '✅') + '</div><div class="ph-txt"><b>' + esc(msg) + '</b><span>' + esc(sub || 'It’s saved as a lead in your queue.') + '</span></div><div class="ph-btns">' + (warn ? '<a class="ph-answer" href="/admin/phone?f=voicemail">Voice messages</a>' : '<a class="ph-answer" href="/admin">Open queue</a>') + '<button type="button" class="ph-ignore">Close</button></div>';
     box.hidden = false; box.querySelector('.ph-ignore').onclick = function () { box.hidden = true; showRing(); };
   }
   function handle(m) {
@@ -136,7 +137,7 @@
     else if (m.t === 'connected') live(m);
     else if (m.t === 'missed') { if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; } box.innerHTML = '<div class="ph-ico">ℹ️</div><div class="ph-txt"><b>' + esc(m.reason) + '</b></div>'; setTimeout(function () { box.hidden = true; showRing(); }, 3000); }
     else if (m.t === 'signal' && pc) { var d = m.data || {}; if (d.sdp) pc.setRemoteDescription(d.sdp).catch(function () {}); else if (d.candidate) pc.addIceCandidate(d.candidate).catch(function () {}); }
-    else if (m.t === 'ended') { if (current && current.id === m.id) finish('The caller hung up.'); }
+    else if (m.t === 'ended') { if (current && current.id === m.id) { if (m.reason === 'audio') finish('The sound couldn’t connect', 'The caller’s network blocked the audio. They’re leaving a voice message now: call them back from Voice messages.', true); else finish('The caller hung up.'); } }
   }
   if ('WebSocket' in window && window.RTCPeerConnection) connect(); else setStatus('This browser can’t take calls. Use Chrome or Safari.', 'off');
   setTimeout(function () { if (!unlocked && (!audioCtx || audioCtx.state === 'suspended')) hint(true); }, 800);
