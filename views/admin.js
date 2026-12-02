@@ -34,14 +34,14 @@ var rm=matchMedia('(prefers-reduced-motion: reduce)').matches,done=false;functio
 setTimeout(out,rm?400:1000);s.addEventListener('click',out);addEventListener('keydown',function(e){if(e.key==='Escape')out()});})();</script>`;
 }
 
-function shell({ title, body, user, active = '', hello = false }) {
+function shell({ title, body, user, active = '', hello = false, page = '' }) {
   const own = T.isOwner(user);
   const link = (href, text, key) => html`<a href="${href}" class="${active === key ? 'on' : ''}" ${active === key ? raw('aria-current="page"') : ''}>${text}</a>`;
   return html`<!doctype html><html lang="en"><head>${HEAD(title)}</head>
-<body class="admin">${user && (hello || user.hello) ? splash(user) : ''}
+<body class="admin" data-page="${page || active}">${user && (hello || user.hello) ? splash(user) : ''}
 <div class="adm-bar"><div class="wrap"><a class="brand" href="/admin" style="color:#fff;gap:14px"><img src="/img/logo-white.svg" alt="${company.name}" width="140" height="38"><span class="adm-tag">Portal</span></a>
 ${user ? html`<form method="post" action="/admin/logout" class="adm-user"><span><b>${user.name}</b>${user.title ? html`<small>${user.title}</small>` : ''}</span><button class="btn btn-ghost-white" style="min-height:38px">Sign out</button></form>` : ''}</div>
-${user ? html`<nav class="adm-nav" aria-label="Portal"><div class="wrap">${link('/admin', 'My queue', 'mine')}${own ? html`${link('/admin?view=all', 'All leads', 'all')}${link('/admin/team', 'Team & routing', 'team')}` : ''}${link('/admin/assistant', 'Assistant', 'assistant')}${link('/admin/library', 'Library', 'library')}${link('/admin/settings', 'My settings', 'settings')}<a href="/admin/notifications" class="adm-bell ${active === 'notes' ? 'on' : ''}" aria-label="Notifications${user.unread ? ', ' + user.unread + ' unread' : ''}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="adm-count" id="adm-count" ${user.unread ? '' : raw('hidden')}>${user.unread > 99 ? '99+' : String(user.unread || 0)}</span></a></div></nav>
+${user ? html`<nav class="adm-nav" aria-label="Portal"><div class="wrap">${link('/admin', 'My queue', 'mine')}${own ? html`${link('/admin?view=all', 'All leads', 'all')}${link('/admin/team', 'Team & routing', 'team')}` : ''}${link('/admin/assistant', 'Assistant', 'assistant')}${raw(String(link('/admin/library', 'Library', 'library')).replace('<a ', '<a data-tour="library" '))}${link('/admin/settings', 'My settings', 'settings')}<a href="/admin/notifications" data-tour="alerts" class="adm-bell ${active === 'notes' ? 'on' : ''}" aria-label="Notifications${user.unread ? ', ' + user.unread + ' unread' : ''}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="adm-count" id="adm-count" ${user.unread ? '' : raw('hidden')}>${user.unread > 99 ? '99+' : String(user.unread || 0)}</span></a></div></nav>
 <script>(function(){var c=document.getElementById('adm-count'),base=document.title,seen;try{seen=JSON.parse(localStorage.getItem('mj-seen')||'[]')}catch(e){seen=[]}
 function show(n){c.textContent=n>99?'99+':n;c.hidden=!n;document.title=(n?'('+n+') ':'')+base;}show(${raw(String(+user.unread || 0))});
 function tick(){fetch('/admin/notifications.json',{credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(d){if(!d)return;show(d.unread);
@@ -49,13 +49,13 @@ if(window.Notification&&Notification.permission==='granted'&&!(function(){try{re
 if(window.Notification&&Notification.permission==='granted'){fetch('/admin/notifications.json').then(function(r){return r.json()}).then(function(d){d.latest.forEach(function(n){if(seen.indexOf(n.id)<0)seen.push(n.id)});}).catch(function(){});}
 setInterval(tick,30000);document.addEventListener('visibilitychange',function(){if(!document.hidden)tick();});})();</script>` : ''}</div>
 <main id="main" class="wrap" style="padding-top:28px;padding-bottom:64px">${body}</main>
-${user ? html`<script src="/js/portal-push.js" defer></script>` : ''}
+${user ? html`<script src="/js/portal-push.js" defer></script><script src="/js/portal-tour.js" defer></script>` : ''}
 ${user ? html`<nav class="tabbar" aria-label="Portal shortcuts">
 <a href="/admin" class="${active === 'mine' || active === 'all' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Queue</span></a>
 
 <a href="/admin/assistant" class="${active === 'assistant' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Assistant</span></a>
-<a href="/admin/library" class="${active === 'library' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span>Library</span></a>
-<a href="/admin/notifications" class="${active === 'notes' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span>Alerts</span>${user.unread ? html`<b class="tb-dot">${user.unread > 9 ? '9+' : String(user.unread)}</b>` : ''}</a>
+<a href="/admin/library" data-tour="library" class="${active === 'library' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span>Library</span></a>
+<a href="/admin/notifications" data-tour="alerts" class="${active === 'notes' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span>Alerts</span>${user.unread ? html`<b class="tb-dot">${user.unread > 9 ? '9+' : String(user.unread)}</b>` : ''}</a>
 <a href="/admin/settings" class="${active === 'settings' || active === 'team' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Me</span></a></nav>` : ''}
 </body></html>`;
 }
@@ -103,7 +103,7 @@ function leads({ rows, stats, view, status, q, who, user, storeKind, flash }) {
   const people = T.active();
   const title = view === 'all' ? 'All leads' : 'My queue';
   return shell({ title, user, active: view === 'all' ? 'all' : 'mine', body: html`
-<div class="sec-head" style="margin-bottom:20px"><div class="stack" style="gap:4px">${view === 'all' ? html`<h1 class="adm-h1">All leads</h1><p class="muted" style="margin:0">Every lead, from every form.</p>` : html`<p class="adm-date" id="adm-date"></p><h1 class="adm-h1"><span id="adm-greet">Welcome back</span>, ${firstName(user.name)}</h1><p class="muted" style="margin:0">${overdue ? html`<b class="txt-red">${overdue} overdue</b> · ` : ''}${sCount('NEW')} new · ${rows.length} in your queue</p>
+<div class="sec-head" style="margin-bottom:20px"><div class="stack" style="gap:4px">${view === 'all' ? html`<h1 class="adm-h1">All leads</h1><p class="muted" style="margin:0">Every lead, from every form.</p>` : html`<p class="adm-date" id="adm-date"></p><h1 class="adm-h1" data-tour="greet"><span id="adm-greet">Welcome back</span>, ${firstName(user.name)}</h1><p class="muted" style="margin:0">${overdue ? html`<b class="txt-red">${overdue} overdue</b> · ` : ''}${sCount('NEW')} new · ${rows.length} in your queue</p>
 <script>(function(){var d=new Date(),h=d.getHours();document.getElementById('adm-greet').textContent=h<5?'Good evening':h<12?'Good morning':h<17?'Good afternoon':'Good evening';document.getElementById('adm-date').textContent=d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});})();</script>`}</div>
 <div style="display:flex;gap:12px;flex-wrap:wrap">${own ? html`<a class="btn btn-outline only-phone" href="${view === 'all' ? '/admin' : '/admin?view=all'}">${view === 'all' ? 'My queue' : 'All leads'}</a>` : ''}<form method="post" action="/admin/email-test"><button class="btn btn-outline" type="submit">Send test email</button></form>${own ? html`<a class="btn btn-outline" href="/admin/leads.csv">Export CSV</a>` : ''}</div></div>
 ${flashBox(flash)}<div class="push-nudge" id="push-nudge" hidden><span aria-hidden="true">🔔</span><p data-nudge-text></p><a class="btn btn-primary btn-sm" href="/admin/notifications">Turn on</a><button type="button" class="linkish" data-nudge-close aria-label="Dismiss">Not now</button></div>${mailBanner(user)}
@@ -115,14 +115,14 @@ ${storeKind === 'file' ? html`<p class="notice bad" style="margin-bottom:20px">D
 <div class="stat"><span class="label">Proposal sent</span><b>${sCount('PROPOSAL_SENT')}</b></div>
 <div class="stat"><span class="label">Won</span><b>${sCount('WON')}</b></div>
 </div>
-<nav class="chips" aria-label="Filter by status">${[['', 'All', stats.total], ...['NEW', 'CONTACTED', 'CALL_BOOKED', 'PROPOSAL_SENT', 'WON', 'LOST'].map(k => [k, label(k), sCount(k)])].map(([k, t, n]) => html`<a class="chip-f ${k === (status || '') ? 'on' : ''}" href="/admin?${view === 'all' ? 'view=all&' : ''}${k ? 'status=' + k : ''}${who && view === 'all' ? '&who=' + encodeURIComponent(who) : ''}">${t}<span>${n || 0}</span></a>`)}</nav>
+<nav class="chips" aria-label="Filter by status" data-tour="chips">${[['', 'All', stats.total], ...['NEW', 'CONTACTED', 'CALL_BOOKED', 'PROPOSAL_SENT', 'WON', 'LOST'].map(k => [k, label(k), sCount(k)])].map(([k, t, n]) => html`<a class="chip-f ${k === (status || '') ? 'on' : ''}" href="/admin?${view === 'all' ? 'view=all&' : ''}${k ? 'status=' + k : ''}${who && view === 'all' ? '&who=' + encodeURIComponent(who) : ''}">${t}<span>${n || 0}</span></a>`)}</nav>
 <form method="get" action="/admin" class="btns" style="margin-bottom:20px;align-items:flex-end">
 ${view === 'all' ? html`<input type="hidden" name="view" value="all">` : ''}
 <div class="field" style="flex:1 1 220px"><label for="q">Search</label><input type="text" id="q" name="q" value="${q || ''}" placeholder="Name, email, company, country or MJ-number"></div>
 <div class="field" style="flex:0 1 190px"><label for="status">Status</label><select id="status" name="status"><option value="">All</option>${STATUSES.map(s => html`<option value="${s}" ${s === status ? raw('selected') : ''}>${label(s)}</option>`)}</select></div>
 ${view === 'all' ? html`<div class="field" style="flex:0 1 210px"><label for="who">Assigned to</label><select id="who" name="who"><option value="">Everyone</option>${people.map(u => html`<option value="${u.email}" ${u.email === who ? raw('selected') : ''}>${u.name}</option>`)}<option value="none" ${who === 'none' ? raw('selected') : ''}>Unassigned</option></select></div>` : ''}
 <button class="btn btn-primary" type="submit">Filter</button></form>
-<div class="table-wrap"><table>
+<div class="table-wrap" data-tour="list"><table>
 <thead><tr><th>Ref</th><th>Received</th><th>Name</th><th>Type</th><th>Country</th>${view === 'all' ? html`<th>Assigned to</th>` : ''}<th>Status</th></tr></thead>
 <tbody>${rows.length ? rows.map(r => html`<tr class="${T.isOverdue(r) ? 'overdue' : ''}">
 <td style="white-space:nowrap;font-weight:600">${r.ref || '—'}</td>
@@ -132,7 +132,7 @@ ${view === 'all' ? html`<div class="field" style="flex:0 1 210px"><label for="wh
 ${view === 'all' ? html`<td>${r.assigned_to ? firstName(nameOf(r.assigned_to)) : html`<span class="muted">Unassigned</span>`}</td>` : ''}
 <td><span class="status ${r.status}">${label(r.status)}</span>${T.isOverdue(r) ? html` <span class="status OVERDUE">Overdue</span>` : ''}</td></tr>`) : html`<tr><td colspan="7" class="muted" style="padding:28px">${view === 'all' ? 'No leads match.' : 'Nothing assigned to you right now.'}</td></tr>`}</tbody>
 </table></div>
-<ul class="lead-cards">${rows.length ? rows.map(r => html`<li class="${T.isOverdue(r) ? 'overdue' : ''}"><a href="/admin/leads/${r.id}">
+<ul class="lead-cards" data-tour="list">${rows.length ? rows.map(r => html`<li class="${T.isOverdue(r) ? 'overdue' : ''}"><a href="/admin/leads/${r.id}">
 <div class="lc-top"><b>${r.name}</b><span class="lc-ago">${ago(r.created_at)}</span></div>
 ${r.company || r.agency_name ? html`<div class="lc-co">${r.company || r.agency_name}</div>` : ''}
 <div class="lc-meta"><span class="status ${r.status}">${label(r.status)}</span>${T.isOverdue(r) ? html`<span class="status OVERDUE">Overdue</span>` : ''}<span class="muted">${r.ref || ''} · ${T.TYPE_LABEL[r.type] || label(r.type)}${r.country ? ' · ' + r.country : ''}${view === 'all' && r.assigned_to ? ' · ' + firstName(nameOf(r.assigned_to)) : ''}</span></div></a></li>`) : html`<li class="lc-empty">${view === 'all' ? 'No leads match.' : 'Nothing assigned to you right now. New leads will appear here.'}</li>`}</ul>` });
@@ -158,10 +158,24 @@ function leadDetail({ lead, notes, user, flash }) {
   const fields = [['Reference', L.ref], ['Email', L.email], ['Phone / WhatsApp', L.phone], ['Company', L.company], ['Agency', L.agency_name], ['Country', L.country], ['Needs', (L.needs || []).join(', ')], ['Budget', L.budget ? `${L.budget}${L.currency ? ' ' + L.currency : ''}` : ''], ['Timeline', L.timeline], ['Existing site', L.existing_url], ['Files', L.files_link], ['Heard from', L.heard_from], ['Source', [L.utm_source, L.utm_medium, L.utm_campaign].filter(Boolean).join(' / ')], ['Landing page', L.landing_page], ['Referrer', L.referrer], ['Received', fmt(L.created_at)], ['First reply', L.first_reply_at ? fmt(L.first_reply_at) : '']].filter(f => f[1]);
   const wa = (L.phone || '').replace(/[^0-9]/g, '');
   const tpls = templates(L);
+  const aiOn = require('../lib/assistant').configured();
+  const T2 = Object.fromEntries(tpls);
+  const choices = L.type === 'CAREERS' ? [
+    { icon: '📞', label: 'Invite to a call', text: T2['Invite to call'], ai: 'Invite them to a short get-to-know-you call this week and ask which days and times suit them.' },
+    { icon: '📂', label: 'Ask for their work', text: `Hi ${firstName(L.name)},\n\nThanks for applying to Maple Journey. Could you send us a few examples of your work, or a link to your portfolio or GitHub?`, ai: 'Thank them and ask for a few examples of their work or a portfolio link.' },
+    { icon: '🙏', label: 'Say no kindly', text: T2['Not this time'], ai: 'Kindly say we will not move forward this time and we will keep their details on file.' }
+  ] : [
+    { icon: '👋', label: 'Say thanks & book a call', text: T2['Book a call'] || tpls[0][1], ai: 'Thank them warmly for getting in touch, show you understood what they need in one sentence, and offer a short call this week: ask for two times that suit them, or their WhatsApp number.' },
+    { icon: '❓', label: 'Ask for more details', text: T2['Ask for details'] || tpls[0][1], ai: 'Ask two or three short, friendly questions we still need before we can quote (only things they have not already told us).' },
+    { icon: '📄', label: 'Send the proposal', text: T2['Proposal ready'] || tpls[0][1], ai: 'Tell them the proposal is ready at [link to proposal], say in one sentence what it covers (scope, timeline, price), and offer to walk them through it on a call.' },
+    { icon: '🔁', label: 'Follow up', text: T2['Follow up'] || T2['Follow up on profile'] || tpls[0][1], ai: 'Write a short, friendly follow-up to our last message asking if they would still like to go ahead, and offer to answer questions.' },
+    { icon: '🙅', label: 'Say no politely', text: T2['Not a fit'] || tpls[0][1], ai: 'Politely say this request is not the right fit for us, thank them, and wish them well.' },
+    ...(aiOn ? [{ icon: '✨', label: 'Write it for me', text: null, ai: '' }] : [])
+  ];
   const others = T.active().filter(u => u.email !== L.assigned_to);
   const P = require('../lib/smtp-pool');
   const sendsFrom = user.mailbox && P.mailboxStatus(user.mailbox) === 'ok' ? user.mailbox : `${(P.accounts()[0] || {}).user || 'the shared address'} (replies come to ${user.mailbox || user.email})`;
-  return shell({ title: `${L.ref ? L.ref + ' · ' : ''}${L.name}`, user, active: own && L.assigned_to !== user.email ? 'all' : 'mine', body: html`
+  return shell({ title: `${L.ref ? L.ref + ' · ' : ''}${L.name}`, user, page: 'lead', active: own && L.assigned_to !== user.email ? 'all' : 'mine', body: html`
 <p style="margin-bottom:12px"><a href="${own && L.assigned_to !== user.email ? '/admin?view=all' : '/admin'}">← Back</a></p>
 ${flashBox(flash)}
 <div class="sec-head" style="margin-bottom:24px"><div class="stack" style="gap:6px"><p class="muted" style="margin:0;font-weight:600">${L.ref || ''} · ${T.TYPE_LABEL[L.type] || label(L.type)}</p><h1 style="font-size:26px">${L.name}${L.company ? html`<span class="muted" style="font-weight:600">, ${L.company}</span>` : ''}</h1>
@@ -169,31 +183,48 @@ ${flashBox(flash)}
 <div class="btns"><a class="btn btn-outline" href="mailto:${L.email}">Email</a>${wa ? html`<a class="btn btn-outline" href="https://wa.me/${wa}" rel="noopener">WhatsApp</a><a class="btn btn-outline" href="tel:+${wa}">Call</a>` : ''}</div></div>
 <div class="grid lead-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;align-items:start">
 <div class="stack" style="gap:24px">
-<div class="card o-msg"><h2 style="font-size:20px">${L.type === 'CONTACT' ? 'Message' : L.type === 'CAREERS' ? 'Application' : 'Brief'}</h2><p style="white-space:pre-wrap">${L.description || '—'}</p></div>
-<form class="card o-reply" method="post" action="/admin/leads/${L.id}/reply" id="reply"><h2 style="font-size:20px">Reply by email</h2>
-<div class="ai-box"><label for="ai-ins" class="ai-label">✨ Write it with the assistant</label>
-<div class="ai-row"><input type="text" id="ai-ins" maxlength="1000" placeholder="Optional: what to say, e.g. “offer a call on Thursday, ask about budget”"></div>
-<div class="btns" style="margin-top:8px"><button type="button" class="btn btn-primary btn-sm" id="ai-draft" data-lead="${L.id}">Draft reply</button><button type="button" class="btn btn-outline btn-sm" id="ai-improve">Improve draft</button></div>
-<p class="hint" id="ai-msg" role="status" aria-live="polite"></p></div>
-<p class="hint" style="margin-top:6px">Or start from a template: ${tpls.map((t, i) => html`<button type="button" class="chip" data-tpl="${i}">${t[0]}</button> `)}</p>
-<div class="field"><label for="subject">Subject</label><input type="text" id="subject" name="subject" value="Re: your ${L.type === 'CAREERS' ? 'application' : L.type === 'CONTACT' ? 'message' : 'project'} with ${company.short}${L.ref ? ` [${L.ref}]` : ''}" required maxlength="200"></div>
-<div class="field"><label for="body">Message</label><textarea id="body" name="body" required style="min-height:200px">Hi ${firstName(L.name)},\n\n</textarea></div>
-<button class="btn btn-primary" type="submit">Send reply</button><p class="hint">Sent from ${sendsFrom}, signed with your signature, and saved on the timeline.</p>
-<script>(function(){var d=document.getElementById('ai-draft'),im=document.getElementById('ai-improve'),ins=document.getElementById('ai-ins'),msg=document.getElementById('ai-msg'),body=document.getElementById('body');
-function run(improve){var cur=body.value.trim();if(improve&&cur.replace(/^Hi [^,]*,?/,'').trim().length<5){msg.textContent='Write something first, then Improve.';return;}
-d.disabled=im.disabled=true;msg.textContent=improve?'Improving your draft…':'Writing a draft from the lead and its history…';
-fetch('/admin/assistant/draft',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({lead:d.dataset.lead,instruction:ins.value,current:improve?cur:''})})
-.then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})}).then(function(x){if(!x.ok)throw new Error(x.j.error||'Something went wrong.');body.value=x.j.text+'\\n\\n';body.focus();msg.textContent='Done. Check it, edit anything in [brackets], then Send. Your signature is added automatically.';})
-.catch(function(e){msg.textContent=e.message;}).then(function(){d.disabled=im.disabled=false;});}
-d.addEventListener('click',function(){run(false)});im.addEventListener('click',function(){run(true)});
-if(location.hash==='#reply'){var f=function(){body.scrollIntoView({block:'center'});body.focus();body.setSelectionRange(body.value.length,body.value.length);};if(document.readyState==='complete')f();else addEventListener('load',f);}})();</script>
-<script>(function(){var t=${raw(JSON.stringify(tpls.map(x => x[1])).replace(/</g, '\\u003c'))};document.querySelectorAll('#reply [data-tpl]').forEach(function(b){b.addEventListener('click',function(){var a=document.getElementById('body');a.value=t[+b.dataset.tpl];a.focus();a.setSelectionRange(a.value.length,a.value.length);});});})();</script></form>
+<div class="card o-msg" data-tour="msg"><h2 style="font-size:20px">${L.type === 'CONTACT' ? 'Message' : L.type === 'CAREERS' ? 'Application' : 'Brief'}</h2><p style="white-space:pre-wrap">${L.description || '—'}</p></div>
+<form class="card o-reply" method="post" action="/admin/leads/${L.id}/reply" id="reply" data-tour="reply">
+<h2 class="r-title">Reply to ${firstName(L.name)}</h2>
+<p class="r-step"><b>1</b>What do you want to say? <span>Tap one.</span></p>
+<div class="r-tiles" data-tour="tiles">${choices.map((c, i) => html`<button type="button" class="r-tile" data-i="${i}"><span class="r-emo" aria-hidden="true">${c.icon}</span><span class="r-lbl">${c.label}</span></button>`)}</div>
+<p class="r-status" id="ai-msg" role="status" aria-live="polite"></p>
+<p class="r-step"><b>2</b>Check the message. <span>Change anything in [brackets].</span></p>
+<label for="body" class="sr-only">Message</label><textarea id="body" name="body" required class="r-body" data-tour="message">Hi ${firstName(L.name)},\n\n</textarea>
+<details class="r-more"><summary>More options</summary>
+<div class="field" style="margin-top:12px"><label for="subject">Subject</label><input type="text" id="subject" name="subject" value="Re: your ${L.type === 'CAREERS' ? 'application' : L.type === 'CONTACT' ? 'message' : 'project'} with ${company.short}${L.ref ? ` [${L.ref}]` : ''}" required maxlength="200"></div>
+${aiOn ? html`<div class="field"><label for="ai-ins">Tell the assistant what to say</label><input type="text" id="ai-ins" maxlength="1000" placeholder="e.g. offer a call on Thursday at 3pm"></div>
+<div class="btns"><button type="button" class="btn btn-outline btn-sm" id="ai-custom">Write it</button><button type="button" class="btn btn-outline btn-sm" id="ai-improve">Make my text better</button></div>` : ''}
+</details>
+<p class="r-step"><b>3</b>Send it.</p>
+<button class="btn btn-primary btn-lg r-send" type="submit" data-tour="send">Send to ${firstName(L.name)}</button>
+<p class="hint" style="text-align:center;margin-top:8px">It goes from ${sendsFrom} with your signature. A copy is saved below.</p>
+<script>(function(){var C=${raw(JSON.stringify(choices.map(c => ({ t: c.text, ai: c.ai }))).replace(/</g, '\\\\u003c'))},AI=${raw(aiOn ? 'true' : 'false')},LEAD=${raw(JSON.stringify(L.id))};
+var body=document.getElementById('body'),msg=document.getElementById('ai-msg'),tiles=document.querySelectorAll('.r-tile');
+function say(t,cls){msg.textContent=t;msg.className='r-status '+(cls||'');}
+function lock(on){tiles.forEach(function(b){b.disabled=on});['ai-custom','ai-improve'].forEach(function(id){var e=document.getElementById(id);if(e)e.disabled=on});}
+function put(t){body.value=t.replace(/\\s+$/,'')+'\\n\\n';body.focus();body.setSelectionRange(0,0);body.scrollIntoView({block:'center',behavior:'smooth'});var i=body.value.indexOf('[');if(i>-1){body.setSelectionRange(i,body.value.indexOf(']',i)+1);}}
+function draft(instruction,fallback,current){if(!AI){if(fallback!=null){put(fallback);say('Done. Read it, change anything in [brackets], then tap Send.','ok');}return;}
+lock(true);say('Writing your email… (a few seconds)','busy');
+fetch('/admin/assistant/draft',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({lead:LEAD,instruction:instruction,current:current||''})})
+.then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'');return j.text})})
+.then(function(t){put(t);say('Done. Read it, change anything in [brackets], then tap Send.','ok');})
+.catch(function(){if(fallback!=null){put(fallback);say('Here’s a ready-made version. Read it, change anything in [brackets], then tap Send.','ok');}else say('The assistant is busy. Pick another button or type your message.','bad');})
+.then(function(){lock(false);});}
+tiles.forEach(function(b){b.addEventListener('click',function(){tiles.forEach(function(x){x.classList.remove('on')});b.classList.add('on');var c=C[+b.dataset.i];draft(c.ai,c.t);});});
+var cu=document.getElementById('ai-custom'),im=document.getElementById('ai-improve'),ins=document.getElementById('ai-ins');
+if(cu)cu.onclick=function(){if(!ins.value.trim()){ins.focus();return;}draft(ins.value,null);};
+if(im)im.onclick=function(){var cur=body.value.trim();if(cur.replace(/^Hi [^,]*,?/,'').trim().length<5){say('Type a few words first, then tap “Make my text better”.','bad');return;}draft(ins?ins.value:'',null,cur);};
+document.getElementById('reply').addEventListener('submit',function(e){var v=body.value;if(v.replace(/^Hi [^,]*,?/,'').trim().length<5){e.preventDefault();say('The message is empty. Tap one of the buttons above, or type your message.','bad');body.focus();return;}
+var m=v.match(/\\[[^\\]]{1,60}\\]/);if(m&&!confirm('There is still '+m[0]+' in your message. Send anyway?')){e.preventDefault();var i=v.indexOf(m[0]);body.focus();body.setSelectionRange(i,i+m[0].length);return;}
+document.querySelector('.r-send').textContent='Sending…';});
+if(location.hash==='#reply'){var f=function(){document.getElementById('reply').scrollIntoView({block:'start'});};if(document.readyState==='complete')f();else addEventListener('load',f);}})();</script></form>
 <div class="card o-details"><h2 style="font-size:20px">Details</h2><dl class="kv">${fields.map(([k, v]) => html`<dt>${k}</dt><dd>${/^https?:\/\//.test(v) ? html`<a href="${v}" rel="noopener noreferrer" target="_blank">${v}</a>` : v}</dd>`)}</dl></div>
 </div>
 <div class="stack" style="gap:24px">
 <form class="card o-status" method="post" action="/admin/leads/${L.id}/status"><h2 style="font-size:20px">Status</h2>
 ${(() => { const flow = ['NEW', 'CONTACTED', 'CALL_BOOKED', 'PROPOSAL_SENT', 'WON']; const at = flow.indexOf(L.status);
-  return html`<div class="stepper" role="group" aria-label="Move this lead along">${flow.map((k, i) => html`<button type="submit" name="status" value="${k}" class="step ${L.status === 'LOST' ? '' : i < at ? 'done' : i === at ? 'now' : ''}" ${i === at ? raw('aria-current="step"') : ''}><i>${i < at && L.status !== 'LOST' ? '✓' : i + 1}</i><span>${label(k)}</span></button>`)}</div>
+  return html`<div class="stepper" data-tour="steps" role="group" aria-label="Move this lead along">${flow.map((k, i) => html`<button type="submit" name="status" value="${k}" class="step ${L.status === 'LOST' ? '' : i < at ? 'done' : i === at ? 'now' : ''}" ${i === at ? raw('aria-current="step"') : ''}><i>${i < at && L.status !== 'LOST' ? '✓' : i + 1}</i><span>${label(k)}</span></button>`)}</div>
 <div class="step-foot">${L.status === 'LOST' ? html`<span class="status LOST">Lost</span> <button type="submit" name="status" value="NEW" class="linkish">Reopen</button>` : html`<button type="submit" name="status" value="LOST" class="linkish">Mark as lost</button>`}</div>`; })()}
 ${(T.settings().handover_won && T.settings().handover_won !== L.assigned_to && L.status !== 'WON') ? html`<p class="hint">Marking it Won hands it to ${nameOf(T.settings().handover_won)} for delivery.</p>` : ''}</form>
 ${others.length ? html`<form class="card o-assign" method="post" action="/admin/leads/${L.id}/assign"><h2 style="font-size:20px">${own ? 'Assign' : 'Hand over'}</h2>
@@ -263,7 +294,7 @@ function sigBlock(user) {
   const cur = SIG.render(user);
   return html`<div class="card"><h2 style="font-size:20px">Your email signature</h2>
 <p class="hint" style="margin-top:-6px">This is added to every reply you send from the portal. Copy it into your mailbox too, so emails from your phone or Spacemail match.</p>
-<div class="sig-preview" id="sig-preview">${raw(cur.html)}</div>
+<div class="sig-preview" id="sig-preview" data-tour="sig">${raw(cur.html)}</div>
 <div class="btns" style="margin-top:14px"><button type="button" class="btn btn-primary" id="sig-copy">Copy signature</button><a class="btn btn-outline" href="/admin/settings/signature" target="_blank" rel="noopener">Open on its own</a></div>
 <p class="hint" id="sig-msg" role="status"></p>
 <details class="sig-help"><summary>How to add it to your mail apps</summary>
@@ -324,7 +355,7 @@ ${pwField('w-pw2', 'password2', 'New password again', 'new-password')}
 }
 
 const NKIND = { lead_new: ['New lead', 'NEW'], assigned: ['Assigned to you', 'CALL_BOOKED'], overdue: ['Overdue', 'OVERDUE'], email_failed: ['Email problem', 'OVERDUE'], won: ['Won', 'WON'], reply_sent: ['Reply sent', 'CONTACTED'], invite: ['Team', 'CONTACTED'], joined: ['Team', 'WON'] };
-const pushCard = () => html`<div class="card push-card" id="push-card"><div class="push-row"><div class="push-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div>
+const pushCard = () => html`<div class="card push-card" id="push-card" data-tour="push"><div class="push-row"><div class="push-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div>
 <div class="push-txt"><h2>Phone notifications <span class="push-pill" data-push-state>Checking…</span></h2><p data-push-help>Checking this device…</p></div></div>
 <div class="btns"><button type="button" class="btn btn-primary" data-push-on hidden>Turn on notifications</button><button type="button" class="btn btn-outline btn-sm" data-push-test hidden>Send a test</button><button type="button" class="btn btn-outline btn-sm" data-push-off hidden>Turn off on this device</button></div></div>`;
 
@@ -347,7 +378,7 @@ function assistantPage({ user, on }) {
 <button type="button" class="btn btn-outline" id="as-new">New chat</button></div>
 ${on ? '' : html`<p class="notice bad" style="margin-bottom:16px">The assistant isn’t switched on yet. Add <code>ANTHROPIC_API_KEY</code> in Railway (website service → Variables) to turn it on.</p>`}
 <div class="card as-card"><div id="as-log" class="as-log" aria-live="polite"><div class="as-empty" id="as-empty"><p><b>What do you need, ${firstName(user.name)}?</b></p><div class="as-starters">${starters.map(([t, q]) => html`<button type="button" class="chip" data-q="${q}">${t}</button>`)}</div></div></div>
-<form id="as-form" class="as-form"><label for="as-in" class="sr-only">Message</label><textarea id="as-in" rows="3" placeholder="e.g. Draft a reply to a customer asking how much an e-commerce site costs" required maxlength="8000"></textarea><button class="btn btn-primary" type="submit" id="as-send">Send</button></form>
+<form id="as-form" class="as-form"><label for="as-in" class="sr-only">Message</label><textarea data-tour="asinput" id="as-in" rows="3" placeholder="e.g. Draft a reply to a customer asking how much an e-commerce site costs" required maxlength="8000"></textarea><button class="btn btn-primary" type="submit" id="as-send">Send</button></form>
 <p class="hint" style="padding:0 20px 16px;margin:0">Press Enter to send, Shift+Enter for a new line. Check facts and fill anything in [brackets] before you use a draft.</p></div>
 <script>(function(){var log=document.getElementById('as-log'),form=document.getElementById('as-form'),inp=document.getElementById('as-in'),btn=document.getElementById('as-send'),empty=document.getElementById('as-empty'),sig=${raw(JSON.stringify(sig).replace(/</g, '\\u003c'))},hist=[];
 try{hist=JSON.parse(sessionStorage.getItem('mj-chat')||'[]')}catch(e){hist=[]}
@@ -402,7 +433,7 @@ function library({ user }) {
   const card = (href, icon, title, who, summary, featured) => html`<a class="lib-card ${featured ? 'feat' : ''}" href="${href}"><span class="lib-ic" aria-hidden="true">${icon}</span><b>${title}</b><span class="lib-who">${who}</span><span class="lib-sum">${summary}</span></a>`;
   return shell({ title: 'Library', user, active: 'library', body: html`
 <div class="sec-head" style="margin-bottom:18px"><div class="stack" style="gap:4px"><h1 class="adm-h1">Library</h1><p class="muted" style="margin:0">Ready-made guides, checklists and templates. Open, copy, or print to PDF.</p></div></div>
-<div class="lib-grid">${card('/admin/library/my-guide', '⭐', 'Your quick-start guide', mine ? mine.role : 'For you', 'Your duties, your daily routine and how to use the portal, in one page.', true)}
+<div class="lib-grid" data-tour="libgrid">${card('/admin/library/my-guide', '⭐', 'Your quick-start guide', mine ? mine.role : 'For you', 'Your duties, your daily routine and how to use the portal, in one page.', true)}
 ${D.DOCS.map(d => card('/admin/library/' + d.slug, d.icon, d.title, d.who, d.summary))}</div>` });
 }
 function myGuide({ user }) {
