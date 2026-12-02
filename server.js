@@ -241,6 +241,7 @@ async function handle(req, res) {
       const person = T.fromLoginLink(str(q.t, 2000));
       return sendHtml(req, res, person ? A.magic({ person, token: str(q.t, 2000) }) : A.welcome({ expired: true }), person ? 200 : 410, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'same-origin' });
     }
+    if (p === '/admin/sw.js') return send(req, res, 200, fs.readFileSync(path.join(PUBLIC, 'js', 'portal-sw.js')), 'text/javascript; charset=utf-8', { 'Service-Worker-Allowed': '/', 'Cache-Control': 'no-cache' });
     if (p === '/admin/manifest.webmanifest') return send(req, res, 200, JSON.stringify({ name: 'Maple Journey Portal', short_name: 'MJ Portal', description: 'Leads, replies and the team assistant.', start_url: '/admin', scope: '/admin', display: 'standalone', orientation: 'portrait', background_color: '#1D1F26', theme_color: '#1D1F26', icons: [{ src: '/android-chrome-192.png', sizes: '192x192', type: 'image/png' }, { src: '/android-chrome-512.png', sizes: '512x512', type: 'image/png' }, { src: '/android-chrome-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }] }), 'application/manifest+json', { 'Cache-Control': 'public, max-age=3600' });
     if (p === '/admin/welcome') {
       const person = T.fromInvite(str(q.t, 2000));
@@ -404,6 +405,25 @@ async function handle(req, res) {
       if (!sameOrigin(req)) return sendHtml(req, res, A.blocked(), 403);
       if (p === '/admin/logout') return redirect(res, '/admin/login', 303, { 'Set-Cookie': `${COOKIE}=; ${cookieAttrs}; Max-Age=0` });
       if (user.must_change && p !== '/admin/settings/password') return redirect(res, '/admin/settings?error=' + encodeURIComponent('Please set your own password first.'));
+      if (p.startsWith('/admin/push/')) {
+        const PUSH = require('./lib/push');
+        const json = (code, obj) => send(req, res, code, JSON.stringify(obj), 'application/json', { 'Cache-Control': 'no-store' });
+        if (!PUSH.configured() || !storeReady) return json(503, { error: 'Phone notifications aren’t switched on yet.' });
+        let b; try { b = await readBody(req, 8 * 1024); } catch { return json(400, { error: 'Bad request.' }); }
+        if (p === '/admin/push/subscribe') {
+          const sub = b.subscription || {};
+          if (!/^https:\/\//.test(String(sub.endpoint || '')) || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) return json(400, { error: 'That device couldn’t be registered.' });
+          await store.addPushSub(user.email, { endpoint: String(sub.endpoint).slice(0, 1000), keys: { p256dh: String(sub.keys.p256dh).slice(0, 200), auth: String(sub.keys.auth).slice(0, 100) } }, req.headers['user-agent']);
+          return json(200, { ok: true });
+        }
+        if (p === '/admin/push/unsubscribe') { if (b.endpoint) await store.removePushSub(String(b.endpoint)); return json(200, { ok: true }); }
+        if (p === '/admin/push/test') {
+          if (!sec.rateLimit('pushtest:' + user.email, 10, 3600e3)) return json(429, { error: 'Too many tests. Try again later.' });
+          const r = await PUSH.sendTo(store, user.email, { title: 'Notifications are on ✅', body: `You’ll get new leads, hand-overs and overdue alerts here, ${firstName(user.name)}.`, url: '/admin/notifications', tag: 'test' });
+          return json(200, { sent: r.sent });
+        }
+        return json(404, { error: 'Not found.' });
+      }
       if (p === '/admin/assistant/draft' || p === '/admin/assistant/chat') {
         const AI = require('./lib/assistant');
         const json = (code, obj) => send(req, res, code, JSON.stringify(obj), 'application/json', { 'Cache-Control': 'no-store' });
@@ -574,6 +594,12 @@ async function notify(emails, n) {
     if (!storeReady) return;
     const to = [...new Set([].concat(emails).filter(Boolean).map(e => String(e).toLowerCase()))].filter(e => { const u = T.byEmail(e); return u && u.active; });
     if (to.length) await store.addNotifications(to.map(user_email => ({ user_email, ...n })));
+    // …and to their phones, even when the portal is closed.
+    const PUSH = require('./lib/push');
+    if (to.length && PUSH.configured()) for (const e of to) {
+      const unread = await store.unreadCount(e).catch(() => undefined);
+      PUSH.sendTo(store, e, { title: n.title, body: n.body, url: n.link || '/admin/notifications', tag: (n.link || n.kind).replace(/\W+/g, '-'), urgent: n.kind === 'overdue' || n.kind === 'email_failed' || n.kind === 'lead_new', unread }).catch(err => console.warn('[push]', err.message));
+    }
   } catch (e) { console.error('[notify]', e.message); }
 }
 const ownerAnd = (...emails) => [(T.owner() || {}).email, ...emails];

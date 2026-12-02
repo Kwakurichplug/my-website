@@ -21,6 +21,7 @@ const HEAD = (title) => html`<meta charset="utf-8"><meta name="viewport" content
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="MJ Portal">
 <link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/montserrat-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="mj-vapid" content="${process.env.VAPID_PUBLIC_KEY || ''}">
 <link rel="stylesheet" href="${asset('css/site.css')}">`;
 
 // Splash after sign-in: leaf, a greeting for the time of day, and the tricolour bar. Skippable.
@@ -44,10 +45,11 @@ ${user ? html`<nav class="adm-nav" aria-label="Portal"><div class="wrap">${link(
 <script>(function(){var c=document.getElementById('adm-count'),base=document.title,seen;try{seen=JSON.parse(localStorage.getItem('mj-seen')||'[]')}catch(e){seen=[]}
 function show(n){c.textContent=n>99?'99+':n;c.hidden=!n;document.title=(n?'('+n+') ':'')+base;}show(${raw(String(+user.unread || 0))});
 function tick(){fetch('/admin/notifications.json',{credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(d){if(!d)return;show(d.unread);
-if(window.Notification&&Notification.permission==='granted'){d.latest.forEach(function(n){if(seen.indexOf(n.id)>-1)return;seen.push(n.id);var x=new Notification(n.title,{body:n.body,tag:n.id,icon:'/favicon-96.png'});x.onclick=function(){window.focus();location.href='/admin/n/'+n.id;};});seen=seen.slice(-200);try{localStorage.setItem('mj-seen',JSON.stringify(seen))}catch(e){}}}).catch(function(){});}
+if(window.Notification&&Notification.permission==='granted'&&!(function(){try{return localStorage.getItem('mj-push-on')}catch(e){}})()){d.latest.forEach(function(n){if(seen.indexOf(n.id)>-1)return;seen.push(n.id);var x=new Notification(n.title,{body:n.body,tag:n.id,icon:'/favicon-96.png'});x.onclick=function(){window.focus();location.href='/admin/n/'+n.id;};});seen=seen.slice(-200);try{localStorage.setItem('mj-seen',JSON.stringify(seen))}catch(e){}}}).catch(function(){});}
 if(window.Notification&&Notification.permission==='granted'){fetch('/admin/notifications.json').then(function(r){return r.json()}).then(function(d){d.latest.forEach(function(n){if(seen.indexOf(n.id)<0)seen.push(n.id)});}).catch(function(){});}
 setInterval(tick,30000);document.addEventListener('visibilitychange',function(){if(!document.hidden)tick();});})();</script>` : ''}</div>
 <main id="main" class="wrap" style="padding-top:28px;padding-bottom:64px">${body}</main>
+${user ? html`<script src="/js/portal-push.js" defer></script>` : ''}
 ${user ? html`<nav class="tabbar" aria-label="Portal shortcuts">
 <a href="/admin" class="${active === 'mine' || active === 'all' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Queue</span></a>
 
@@ -104,7 +106,7 @@ function leads({ rows, stats, view, status, q, who, user, storeKind, flash }) {
 <div class="sec-head" style="margin-bottom:20px"><div class="stack" style="gap:4px">${view === 'all' ? html`<h1 class="adm-h1">All leads</h1><p class="muted" style="margin:0">Every lead, from every form.</p>` : html`<p class="adm-date" id="adm-date"></p><h1 class="adm-h1"><span id="adm-greet">Welcome back</span>, ${firstName(user.name)}</h1><p class="muted" style="margin:0">${overdue ? html`<b class="txt-red">${overdue} overdue</b> · ` : ''}${sCount('NEW')} new · ${rows.length} in your queue</p>
 <script>(function(){var d=new Date(),h=d.getHours();document.getElementById('adm-greet').textContent=h<5?'Good evening':h<12?'Good morning':h<17?'Good afternoon':'Good evening';document.getElementById('adm-date').textContent=d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});})();</script>`}</div>
 <div style="display:flex;gap:12px;flex-wrap:wrap">${own ? html`<a class="btn btn-outline only-phone" href="${view === 'all' ? '/admin' : '/admin?view=all'}">${view === 'all' ? 'My queue' : 'All leads'}</a>` : ''}<form method="post" action="/admin/email-test"><button class="btn btn-outline" type="submit">Send test email</button></form>${own ? html`<a class="btn btn-outline" href="/admin/leads.csv">Export CSV</a>` : ''}</div></div>
-${flashBox(flash)}${mailBanner(user)}
+${flashBox(flash)}<div class="push-nudge" id="push-nudge" hidden><span aria-hidden="true">🔔</span><p data-nudge-text></p><a class="btn btn-primary btn-sm" href="/admin/notifications">Turn on</a><button type="button" class="linkish" data-nudge-close aria-label="Dismiss">Not now</button></div>${mailBanner(user)}
 ${storeKind === 'file' ? html`<p class="notice bad" style="margin-bottom:20px">Development mode: data is saved to a local file.</p>` : ''}
 <div class="stats" style="margin-bottom:24px">
 <div class="stat ${overdue ? 'warn' : ''}"><span class="label">Overdue</span><b>${overdue}</b></div>
@@ -284,6 +286,7 @@ function settings({ user, flash, error }) {
 <div class="sec-head" style="margin-bottom:20px"><h1 style="font-size:24px;margin:0">My settings</h1>${T.isOwner(user) ? html`<a class="btn btn-outline btn-sm only-phone" href="/admin/team">Team &amp; routing</a>` : ''}</div>${user.must_change ? html`<p class="notice bad" role="alert" style="margin-bottom:20px"><b>Welcome to the portal, ${firstName(user.name)}.</b> Please set your own password to continue. You signed in with a temporary one.</p>` : html`${flashBox(flash)}${errBox(error)}`}
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;align-items:start">
 <div class="stack" style="gap:24px">
+${pushCard()}
 <form class="card form" method="post" action="/admin/settings/profile"><h2 style="font-size:20px">Profile &amp; signature</h2>
 <div class="field"><label for="s-name">Full name</label><input type="text" id="s-name" name="name" value="${user.name}" required maxlength="120"></div>
 <div class="field"><label for="s-title">Job title</label><input type="text" id="s-title" name="title" value="${user.title || ''}" maxlength="120" placeholder="e.g. Operations Manager"></div>
@@ -321,16 +324,18 @@ ${pwField('w-pw2', 'password2', 'New password again', 'new-password')}
 }
 
 const NKIND = { lead_new: ['New lead', 'NEW'], assigned: ['Assigned to you', 'CALL_BOOKED'], overdue: ['Overdue', 'OVERDUE'], email_failed: ['Email problem', 'OVERDUE'], won: ['Won', 'WON'], reply_sent: ['Reply sent', 'CONTACTED'], invite: ['Team', 'CONTACTED'], joined: ['Team', 'WON'] };
+const pushCard = () => html`<div class="card push-card" id="push-card"><div class="push-row"><div class="push-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div>
+<div class="push-txt"><h2>Phone notifications <span class="push-pill" data-push-state>Checking…</span></h2><p data-push-help>Checking this device…</p></div></div>
+<div class="btns"><button type="button" class="btn btn-primary" data-push-on hidden>Turn on notifications</button><button type="button" class="btn btn-outline btn-sm" data-push-test hidden>Send a test</button><button type="button" class="btn btn-outline btn-sm" data-push-off hidden>Turn off on this device</button></div></div>`;
+
 function notifications({ user, items }) {
   const unread = items.filter(n => !n.read_at).length;
   return shell({ title: 'Notifications', user, active: 'notes', body: html`
 <div class="sec-head" style="margin-bottom:20px"><div class="stack" style="gap:4px"><h1 style="font-size:24px">Notifications</h1><p class="muted" style="margin:0">Every email the portal sends or receives about your leads shows up here.</p></div>
-<div class="btns">${unread ? html`<form method="post" action="/admin/notifications/read-all"><button class="btn btn-outline" type="submit">Mark all as read</button></form>` : ''}<button type="button" class="btn btn-outline" id="push-on" hidden>Turn on pop-up notifications</button></div></div>
-<p class="hint" id="push-msg" role="status"></p>
+<div class="btns">${unread ? html`<form method="post" action="/admin/notifications/read-all"><button class="btn btn-outline" type="submit">Mark all as read</button></form>` : ''}</div></div>
+${pushCard()}
 <div class="card" style="padding:0">${items.length ? html`<ul class="nlist">${items.map(n => html`<li class="${n.read_at ? '' : 'unread'}"><a href="/admin/n/${n.id}"><span class="status ${(NKIND[n.kind] || ['', 'NEW'])[1]}">${(NKIND[n.kind] || ['Update'])[0]}</span><b>${n.title}</b><span class="muted">${n.body}</span><time datetime="${n.created_at}">${ago(n.created_at)}</time></a></li>`)}</ul>` : html`<p class="muted" style="padding:28px;margin:0">No notifications yet. New leads, hand-overs and email problems will appear here.</p>`}</div>
-<script>(function(){var b=document.getElementById('push-on'),m=document.getElementById('push-msg');if(!window.Notification){m.textContent='This browser doesn’t support pop-up notifications.';return;}
-if(Notification.permission==='default'){b.hidden=false;b.onclick=function(){Notification.requestPermission().then(function(p){b.hidden=true;m.textContent=p==='granted'?'Pop-ups are on. You’ll get one for each new notification while the portal is open in a tab.':'Pop-ups are blocked. You can allow them in your browser’s site settings.';});};}
-else if(Notification.permission==='granted'){m.textContent='Pop-up notifications are on while the portal is open in a tab.';}})();</script>` });
+` });
 }
 
 function assistantPage({ user, on }) {
