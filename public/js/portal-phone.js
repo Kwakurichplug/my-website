@@ -40,26 +40,52 @@
     function beep() { [0, 0.35].forEach(function (t) { var o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(audioCtx.destination); g.gain.setValueAtTime(0.0001, audioCtx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.9, audioCtx.currentTime + t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + t + 0.3); o.start(audioCtx.currentTime + t); o.stop(audioCtx.currentTime + t + 0.32); }); }
     beep(); ringTimer = setInterval(beep, 2000);
   }
+  // Full-screen incoming call, like a phone: caller, topic, big Answer / Decline.
+  var inc = el('<div class="ph-in" hidden role="alertdialog" aria-modal="true" aria-label="Incoming call"></div>'); document.body.appendChild(inc);
+  var baseTitle = document.title, flash;
+  function titleFlash(on, name) { clearInterval(flash); document.title = baseTitle; if (!on) return; var i = 0; flash = setInterval(function () { document.title = (i++ % 2) ? baseTitle : '📞 ' + (name || 'Incoming call') + '…'; }, 900); }
+  function initials(n) { n = String(n || '').trim(); if (!n) return '📞'; var p = n.split(/\s+/); return esc((p[0][0] + (p[1] ? p[1][0] : '')).toUpperCase()); }
   function showRing() {
     var ids = Object.keys(ringing);
     if (current) return;
-    if (!ids.length) { box.hidden = true; ringSound(false); return; }
+    if (!ids.length) { inc.hidden = true; document.documentElement.classList.remove('ph-lock'); ringSound(false); titleFlash(false); return; }
     var c = ringing[ids[0]];
-    box.className = 'ph-box ringing';
-    var r = c.returning, sub = (TOPIC[c.topic] || 'Website call') + (r && r.count ? ' · returning caller (' + r.count + ' earlier call' + (r.count > 1 ? 's' : '') + ')' : '');
-    box.innerHTML = '<div class="ph-ico">📞</div><div class="ph-txt"><b>' + esc(c.name || 'Incoming call') + '</b><span>' + esc(sub) + '</span>' + (r && r.lastNeed ? '<em>Last time: ' + esc(String(r.lastNeed).slice(0, 90)) + (r.lastRef ? ' (' + esc(r.lastRef) + ')' : '') + '</em>' : '') + '</div><div class="ph-btns"><button type="button" class="ph-answer">Answer</button><button type="button" class="ph-ignore">Ignore</button></div>';
-    box.hidden = false; ringSound(true);
-    box.querySelector('.ph-answer').onclick = function () { answer(c.id); };
-    box.querySelector('.ph-ignore').onclick = function () { delete ringing[c.id]; showRing(); };
+    var r = c.returning, sub = (TOPIC[c.topic] || 'Website call');
+    var more = ids.length > 1 ? '<p class="ph-in-more">+' + (ids.length - 1) + ' more call' + (ids.length > 2 ? 's' : '') + ' waiting</p>' : '';
+    inc.innerHTML = '<div class="ph-in-top"><p class="ph-in-kicker"><span class="ph-in-dot"></span>Incoming website call</p>'
+      + '<div class="ph-in-av"><span></span><span></span><b>' + initials(c.name) + '</b></div>'
+      + '<h2 class="ph-in-name">' + esc(c.name || 'Website caller') + '</h2><p class="ph-in-sub">' + esc(sub) + '</p>'
+      + (r && r.count ? '<p class="ph-in-back">Returning caller · ' + r.count + ' earlier call' + (r.count > 1 ? 's' : '') + (r.lastNeed ? '<br><em>Last time: ' + esc(String(r.lastNeed).slice(0, 90)) + '</em>' : '') + '</p>' : '')
+      + more + '</div>'
+      + '<div class="ph-in-btns"><button type="button" class="ph-in-no" aria-label="Decline"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></i><span>Decline</span></button><button type="button" class="ph-in-yes" aria-label="Answer"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></i><span>Answer</span></button></div>'
+      + '<p class="ph-in-note">The first person to answer gets the call. If nobody does, the caller leaves a voice message.</p>';
+    inc.hidden = false; document.documentElement.classList.add('ph-lock'); box.hidden = true;
+    ringSound(true); titleFlash(true, c.name);
+    inc.querySelector('.ph-in-yes').onclick = function () { answer(c.id); };
+    inc.querySelector('.ph-in-no').onclick = function () { delete ringing[c.id]; showRing(); };
+    if (autoAnswer && autoAnswer === c.id) { autoAnswer = ''; answer(c.id); }
   }
+  // Opened from a call alert: ?call=<id> shows that call; &answer=1 picks it up straight away.
+  var qs = new URLSearchParams(location.search), wantCall = qs.get('call') || '', autoAnswer = qs.get('answer') ? wantCall : '';
+  if (wantCall === 'test') {
+    // The "Ring my phone" test from the setup page.
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    setTimeout(function () { ringing.test = { id: 'test', name: 'Test caller', topic: 'project' }; showRing(); }, 300);
+  } else if (wantCall) {
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    setTimeout(function () { if (!ringing[wantCall] && !current) { box.className = 'ph-box'; box.innerHTML = '<div class="ph-ico">ℹ️</div><div class="ph-txt"><b>That call isn’t ringing any more</b><span>Someone else answered or the caller left a voice message. Check the call log below.</span></div><div class="ph-btns"><button type="button" class="ph-ignore">OK</button></div>'; box.hidden = false; box.querySelector('.ph-ignore').onclick = function () { box.hidden = true; }; } }, 6000);
+  }
+  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.t === 'push-call' && ws && ws.readyState !== 1) { try { ws.close(); } catch (x) {} } });
   function answer(id) {
-    ringSound(false);
+    ringSound(false); titleFlash(false); inc.hidden = true; document.documentElement.classList.remove('ph-lock');
+    if (id === 'test') { delete ringing.test; box.className = 'ph-box'; box.innerHTML = '<div class="ph-ico">✅</div><div class="ph-txt"><b>It works!</b><span>This is exactly how website calls ring. You’re all set.</span></div><div class="ph-btns"><button type="button" class="ph-ignore">Close</button></div>'; box.hidden = false; box.querySelector('.ph-ignore').onclick = function () { box.hidden = true; }; return; }
+    box.className = 'ph-box live'; box.hidden = false;
     box.innerHTML = '<div class="ph-ico">🎙️</div><div class="ph-txt"><b>Connecting…</b><span>Allow the microphone if asked.</span></div>';
     navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) { stream = s; tx({ t: 'answer', id: id }); })
       .catch(function () { box.innerHTML = '<div class="ph-ico">🎙️</div><div class="ph-txt"><b>Microphone blocked</b><span>Allow the microphone for this site, then answer again.</span></div><div class="ph-btns"><button type="button" class="ph-ignore">Close</button></div>'; box.querySelector('.ph-ignore').onclick = function () { box.hidden = true; }; });
   }
   function live(c) {
-    current = c; delete ringing[c.id]; startedAt = Date.now();
+    current = c; delete ringing[c.id]; startedAt = Date.now(); inc.hidden = true; document.documentElement.classList.remove('ph-lock'); titleFlash(false);
     box.className = 'ph-box live';
     box.innerHTML = '<div class="ph-ico">🟢</div><div class="ph-txt"><b>' + esc(c.name || 'Website caller') + '</b><span class="ph-time">00:00</span></div><div class="ph-btns"><button type="button" class="ph-mute">Mute</button><button type="button" class="ph-hang">Hang up</button></div>';
     box.hidden = false;
@@ -84,7 +110,7 @@
   }
   function handle(m) {
     if (m.t === 'ring') { ringing[m.id] = m; showRing(); }
-    else if (m.t === 'taken' || m.t === 'gone') { delete ringing[m.id]; if (!current) { ringSound(false); var info = m.t === 'taken' ? m.by + ' answered the call.' : m.reason + '.'; box.className = 'ph-box'; box.innerHTML = '<div class="ph-ico">ℹ️</div><div class="ph-txt"><b>' + esc(info) + '</b></div>'; box.hidden = false; setTimeout(function () { if (!current) { box.hidden = true; showRing(); } }, 3500); } }
+    else if (m.t === 'taken' || m.t === 'gone') { var was = !!ringing[m.id]; delete ringing[m.id]; if (Object.keys(ringing).length) { showRing(); return; } inc.hidden = true; document.documentElement.classList.remove('ph-lock'); titleFlash(false); if (!current && was) { ringSound(false); var info = m.t === 'taken' ? m.by + ' answered the call.' : m.reason + '.'; box.className = 'ph-box'; box.innerHTML = '<div class="ph-ico">ℹ️</div><div class="ph-txt"><b>' + esc(info) + '</b></div>'; box.hidden = false; setTimeout(function () { if (!current) { box.hidden = true; showRing(); } }, 3500); } else if (!current) ringSound(false); }
     else if (m.t === 'connected') live(m);
     else if (m.t === 'missed') { if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; } box.innerHTML = '<div class="ph-ico">ℹ️</div><div class="ph-txt"><b>' + esc(m.reason) + '</b></div>'; setTimeout(function () { box.hidden = true; showRing(); }, 3000); }
     else if (m.t === 'signal' && pc) { var d = m.data || {}; if (d.sdp) pc.setRemoteDescription(d.sdp).catch(function () {}); else if (d.candidate) pc.addIceCandidate(d.candidate).catch(function () {}); }

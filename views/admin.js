@@ -18,7 +18,7 @@ const leaf = (cls = '') => raw(LEAF.replace('<svg ', `<svg class="${cls}" `));
 const HEAD = (title) => html`<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${title} · Maple Journey Portal</title><meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#1D1F26"><link rel="manifest" href="/admin/manifest.webmanifest">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="MJ Portal">
+<script>addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__mjInstall=e;try{document.dispatchEvent(new Event('mjinstall'))}catch(x){}})</script><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="MJ Portal">
 <link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/montserrat-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/inter-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="mj-vapid" content="${process.env.VAPID_PUBLIC_KEY || ''}">
@@ -48,7 +48,7 @@ function tick(){fetch('/admin/notifications.json',{credentials:'same-origin'}).t
 if(window.Notification&&Notification.permission==='granted'&&!(function(){try{return localStorage.getItem('mj-push-on')}catch(e){}})()){d.latest.forEach(function(n){if(seen.indexOf(n.id)>-1)return;seen.push(n.id);var x=new Notification(n.title,{body:n.body,tag:n.id,icon:'/favicon-96.png'});x.onclick=function(){window.focus();location.href='/admin/n/'+n.id;};});seen=seen.slice(-200);try{localStorage.setItem('mj-seen',JSON.stringify(seen))}catch(e){}}}).catch(function(){});}
 if(window.Notification&&Notification.permission==='granted'){fetch('/admin/notifications.json').then(function(r){return r.json()}).then(function(d){d.latest.forEach(function(n){if(seen.indexOf(n.id)<0)seen.push(n.id)});}).catch(function(){});}
 setInterval(tick,30000);document.addEventListener('visibilitychange',function(){if(!document.hidden)tick();});})();</script>` : ''}</div>
-<main id="main" class="wrap" style="padding-top:28px;padding-bottom:64px">${body}</main>
+<main id="main" class="wrap" style="padding-top:28px;padding-bottom:64px">${user && page !== 'setup' ? html`<a class="su-banner" id="su-banner" href="/admin/setup" hidden><span class="su-banner-ic" aria-hidden="true">📲</span><span><b>Get calls on your phone</b><small>It rings like a normal call, even when the portal is closed</small></span><span class="su-banner-go">Set up</span></a>` : ''}${body}</main>
 ${user ? html`<meta name="mj-rt" content="${require('../lib/security').sign({ rt: user.email, v: T.pwv(user), exp: Date.now() + 12 * 3600e3 })}">` : ''}
 ${user ? html`<script src="/js/portal-push.js" defer></script><script src="/js/portal-tour.js" defer></script><script src="${asset('js/portal-phone.js')}" defer></script>` : ''}
 ${user ? html`<nav class="tabbar" aria-label="Portal shortcuts">
@@ -501,7 +501,7 @@ ${v.phone || v.email ? html`<p class="vm-contact">${v.phone ? html`<a href="tel:
   const chip = (f, t, n) => html`<a class="chip-f ${filter === f ? 'on' : ''}" href="/admin/phone${f ? '?f=' + f : ''}">${t}<span>${n}</span></a>`;
   return shell({ title: 'Phone', user, active: 'phone', body: html`
 <div class="sec-head" style="margin-bottom:16px"><div class="stack" style="gap:4px"><h1 class="adm-h1">Phone</h1><p class="muted" style="margin:0">Website calls ring for everyone at once. First to tap Answer gets the call. If nobody can, the caller leaves a voice message.</p></div>
-<a class="btn btn-outline btn-sm" href="/contact" target="_blank" rel="noopener">Make a test call</a></div>
+<span class="row" style="gap:8px;flex-wrap:wrap"><a class="btn btn-primary btn-sm" href="/admin/setup">📲 Ring on my phone</a><a class="btn btn-outline btn-sm" href="/contact" target="_blank" rel="noopener">Make a test call</a></span></div>
 <button type="button" class="ph-sound" id="ph-sound" hidden>🔊 Tap here once to turn on the ringtone</button>
 <div class="ph-card card" data-tour="phstatus"><span class="ph-live-dot" aria-hidden="true"></span><div style="flex:1"><p class="ph-status" id="ph-status">Connecting…</p><p class="muted" style="margin:2px 0 0">${others.length ? html`Also online: ${others.join(', ')}` : 'You’re the only one online right now.'}</p></div></div>
 <div class="ph-stats">
@@ -521,4 +521,56 @@ ${filter === 'voicemail' ? html`<section class="vm-list" aria-label="Voice messa
 <div class="ph-side"><time>${time(c.started_at)}</time><span class="ph-acts">${c.vm_id ? html`<a href="/admin/phone?f=voicemail&vm=${c.vm_id}" class="ph-act">Listen</a>` : ''}${c.lead_id ? html`<a href="/admin/leads/${c.lead_id}" class="ph-act">Open</a>` : ''}${wa.length >= 8 ? html`<a href="https://wa.me/${wa}" class="ph-act wa" rel="noopener">WhatsApp</a>` : ''}</span></div></li>`; })}</ul>`) : html`<div class="ph-empty"><span aria-hidden="true">📞</span><b>${filter ? 'No calls here yet' : 'No calls yet'}</b><p>When customers tap “Call us” on the website, every call appears here: answered, voice messages, or missed.</p></div>`}</div>`}` });
 }
 
-module.exports = { phone, library, libraryDoc, magic, blocked, assistantPage, notifications, welcome, login, leads, leadDetail, team, teamEdit, settings, signaturePage };
+// "Get calls on your phone": add the portal to the Home Screen, allow call alerts, test ring.
+function setup({ user }) {
+  const share = raw('<svg class="su-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>');
+  const plus = raw('<svg class="su-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>');
+  return shell({ title: 'Get calls on your phone', user, active: 'phone', page: 'setup', body: html`
+<div class="su">
+<header class="su-head"><p class="su-kicker">2-minute setup</p><h1 class="adm-h1">Get website calls on your phone</h1>
+<p class="muted">When a customer taps “Call us” on the website, your phone rings with their name and a big <b>Answer</b> button, even when the portal is closed. Do these three steps once on each phone.</p></header>
+
+<ol class="su-steps">
+<li class="su-step" id="su-1"><div class="su-num"><span>1</span></div><div class="su-body">
+<h2>Put MJ Portal on your home screen</h2>
+<div data-os="done" hidden><p class="su-ok">✓ Done. You’re using MJ Portal from your home screen.</p></div>
+<div data-os="android" hidden><p>One tap and MJ Portal sits on your home screen like any other app.</p><button type="button" class="btn btn-primary su-btn" id="su-install">📲 Add MJ Portal to my home screen</button>
+<p class="su-small" id="su-install-help" hidden>If nothing happens: tap the <b>⋮</b> menu at the top right of Chrome, then <b>Add to Home screen</b> (or <b>Install app</b>), then <b>Install</b>.</p></div>
+<div data-os="ios" hidden>
+<p>On iPhone this must be done in <b>Safari</b>.</p>
+<div class="su-ios">
+<div class="su-shot"><div class="su-bar"><span class="su-url">maplejourney.tech</span></div><div class="su-tools"><span>‹</span><span>›</span><span class="su-hl">${share}</span><span>▢</span><span>⧉</span></div><p><b>1.</b> Tap the <b>Share</b> button at the bottom of Safari</p></div>
+<div class="su-shot"><div class="su-sheet"><span>Copy</span><span>Add to Reading List</span><span class="su-hl-row">${plus} Add to Home Screen</span><span>Find on Page</span></div><p><b>2.</b> Scroll down and tap <b>Add to Home Screen</b></p></div>
+<div class="su-shot"><div class="su-home"><span class="su-app"><img src="/apple-touch-icon.png" alt="" width="52" height="52"><small>MJ Portal</small></span></div><p><b>3.</b> Tap <b>Add</b>, then open <b>MJ Portal</b> from your home screen and come back to this page</p></div>
+</div></div>
+<div data-os="desktop" hidden><p>On a computer, keep the portal open in a browser tab, or install it: click the <b>install</b> icon at the right of the address bar (Chrome or Edge).</p><button type="button" class="btn btn-outline su-btn" id="su-install-d" hidden>Install MJ Portal</button></div>
+</div></li>
+
+<li class="su-step" id="su-2"><div class="su-num"><span>2</span></div><div class="su-body">
+<h2>Turn on call alerts</h2>
+<p data-push-msg>Allow notifications so calls can ring this phone.</p>
+<button type="button" class="btn btn-primary su-btn" id="su-push" hidden>🔔 Turn on call alerts</button>
+<p class="su-ok" id="su-push-ok" hidden>✓ Call alerts are on for this phone.</p>
+<p class="su-small" id="su-push-wait" hidden>Do step 1 first, then open MJ Portal from your home screen.</p>
+</div></li>
+
+<li class="su-step" id="su-3"><div class="su-num"><span>3</span></div><div class="su-body">
+<h2>Ring my phone to test</h2>
+<p>Lock your phone or go to your home screen after tapping. In a few seconds it rings like a real call. Tap <b>Answer</b>.</p>
+<button type="button" class="btn btn-dark su-btn" id="su-test" disabled>📞 Ring my phone</button>
+<p class="su-small" id="su-test-msg"></p>
+</div></li>
+</ol>
+
+<section class="card su-tips"><h2>Make sure you hear it</h2><ul>
+<li><b>Ring and vibrate on:</b> turn the silent switch off (iPhone) and keep the volume up.</li>
+<li><b>iPhone Focus / Do Not Disturb:</b> Settings → Focus → allow <b>MJ Portal</b>, or calls will be silent.</li>
+<li><b>Android:</b> Settings → Apps → MJ Portal (or Chrome) → Notifications → set to <b>Alerting</b> and <b>Pop on screen</b>.</li>
+<li><b>Battery saver</b> can delay alerts. Allow MJ Portal (or Chrome) to run in the background.</li>
+<li>With the portal open on screen, calls ring full screen with a loud ringtone.</li>
+</ul></section>
+</div>
+<script src="/js/portal-setup.js" defer></script>` });
+}
+
+module.exports = { setup, phone, library, libraryDoc, magic, blocked, assistantPage, notifications, welcome, login, leads, leadDetail, team, teamEdit, settings, signaturePage };

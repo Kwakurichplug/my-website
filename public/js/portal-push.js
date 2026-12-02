@@ -1,5 +1,6 @@
 /* Phone notifications: turn on/off, test, and keep this device registered. */
 (function () {
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__mjInstall = e; try { document.dispatchEvent(new Event('mjinstall')); } catch (x) {} });
   var meta = document.querySelector('meta[name="mj-vapid"]'); var KEY = meta ? meta.content : '';
   var ua = navigator.userAgent, isIOS = /iP(hone|ad|od)/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
@@ -47,6 +48,16 @@
     card.querySelector('[data-push-off]').hidden = st !== 'on';
   }
   function busy(card, on) { card.querySelectorAll('button').forEach(function (b) { b.disabled = on; }); }
+
+  // Setup banner on every portal page until this device rings for calls.
+  var banner = document.getElementById('su-banner');
+  if (banner) state().then(function (st) {
+    var mobile = isIOS || /Android|Mobi/i.test(ua);
+    if ((mobile && !standalone) || st === 'off' || st === 'ios') banner.hidden = false;
+  });
+
+  window.MJPush = { state: state, enable: enable, post: post, isIOS: isIOS, standalone: standalone };
+  try { document.dispatchEvent(new Event('mjpush-ready')); } catch (e) {}
 
   var card = document.getElementById('push-card');
   if (card) state().then(function (st) {

@@ -255,7 +255,7 @@ async function handle(req, res) {
       return sendHtml(req, res, person ? A.magic({ person, token: str(q.t, 2000) }) : A.welcome({ expired: true }), person ? 200 : 410, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'same-origin' });
     }
     if (p === '/admin/sw.js') return send(req, res, 200, fs.readFileSync(path.join(PUBLIC, 'js', 'portal-sw.js')), 'text/javascript; charset=utf-8', { 'Service-Worker-Allowed': '/', 'Cache-Control': 'no-cache' });
-    if (p === '/admin/manifest.webmanifest') return send(req, res, 200, JSON.stringify({ name: 'Maple Journey Portal', short_name: 'MJ Portal', description: 'Leads, replies and the team assistant.', start_url: '/admin', scope: '/admin', display: 'standalone', orientation: 'portrait', background_color: '#1D1F26', theme_color: '#1D1F26', icons: [{ src: '/android-chrome-192.png', sizes: '192x192', type: 'image/png' }, { src: '/android-chrome-512.png', sizes: '512x512', type: 'image/png' }, { src: '/android-chrome-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }] }), 'application/manifest+json', { 'Cache-Control': 'public, max-age=3600' });
+    if (p === '/admin/manifest.webmanifest') return send(req, res, 200, JSON.stringify({ name: 'Maple Journey Portal', short_name: 'MJ Portal', description: 'Website calls, voice messages, leads and replies for the Maple Journey team.', id: '/admin', start_url: '/admin', scope: '/admin', shortcuts: [{ name: 'Phone', url: '/admin/phone', icons: [{ src: '/android-chrome-192.png', sizes: '192x192' }] }, { name: 'My queue', url: '/admin' }], display: 'standalone', orientation: 'portrait', background_color: '#1D1F26', theme_color: '#1D1F26', icons: [{ src: '/android-chrome-192.png', sizes: '192x192', type: 'image/png' }, { src: '/android-chrome-512.png', sizes: '512x512', type: 'image/png' }, { src: '/android-chrome-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }] }), 'application/manifest+json', { 'Cache-Control': 'public, max-age=3600' });
     if (p === '/admin/welcome') {
       const person = T.fromInvite(str(q.t, 2000));
       return sendHtml(req, res, person ? A.welcome({ person, token: str(q.t, 2000) }) : A.welcome({ expired: true }), person ? 200 : 410, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'same-origin' });
@@ -296,6 +296,7 @@ async function handle(req, res) {
         return sendHtml(req, res, A.phone({ user, online: CALLS.online(), calls: filter ? all.filter(c => c.outcome === filter) : all, all, filter, vms, open: str(q.vm, 30) }), 200, nc);
       }
       if (p === '/admin/library') return sendHtml(req, res, A.library({ user }), 200, nc);
+      if (p === '/admin/setup') return sendHtml(req, res, A.setup({ user }), 200, nc);
       const lib = p.match(/^\/admin\/library\/([a-z0-9-]{2,40})$/);
       if (lib) { const page = A.libraryDoc({ user, slug: lib[1] }); if (page) return sendHtml(req, res, page, 200, nc); }
       if (p === '/admin/assistant') return sendHtml(req, res, A.assistantPage({ user, on: require('./lib/assistant').configured() }), 200, nc);
@@ -460,6 +461,11 @@ async function handle(req, res) {
         if (p === '/admin/push/test') {
           if (!sec.rateLimit('pushtest:' + user.email, 10, 3600e3)) return json(429, { error: 'Too many tests. Try again later.' });
           const r = await PUSH.sendTo(store, user.email, { title: 'Notifications are on ✅', body: `You’ll get new leads, hand-overs and overdue alerts here, ${firstName(user.name)}.`, url: '/admin/notifications', tag: 'test' });
+          return json(200, { sent: r.sent });
+        }
+        if (p === '/admin/push/test-call') {
+          if (!sec.rateLimit('pushtest:' + user.email, 10, 3600e3)) return json(429, { error: 'Too many tests. Try again later.' });
+          const r = await PUSH.sendTo(store, user.email, { title: '📞 Test caller is calling', body: 'This is how website calls ring on this phone · Tap Answer', url: '/admin/phone?call=test', tag: 'call-test', urgent: true, ttl: 60, call: { id: 'test', name: 'Test caller', topic: 'project', ring: 1 } });
           return json(200, { sent: r.sent });
         }
         return json(404, { error: 'Not found.' });
@@ -657,11 +663,22 @@ const CALLS = require('./lib/calls').attach(server, {
     return h;
   },
   rateLimit: sec.rateLimit, ipOf: clientIp, assistant: require('./lib/assistant'), firstName: n => String(n || '').trim().split(/\s+/)[0],
-  // Ring every active team member's phone too (push + in-app), so someone can jump into the portal.
+  // Ring every free team member's phone like a call: a call alert that rings again every few
+  // seconds (with Answer / Decline) until someone picks up or the caller leaves a message.
   onRing: async (c) => {
     if (!storeReady) return;
-    const back = c.returning && c.returning.count ? ` · returning caller` : '';
-    await notify(T.active().map(u => u.email), { kind: 'call', link: '/admin/phone', title: `📞 Incoming call${c.name ? ' from ' + c.name : ''}`, body: `${CALL_TOPIC[c.topic] || 'Website call'}${back}. Open Phone to answer. After about 30 seconds they can leave a voice message.` });
+    const back = c.returning && c.returning.count ? ' · returning caller' : '';
+    const to = T.active().map(u => u.email);
+    // The bell list in the portal (no extra push: the call alert below is the push).
+    await store.addNotifications(to.map(user_email => ({ user_email, kind: 'call', link: '/admin/phone', title: `📞 Incoming call${c.name ? ' from ' + c.name : ''}`, body: `${CALL_TOPIC[c.topic] || 'Website call'}${back}.` }))).catch(() => {});
+    ringPhones(c, back);
+  },
+  onCallState: (c, what, extra = {}) => {
+    stopRinging(c.id);
+    const who = c.name || 'A website caller';
+    if (what === 'answered') pushCallUpdate(c, { title: `✅ ${firstName(extra.by.name)} answered`, body: `${who}’s call was picked up.` });
+    else if (what === 'voicemail') pushCallUpdate(c, { title: `🎙️ ${who} is leaving a voice message`, body: 'Nobody picked up. You’ll get the message in a moment.' });
+    // 'hungup' is replaced by the "Missed call" alert when the call is saved.
   },
   onCallEnded: async (c) => {
     if (!storeReady) return;
@@ -678,7 +695,7 @@ const CALLS = require('./lib/calls').attach(server, {
     if (c.was === 'vm') return saveVoicemail(c, logRow, back);
     if (outcome === 'missed') {
       await store.addCall(logRow);
-      await notify(T.active().map(u => u.email), { kind: 'call', link: '/admin/phone?f=missed', title: `Missed website call${c.name ? ' from ' + c.name : ''}`, body: logRow.note + '.' });
+      await notify(T.active().map(u => u.email), { kind: 'call', tag: 'call-' + c.id, link: '/admin/phone?f=missed', title: `Missed call${c.name ? ' from ' + c.name : ''}`, body: logRow.note + '.' });
       return;
     }
     const transcript = c.log.map(l => `${l.who === 'caller' ? (c.name || 'Caller') : l.who === 'assistant' ? 'Assistant' : '•'}: ${l.text}`).join('\n');
@@ -712,6 +729,33 @@ const CALLS = require('./lib/calls').attach(server, {
   }
 });
 
+// ---------- call alerts on the team's phones ----------
+const RINGERS = new Map(); // call id -> { timer, stopAt, rung: Set(emails) }
+const RING_EVERY_MS = 6000;
+function ringPhones(c, back = '') {
+  const PUSH = require('./lib/push');
+  if (!PUSH.configured() || RINGERS.has(c.id)) return;
+  const r = { rung: new Set(), n: 0 };
+  RINGERS.set(c.id, r);
+  const tick = async () => {
+    if (!CALLS.isRinging(c.id)) return stopRinging(c.id);
+    r.n++;
+    const busy = new Set(CALLS.busy());
+    const to = T.active().map(u => u.email).filter(e => !busy.has(e));
+    const payload = { title: `📞 ${c.name || 'Website caller'} is calling`, body: `${CALL_TOPIC[c.topic] || 'Website call'}${back} · Tap Answer to pick up`, url: `/admin/phone?call=${c.id}`, tag: 'call-' + c.id, urgent: true, ttl: 30, call: { id: c.id, name: c.name || '', topic: c.topic || '', ring: r.n } };
+    await Promise.all(to.map(e => { r.rung.add(e); return PUSH.sendTo(store, e, payload).catch(() => {}); }));
+  };
+  tick();
+  r.timer = setInterval(tick, RING_EVERY_MS);
+  r.stop = setTimeout(() => stopRinging(c.id), 60e3);
+}
+function stopRinging(id) { const r = RINGERS.get(id); if (!r) return null; clearInterval(r.timer); clearTimeout(r.stop); RINGERS.delete(id); return r; }
+// Replace the ringing alert on everyone's phone (same tag), quietly.
+function pushCallUpdate(c, { title, body }) {
+  const PUSH = require('./lib/push'); if (!PUSH.configured() || !storeReady) return;
+  for (const u of T.active()) PUSH.sendTo(store, u.email, { title, body, url: '/admin/phone', tag: 'call-' + c.id, silent: true, ttl: 120, endCall: c.id }).catch(() => {});
+}
+
 // A voice message: keep the recording, write down what they said, pull out their contact details,
 // file it on their lead (or a new one) and alert the whole team.
 const spokenContact = text => {
@@ -729,7 +773,7 @@ async function saveVoicemail(c, logRow, back) {
   if (hasAudio && STT.configured()) { const t = await STT.transcribe(vm.audio, 'audio/wav'); if (t) { transcript = t; src = 'exact'; } }
   if (!hasAudio && !transcript) {
     await store.addCall({ ...logRow, outcome: 'missed', note: 'Hung up at the voice message greeting' });
-    await notify(T.active().map(u => u.email), { kind: 'call', link: '/admin/phone?f=missed', title: `Missed website call${c.name ? ' from ' + c.name : ''}`, body: 'They hung up without leaving a message.' });
+    await notify(T.active().map(u => u.email), { kind: 'call', tag: 'call-' + c.id, link: '/admin/phone?f=missed', title: `Missed call${c.name ? ' from ' + c.name : ''}`, body: 'They hung up without leaving a message.' });
     return;
   }
   const got = spokenContact(transcript + ' ' + (vm.contact || ''));
@@ -751,7 +795,7 @@ async function saveVoicemail(c, logRow, back) {
   const saved = await store.addVoicemail({ call_id: c.id, lead_id: lead.id, name: c.name || '', phone, email, topic: c.topic || '', duration_s: seconds, audio: hasAudio ? vm.audio : null, transcript, transcript_src: src, summary });
   await store.addCall({ ...logRow, outcome: 'voicemail', phone, email, talk_s: seconds, lead_id: lead.id, vm_id: saved.id, note: summary || transcript.slice(0, 200) });
   const link = `/admin/phone?f=voicemail&vm=${saved.id}`;
-  await notify(T.active().map(u => u.email), { kind: 'call', link, title: `🎙️ Voice message from ${c.name || 'a website caller'}`, body: (transcript ? '“' + transcript.slice(0, 120) + (transcript.length > 120 ? '…' : '') + '”' : 'Tap to listen.') + (phone ? ' · ' + phone : '') });
+  await notify(T.active().map(u => u.email), { kind: 'call', tag: 'call-' + c.id, link, title: `🎙️ Voice message from ${c.name || 'a website caller'}`, body: (transcript ? '“' + transcript.slice(0, 120) + (transcript.length > 120 ? '…' : '') + '”' : 'Tap to listen.') + (phone ? ' · ' + phone : '') });
   // Email the team, with the recording attached (kept under typical mailbox limits).
   const M = require('./lib/mail');
   const e = M.voicemailEmail({ vm: { ...saved, topicLabel, has_audio: hasAudio }, lead, listenUrl: S.company.siteUrl + link });
@@ -775,13 +819,14 @@ const firstName = n => String(n || '').trim().split(/\s+/)[0];
 async function notify(emails, n) {
   try {
     if (!storeReady) return;
+    const { tag: _tag, ...row } = n;
     const to = [...new Set([].concat(emails).filter(Boolean).map(e => String(e).toLowerCase()))].filter(e => { const u = T.byEmail(e); return u && u.active; });
-    if (to.length) await store.addNotifications(to.map(user_email => ({ user_email, ...n })));
+    if (to.length) await store.addNotifications(to.map(user_email => ({ user_email, ...row })));
     // …and to their phones, even when the portal is closed.
     const PUSH = require('./lib/push');
     if (to.length && PUSH.configured()) for (const e of to) {
       const unread = await store.unreadCount(e).catch(() => undefined);
-      PUSH.sendTo(store, e, { title: n.title, body: n.body, url: n.link || '/admin/notifications', tag: (n.link || n.kind).replace(/\W+/g, '-'), urgent: n.kind === 'overdue' || n.kind === 'email_failed' || n.kind === 'lead_new' || n.kind === 'call', unread }).catch(err => console.warn('[push]', err.message));
+      PUSH.sendTo(store, e, { title: n.title, body: n.body, url: n.link || '/admin/notifications', tag: n.tag || (n.link || n.kind).replace(/\W+/g, '-'), urgent: n.kind === 'overdue' || n.kind === 'email_failed' || n.kind === 'lead_new' || n.kind === 'call', unread }).catch(err => console.warn('[push]', err.message));
     }
   } catch (e) { console.error('[notify]', e.message); }
 }
