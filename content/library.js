@@ -25,6 +25,122 @@ const dutyFor = name => DUTIES[String(name || '').trim().split(/\s+/)[0].toLower
 
 const DOCS = [
   {
+    slug: 'step-by-step', title: 'Step by step, with pictures', who: 'Everyone · start here', icon: '🖼️',
+    summary: 'Every screen you will use, with numbered pictures. Follow it once and you know the whole portal.',
+    blocks: [
+      { tip: 'The numbers in the pictures match the numbers in the text. Take your time: you can’t break anything by looking around.' },
+      { h: '1. Open the portal and sign in' },
+      { img: '/img/guide/01-sign-in.jpg', caption: 'The sign-in page' },
+      { ol: ['Type your work email, for example mishel@maplejourney.tech.', 'Tap “Email me a sign-in link”. Open your email, tap “Sign in to the portal”, then tap “Open the portal”. No password needed. (Or type your password and tap “Sign in”.)'] },
+      { tip: 'The address is maplejourney.tech/portal. You stay signed in for 30 days, so most days you just open it.' },
+      { h: '2. Your home page (My queue)' },
+      { img: '/img/guide/02-queue.jpg', caption: 'My queue on a phone' },
+      { ol: ['Each card is one person who contacted us and is yours to answer. The newest is at the top.', 'These buttons show only some people, for example “New” = nobody has answered yet.', 'Alerts: messages for you. The red number shows how many are unread.', 'Library: help, guides and ready-made messages (you are reading one now).'] },
+      { h: '3. Open a person' },
+      { img: '/img/guide/03-open-lead.jpg', caption: 'Tap a card' },
+      { ol: ['Tap the person’s name. Their page opens.'] },
+      { img: '/img/guide/04-read-message.jpg', caption: 'The person’s page' },
+      { ol: ['Read what they wrote. Their phone number and other details are further down the page.'] },
+      { h: '4. Reply in 3 taps' },
+      { img: '/img/guide/05-choose.jpg', caption: 'Step 1: choose what to say' },
+      { ol: ['Tap the button that matches what you want to say. The email is written for you straight away.'] },
+      { img: '/img/guide/06-check.jpg', caption: 'Step 2: check the email' },
+      { ol: ['Read it. If you see [square brackets], tap inside and replace them with the right words, for example [day and time] becomes Thursday at 3pm. You can change any word you like.'] },
+      { img: '/img/guide/07-send.jpg', caption: 'Step 3: send' },
+      { ol: ['Tap the big red button. Your name and signature are added for you.'] },
+      { img: '/img/guide/08-sent.jpg', caption: 'Done' },
+      { ol: ['You see “Reply sent.” The person moves to “Contacted” by itself.'] },
+      { h: '5. Move the person along' },
+      { img: '/img/guide/09-steps.jpg', caption: 'The steps' },
+      { ol: ['Tap the next step when something happens: “Call booked” when a call is in the calendar, “Proposal sent” when they have our proposal, “Won” when they say yes.', 'If they say no or stop replying after 14 days, tap “Mark as lost”.'] },
+      { h: '6. See everything that happened' },
+      { img: '/img/guide/10-conversation.jpg', caption: 'Conversation & history' },
+      { ol: ['Every email you sent is here (dark bubbles), with notes (yellow) and changes (small lines). Read this before you call someone.'] },
+      { h: '7. Give a person to a teammate' },
+      { img: '/img/guide/11-hand-over.jpg', caption: 'Hand over' },
+      { ol: ['Choose the teammate.', 'Write one or two sentences: what they need to know.', 'Tap “Hand over”. They get an email and an alert.'] },
+      { h: '8. Alerts and phone notifications' },
+      { img: '/img/guide/12-alerts.jpg', caption: 'Alerts' },
+      { ol: ['Turn on phone notifications once. You will get a ping the moment someone new contacts us. (On iPhone, first add the portal to your Home Screen: Safari → Share → Add to Home Screen.)', 'Your alerts. Tap one to open that person.'] },
+      { h: '9. Help and templates' },
+      { img: '/img/guide/13-library.jpg', caption: 'Library' },
+      { ol: ['Your own quick-start guide. Every document can be printed.'] },
+      { h: '10. Your email signature' },
+      { img: '/img/guide/14-signature.jpg', caption: 'My settings (the “Me” button)' },
+      { ol: ['This is added under every email you send from the portal.', 'Tap “Copy signature” to paste it into your phone’s mail app too.'] }
+    ]
+  },
+  {
+    slug: 'what-to-do-when', title: 'What do I do when…', who: 'Everyone', icon: '🧩',
+    summary: 'Real situations and exactly what to do. Read it once; come back when something new happens.',
+    blocks: [
+      { q: 'Someone asks “How much does it cost?”', a: 'Never guess a price. Tap “Say thanks & book a call”. On the call, ask what they need and their budget range, then tell Elvis. Prices are sent only in a written proposal.' },
+      { q: 'Someone wants it “urgent” or by a date.', a: 'Thank them, say you will confirm the timeline in the proposal, and tell Elvis the same day. Never promise a date yourself.' },
+      { q: 'The message is really for a teammate.', a: 'Open the person, scroll to “Hand over”, choose the teammate, write one sentence about what they need, tap “Hand over”.' },
+      { q: 'The person gave a phone number and prefers WhatsApp.', a: 'Tap “WhatsApp” at the top of their page. After the chat, add a note (“Spoke on WhatsApp: wants a call Friday”) so the team knows.' },
+      { q: 'I called them.', a: 'Add a note with what you agreed, then tap the right step (for example “Call booked”).' },
+      { q: 'They said YES.', a: 'Tap “Won”. It goes to Jeffery automatically for the project kickoff. Send the “Won: welcome aboard” template from the Library if they haven’t heard from us yet.' },
+      { q: 'They said no, or stopped replying.', a: 'Follow up on day 3 and day 7 (tap “Follow up”). After 14 days with no answer, tap “Mark as lost” and add a note saying why.' },
+      { q: 'The person is angry or unhappy.', a: 'Don’t argue by email. Reply short and kind: thank them, say you understand, and offer a call today. Add a note and tell Elvis straight away.' },
+      { q: 'It looks like spam or a scam.', a: 'Don’t click links and don’t reply. Tap “Mark as lost” and add the note “Spam”.' },
+      { q: 'Someone asks how SurePay or our systems work inside.', a: 'Describe only what it does for users. Never explain how it works inside (that is confidential). Offer to build something similar for them instead.' },
+      { q: 'A job applicant writes.', a: 'Jeffery handles these. Use “Invite to a call”, “Ask for their work” or “Say no kindly”.' },
+      { q: 'I see a red “Overdue” label.', a: 'Someone has waited more than one business day. Reply now, even a short “Thanks, I’ll get back to you tomorrow with details”.' },
+      { q: 'I made a mistake in an email I already sent.', a: 'Send a short follow-up with the correction (“Sorry, I meant Thursday, not Tuesday”). Sent emails can’t be taken back.' },
+      { q: 'I am going on leave.', a: 'Tell Elvis before you go. He can change who receives which forms in “Team & routing” so nothing is missed.' },
+      { q: 'I got a new phone.', a: 'Open maplejourney.tech/portal, sign in with the email link, add it to your Home Screen, and turn notifications on again.' }
+    ]
+  },
+  {
+    slug: 'fix-it', title: 'Fix it yourself', who: 'Everyone', icon: '🔧',
+    summary: 'Simple fixes for the most common problems.',
+    blocks: [
+      { q: 'I can’t sign in.', a: 'On the sign-in page type your work email and tap “Email me a sign-in link”. Check spam if it doesn’t arrive in 2 minutes. Still stuck? Ask Elvis to send you a new set-password link.' },
+      { q: 'The sign-in link says it expired.', a: 'Links work once and for 15 minutes. Go back to the sign-in page and ask for a new one.' },
+      { q: 'I don’t get notifications on my phone.', a: 'Open Alerts and check it says “On for this device”. On iPhone the portal must be opened from the Home Screen icon. If it says “Blocked”: iPhone Settings → Notifications → MJ Portal → Allow.' },
+      { q: 'A red note says an email was not sent.', a: 'Our email server had a problem. Try sending again in a few minutes, or call/WhatsApp the person, and tell Elvis.' },
+      { q: 'I can’t find a person.', a: 'Tap “All” in the filter buttons, or search by name, email or reference (MJ-1234). If it was handed to a teammate, you won’t see it any more; ask them.' },
+      { q: 'The page looks strange or old.', a: 'Pull down to refresh, or close the app and open it again.' },
+      { q: 'The “Write it for me” button is missing.', a: 'That button appears when the AI assistant is switched on. The other reply buttons always work.' },
+      { q: 'I forgot how something works.', a: 'Tap the round ? button at the bottom of any page. It shows you around step by step.' }
+    ]
+  },
+  {
+    slug: 'portal-words', title: 'Portal words, explained', who: 'Everyone', icon: '📖',
+    summary: 'Every word you will see in the portal, in plain language.',
+    blocks: [
+      { q: 'Lead', a: 'A person or business who contacted us through the website.' },
+      { q: 'My queue', a: 'Your home page: the people that are yours to answer.' },
+      { q: 'Reference (MJ-1001)', a: 'A number for each person, so we can talk about them without confusion. Search for it any time.' },
+      { q: 'Assigned to', a: 'Who is responsible for answering this person.' },
+      { q: 'Hand over', a: 'Give a person to a teammate, with a short note.' },
+      { q: 'Overdue', a: 'Nobody has answered for more than one business day. Answer now.' },
+      { q: 'Template', a: 'A ready-made email you can send and change.' },
+      { q: 'Signature', a: 'Your name, title and our contact details, added under your emails automatically.' },
+      { q: 'Alerts / notifications', a: 'Messages from the portal to you: new people, hand-overs, reminders.' },
+      { q: 'Assistant', a: 'An AI helper that writes emails and posts for you when you ask in normal words.' },
+      { q: 'Library', a: 'This help section: guides, checklists and templates.' }
+    ]
+  },
+  {
+    slug: 'get-found', title: 'Get found on Google and by AI', who: 'Elvis · Mishel', icon: '🔎',
+    summary: 'The exact steps to get Maple Journey listed on Google, Bing and AI assistants.',
+    blocks: [
+      { tip: 'The website is ready for search engines. Google simply hasn’t been told about it yet. These steps take about 30 minutes in total and only need to be done once.' },
+      { h: '1. Google Search Console (most important)' },
+      { ol: ['Go to search.google.com/search-console and sign in with the company Google account.', 'Click “Add property”, choose “Domain”, type maplejourney.tech.', 'Google shows a TXT record. In Spaceship → Domains → maplejourney.tech → Advanced DNS, add a TXT record with host @ and that value. Click Verify (it can take a few minutes).', 'Open “Sitemaps”, type sitemap.xml, click Submit.', 'Open “URL inspection”, paste https://maplejourney.tech, click “Request indexing”. Do the same for /services, /work, /about and /contact.'] },
+      { h: '2. Bing Webmaster Tools (feeds ChatGPT, Copilot, DuckDuckGo)' },
+      { ol: ['Go to bing.com/webmasters and sign in.', 'Choose “Import from Google Search Console” (fastest) or add maplejourney.tech and verify.', 'Submit https://maplejourney.tech/sitemap.xml.'] },
+      { h: '3. Google Business Profile (shows us on Google Maps and the right-hand panel)' },
+      { ol: ['Go to business.google.com and create a profile for Maple Journey Technologies.', 'Category: “Software company” (add “Website designer” and “Marketing agency”).', 'Choose “I deliver services to customers” so the home address stays private.', 'Add the website, phone (+1 825 385 0230), logo, cover image and a short description.', 'Ask happy clients to leave a Google review.'] },
+      { h: '4. Profiles that AI assistants trust' },
+      { ul: ['LinkedIn company page with the website link.', 'Facebook, Instagram, X and TikTok profiles with maplejourney.tech in the bio (see the Social media guide).', 'Free listings: Clutch, GoodFirms, DesignRush, Crunchbase. Use the same name, description and website everywhere.', 'When the profiles exist, send their links to whoever manages the website so they are added to the site (this tells Google they are all the same company).'] },
+      { h: '5. Keep it growing' },
+      { ul: ['Share each new blog post on LinkedIn and social media.', 'Ask partners and clients to link to maplejourney.tech from their websites.', 'Check Search Console once a week for the first month.'] },
+      { tip: 'Google usually starts showing a new site within a few days to a few weeks after these steps. AI assistants that search the web (ChatGPT search, Perplexity, Copilot, Gemini) can find us as soon as Google and Bing list us.' }
+    ]
+  },
+  {
     slug: 'portal-guide', title: 'How to use the portal', who: 'Everyone', icon: '🧭',
     summary: 'Open it in seconds, reply with the assistant, and never miss a lead.',
     blocks: [

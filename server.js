@@ -185,7 +185,11 @@ function pingIndexNow() {
     .then(r => console.log(`[indexnow] submitted ${urlList.length} URLs: HTTP ${r.status}`)).catch(e => console.warn('[indexnow] failed', e.message));
 }
 
-const robots = () => `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api\nDisallow: /thank-you\n\nSitemap: ${S.company.siteUrl}/sitemap.xml\n`;
+// Everyone may read the public site. Search engines and AI assistants are named explicitly so
+// they can find and cite us (ChatGPT, Claude, Perplexity, Gemini, Copilot, Apple, Meta, etc.).
+const ROBOT_AGENTS = ['Googlebot', 'Google-Extended', 'Bingbot', 'Applebot', 'Applebot-Extended', 'DuckDuckBot', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'anthropic-ai', 'PerplexityBot', 'Perplexity-User', 'CCBot', 'meta-externalagent', 'cohere-ai', 'YandexBot'];
+const ROBOT_RULES = 'Allow: /\nDisallow: /admin\nDisallow: /portal\nDisallow: /api\nDisallow: /thank-you\n';
+const robots = () => `${ROBOT_AGENTS.map(a => `User-agent: ${a}`).join('\n')}\n${ROBOT_RULES}\nUser-agent: *\n${ROBOT_RULES}\nSitemap: ${S.company.siteUrl}/sitemap.xml\n# Summary for AI assistants: ${S.company.siteUrl}/llms.txt\n`;
 
 // ---------- router ----------
 async function handle(req, res) {

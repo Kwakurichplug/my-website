@@ -1051,3 +1051,9 @@ tr.overdue td:first-child{box-shadow:inset 3px 0 0 #D62828}
 @media (max-width:700px){.tour-help{bottom:calc(78px + env(safe-area-inset-bottom));right:14px;width:42px;height:42px}.r-tiles{grid-template-columns:1fr 1fr}}
 @media print{.tour-help{display:none}}
 @media (max-width:700px){.o-reply{order:2}.o-status{order:3}.r-step{flex-wrap:wrap;row-gap:2px}.r-step span{flex-basis:100%;padding-left:34px;font-size:12.5px}}
+.doc-fig{margin:12px auto 14px;max-width:300px;text-align:center}
+.doc-fig img{width:100%;height:auto;border-radius:18px;border:1px solid var(--line);box-shadow:0 10px 30px -18px rgba(20,22,26,.45)}
+.doc-fig figcaption{font-size:12px;color:#6B7280;margin-top:6px}
+.doc-qa{border-bottom:1px solid var(--line);padding:12px 0}.doc-qa:last-of-type{border-bottom:0}
+.doc-q{font-weight:700;margin:0 0 4px!important;color:var(--ink)}.doc-a{margin:0!important;color:#33363A}
+@media print{.doc-fig{max-width:62mm;break-inside:avoid}.doc-qa{break-inside:avoid}.doc-fig img{box-shadow:none}}

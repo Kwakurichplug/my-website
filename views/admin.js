@@ -415,6 +415,8 @@ function block(b) {
   if (b.ul) return html`<ul class="doc-list">${b.ul.map(x => html`<li>${x}</li>`)}</ul>`;
   if (b.ol) return html`<ol class="doc-list">${b.ol.map(x => html`<li>${x}</li>`)}</ol>`;
   if (b.tip) return html`<p class="doc-tip">${b.tip}</p>`;
+  if (b.img) return html`<figure class="doc-fig"><img src="${b.img}" alt="${b.caption || ''}" loading="lazy" width="390" height="760"><figcaption>${b.caption || ''}</figcaption></figure>`;
+  if (b.q) return html`<div class="doc-qa"><p class="doc-q">${b.q}</p><p class="doc-a">${b.a}</p></div>`;
   if (b.copy) return html`<div class="doc-copy"><div class="doc-copy-bar"><span>${b.label || 'Text'}</span><button type="button" class="chip" data-copy>Copy</button></div><pre>${b.copy}</pre></div>`;
   return '';
 }
@@ -444,6 +446,7 @@ function myGuide({ user }) {
   const blocks = [
     { h: 'Your role' }, { p: `${user.name}${user.title ? ', ' + user.title : mine ? ', ' + mine.role : ''}.${T.isOwner(user) ? ' You are an owner: you can see every lead and manage the team.' : ''}` },
     ...(forms.length ? [{ p: `Website forms that come to you automatically: ${forms.join(', ')}.` }] : []),
+    { h: 'Your first day (15 minutes)' }, { ol: ['Open maplejourney.tech/portal and sign in (tap “Email me a sign-in link”).', 'Add the portal to your phone’s Home Screen (iPhone: Safari → Share → Add to Home Screen).', 'Turn on notifications: tap Alerts → “Turn on notifications” → Allow.', 'Tap “Me”: check your name and title, add your phone number, look at your signature.', 'Open Library → “Step by step, with pictures” and read it once.', 'Reply to your first person using the 3 taps. Done!'] },
     ...(mine ? [{ h: 'What you own' }, { ul: mine.owns }, { h: 'Your daily routine' }, { ol: mine.daily }] : []),
     { h: 'Signing in' }, { ul: [`Your login: ${user.email}`, 'Go to maplejourney.tech/portal and use “Email me a sign-in link” or your password.', 'You stay signed in for 30 days on each device.'] },
     ...guide.blocks.slice(3),
