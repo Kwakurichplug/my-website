@@ -60,6 +60,40 @@ function send(req, res, status, body, type = 'text/html; charset=utf-8', extra =
   res.end(req.method === 'HEAD' ? undefined : buf);
 }
 const sendHtml = (req, res, s, status = 200, extra) => send(req, res, status, s.toString(), 'text/html; charset=utf-8', extra);
+
+// ---------- built for heavy traffic ----------
+// Public pages are the same for every visitor, so each is built once and kept ready-compressed
+// (brotli + gzip) for a couple of minutes. Pages with forms are always built fresh.
+const PAGE_TTL = 120e3;
+const pageCache = new Map();
+function packBody(buf, type) {
+  const etag = '"' + crypto.createHash('sha1').update(buf).digest('base64').slice(0, 22) + '"';
+  const zipOk = buf.length > 1024 && /text|json|xml|svg|javascript|manifest/.test(type);
+  return { buf, type, etag, br: zipOk ? zlib.brotliCompressSync(buf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } }) : null, gz: zipOk ? zlib.gzipSync(buf, { level: 9 }) : null };
+}
+function sendPacked(req, res, e, extra = {}) {
+  const headers = baseHeaders({ 'Content-Type': e.type, ETag: e.etag, ...extra });
+  if (req.headers['if-none-match'] === e.etag) { res.writeHead(304, headers); return res.end(); }
+  const ae = req.headers['accept-encoding'] || '';
+  let body = e.buf;
+  if (e.br && /\bbr\b/.test(ae)) { body = e.br; headers['Content-Encoding'] = 'br'; }
+  else if (e.gz && /gzip/.test(ae)) { body = e.gz; headers['Content-Encoding'] = 'gzip'; }
+  if (e.br || e.gz) headers.Vary = 'Accept-Encoding';
+  headers['Content-Length'] = body.length;
+  res.writeHead(200, headers);
+  res.end(req.method === 'HEAD' ? undefined : body);
+}
+function pageHtml(req, res, key, render) {
+  let e = pageCache.get(key);
+  if (!e || e.at < Date.now() - PAGE_TTL) {
+    e = { ...packBody(Buffer.from(render().toString()), 'text/html; charset=utf-8'), at: Date.now() };
+    pageCache.set(key, e);
+    if (pageCache.size > 400) pageCache.delete(pageCache.keys().next().value);
+  }
+  return sendPacked(req, res, e, { 'Cache-Control': 'public, max-age=60' });
+}
+// Static files live in memory after the first request (they only change with a deploy).
+const fileCache = new Map(); let fileCacheBytes = 0; const FILE_CACHE_MAX = 160 * 1024 * 1024;
 const redirect = (res, to, code = 303, extra = {}) => { res.writeHead(code, baseHeaders({ Location: to, ...extra })); res.end(); };
 // Railway's edge sets X-Real-IP to the visitor's address (docs: Networking > Specs & Limits).
 // The first X-Forwarded-For entry is client-controlled, so it is only a last resort.
@@ -73,8 +107,22 @@ function serveStatic(req, res, pathname) {
   const ext = path.extname(file).toLowerCase();
   // css/js are fingerprinted (?v=hash) and fonts never change: cache for a year.
   // Images keep their names when replaced, so cache them for 30 days.
-  const cc = /^\/(css|js|fonts)\//.test(pathname) ? 'public, max-age=31536000, immutable' : /^\/img\//.test(pathname) ? 'public, max-age=2592000' : 'public, max-age=3600';
-  send(req, res, 200, fs.readFileSync(file), MIME[ext] || 'application/octet-stream', { 'Cache-Control': cc });
+  const cc = /^\/(css|js|fonts)\//.test(pathname) ? 'public, max-age=31536000, immutable' : /^\/(img|sounds)\//.test(pathname) ? 'public, max-age=2592000' : 'public, max-age=3600';
+  const type = MIME[ext] || 'application/octet-stream';
+  let e = fileCache.get(file);
+  if (e && e.mtime !== st.mtimeMs) { fileCacheBytes -= e.size; fileCache.delete(file); e = null; }
+  if (!e && st.size <= 8 * 1024 * 1024 && fileCacheBytes + st.size < FILE_CACHE_MAX) {
+    e = { ...packBody(fs.readFileSync(file), type), mtime: st.mtimeMs }; e.size = e.buf.length + (e.br ? e.br.length : 0) + (e.gz ? e.gz.length : 0);
+    fileCache.set(file, e); fileCacheBytes += e.size;
+  }
+  if (e) { sendPacked(req, res, e, { 'Cache-Control': cc }); return true; }
+  // Big files (PDFs, videos) stream from disk instead of filling memory.
+  const etag = '"' + st.size.toString(36) + '-' + Math.round(st.mtimeMs).toString(36) + '"';
+  const headers = baseHeaders({ 'Content-Type': type, 'Cache-Control': cc, ETag: etag, 'Content-Length': st.size });
+  if (req.headers['if-none-match'] === etag) { res.writeHead(304, headers); res.end(); return true; }
+  res.writeHead(200, headers);
+  if (req.method === 'HEAD') { res.end(); return true; }
+  fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
   return true;
 }
 
@@ -220,25 +268,25 @@ async function handle(req, res) {
     if (p === '/healthz') return send(req, res, 200, 'ok', 'text/plain; charset=utf-8', { 'Cache-Control': 'no-store' });
     if (p === '/llms.txt') return send(req, res, 200, llms(), 'text/plain; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
     if (p === '/' + INDEXNOW_KEY + '.txt') return send(req, res, 200, INDEXNOW_KEY, 'text/plain; charset=utf-8');
-    if (p === '/robots.txt') return send(req, res, 200, robots(), 'text/plain; charset=utf-8');
+    if (p === '/robots.txt') return send(req, res, 200, robots(), 'text/plain; charset=utf-8', { 'Cache-Control': 'public, max-age=3600' });
     if (p === '/sitemap.xml') return send(req, res, 200, sitemap(), 'application/xml; charset=utf-8');
-    if (p === '/') return sendHtml(req, res, P.home());
-    if (p === '/services') return sendHtml(req, res, P.servicesHub());
-    if (p.startsWith('/services/')) { const s = S.services.find(x => x.slug === p.slice(10)); if (s) return sendHtml(req, res, P.servicePage(s)); }
-    if (p === '/work') return sendHtml(req, res, P.workIndex());
-    if (p.startsWith('/work/')) { const w = S.work.find(x => x.slug === p.slice(6)); if (w) return sendHtml(req, res, P.caseStudy(w)); }
-    if (p === '/locations') return sendHtml(req, res, X.locationsIndex());
-    if (p.startsWith('/locations/')) { const l = X.locations.find(x => x.slug === p.slice(11)); if (l) return sendHtml(req, res, X.locationPage(l)); }
-    if (p === '/blog') return sendHtml(req, res, X.blogIndex(typeof q.category === 'string' ? q.category : ''));
+    if (p === '/') return pageHtml(req, res, p, () => P.home());
+    if (p === '/services') return pageHtml(req, res, p, () => P.servicesHub());
+    if (p.startsWith('/services/')) { const s = S.services.find(x => x.slug === p.slice(10)); if (s) return pageHtml(req, res, p, () => P.servicePage(s)); }
+    if (p === '/work') return pageHtml(req, res, p, () => P.workIndex());
+    if (p.startsWith('/work/')) { const w = S.work.find(x => x.slug === p.slice(6)); if (w) return pageHtml(req, res, p, () => P.caseStudy(w)); }
+    if (p === '/locations') return pageHtml(req, res, p, () => X.locationsIndex());
+    if (p.startsWith('/locations/')) { const l = X.locations.find(x => x.slug === p.slice(11)); if (l) return pageHtml(req, res, p, () => X.locationPage(l)); }
+    if (p === '/blog') { const cat = typeof q.category === 'string' ? q.category.slice(0, 60) : ''; return pageHtml(req, res, p + '?' + cat, () => X.blogIndex(cat)); }
     // Retired posts point to their replacements so old links keep working
     const MOVED = { '/blog/what-is-an-escrow-payment-app': '/blog/accept-mobile-money-and-card-payments-online', '/blog/accept-mobile-money-on-your-website-ghana': '/blog/accept-mobile-money-and-card-payments-online', '/blog/telegram-whatsapp-bots-for-small-business': '/blog/sell-on-whatsapp-and-telegram' };
     if (MOVED[p]) return redirect(res, MOVED[p], 301);
-    if (p.startsWith('/blog/')) { const b = X.posts.find(x => x.slug === p.slice(6)); if (b) return sendHtml(req, res, X.blogPost(b)); }
-    if (p === '/industries') return sendHtml(req, res, P.industriesPage());
-    if (p === '/process') return sendHtml(req, res, P.processPage());
-    if (p === '/agencies') return sendHtml(req, res, P.agenciesPage());
-    if (p === '/about') return sendHtml(req, res, P.aboutPage());
-    if (['/privacy', '/terms', '/cookies'].includes(p)) return sendHtml(req, res, P.legal(p.slice(1)));
+    if (p.startsWith('/blog/')) { const b = X.posts.find(x => x.slug === p.slice(6)); if (b) return pageHtml(req, res, p, () => X.blogPost(b)); }
+    if (p === '/industries') return pageHtml(req, res, p, () => P.industriesPage());
+    if (p === '/process') return pageHtml(req, res, p, () => P.processPage());
+    if (p === '/agencies') return pageHtml(req, res, p, () => P.agenciesPage());
+    if (p === '/about') return pageHtml(req, res, p, () => P.aboutPage());
+    if (['/privacy', '/terms', '/cookies'].includes(p)) return pageHtml(req, res, p, () => P.legal(p.slice(1)));
     if (p === '/events' && PROMO.upcomingEvents().length) return sendHtml(req, res, F.eventsIndex());
     if (p.startsWith('/events/')) { const ev = PROMO.upcomingEvents().find(x => x.slug === p.slice(8)); if (ev) return sendHtml(req, res, F.eventPage(ev, { sent: q.sent === '1' })); }
     if (p === '/careers') return sendHtml(req, res, F.careers({ sent: q.sent === '1' }));
@@ -1067,6 +1115,21 @@ function startOverdueChecks() {
   };
   overdueTimer = setInterval(run, 15 * 60e3); overdueTimer.unref(); setTimeout(run, 30e3).unref();
 }
+// One stray promise error must never take the whole site down for everyone.
+process.on('unhandledRejection', e => console.error('[unhandled]', e && e.stack || e));
+// Deploys: stop taking new connections, let requests in flight finish, then exit.
+let stopping = false;
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => {
+  if (stopping) return; stopping = true;
+  console.log(`[server] ${sig}: finishing requests and shutting down`);
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 10e3).unref();
+});
+// Connection limits for heavy traffic: slow or idle connections can't pile up and starve others.
+server.keepAliveTimeout = 65e3;       // longer than the edge proxy's idle timeout
+server.headersTimeout = 66e3;
+server.requestTimeout = 120e3;        // voice-message uploads on slow mobile networks
+server.maxHeadersCount = 100;
 {
   server.listen(PORT, () => {
     setTimeout(pingIndexNow, 20000);
