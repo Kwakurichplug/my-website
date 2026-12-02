@@ -143,7 +143,7 @@ const DOCS = [
       { h: '2. Bing Webmaster Tools (feeds ChatGPT, Copilot, DuckDuckGo)' },
       { ol: ['Go to bing.com/webmasters and sign in.', 'Choose “Import from Google Search Console” (fastest) or add maplejourney.tech and verify.', 'Submit https://maplejourney.tech/sitemap.xml.'] },
       { h: '3. Google Business Profile (shows us on Google Maps and the right-hand panel)' },
-      { ol: ['Go to business.google.com and create a profile for Maple Journey Technologies.', 'Category: “Software company” (add “Website designer” and “Marketing agency”).', 'Choose “I deliver services to customers” so the home address stays private.', 'Add the website, phone (+1 825 385 0230), logo, cover image and a short description.', 'Ask happy clients to leave a Google review.'] },
+      { ol: ['Go to business.google.com and create a profile for Maple Journey Technologies.', 'Category: “Software company” (add “Website designer” and “Marketing agency”).', 'Choose “I deliver services to customers” so the home address stays private.', 'Add the website, phone (+1 365 440 6138), logo, cover image and a short description.', 'Ask happy clients to leave a Google review.'] },
       { h: '4. Profiles that AI assistants trust' },
       { ul: ['LinkedIn company page with the website link.', 'Facebook, Instagram, X and TikTok profiles with maplejourney.tech in the bio (see the Social media guide).', 'Free listings: Clutch, GoodFirms, DesignRush, Crunchbase. Use the same name, description and website everywhere.', 'When the profiles exist, send their links to whoever manages the website so they are added to the site (this tells Google they are all the same company).'] },
       { h: '5. Keep it growing' },

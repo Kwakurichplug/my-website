@@ -2,7 +2,7 @@
 // Builds the ready-to-send PDFs in public/docs/ from the website's own content, so they never
 // drift from what we publish. Same brand system as the company profile.
 //   SITE_URL=https://maplejourney.tech COMPANY_EMAIL=info@maplejourney.tech \
-//   COMPANY_WHATSAPP_DISPLAY="+1 825 385 0230" node scripts/build-docs.js
+//   COMPANY_WHATSAPP_DISPLAY="+1 365 440 6138" node scripts/build-docs.js
 // Needs Playwright + Chromium (dev only). No prices, dates or internal details.
 const fs = require('fs');
 const path = require('path');
