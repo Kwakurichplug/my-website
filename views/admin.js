@@ -41,7 +41,7 @@ function shell({ title, body, user, active = '', hello = false, page = '' }) {
 <body class="admin" data-page="${page || active}">${user && (hello || user.hello) ? splash(user) : ''}
 <div class="adm-bar"><div class="wrap"><a class="brand" href="/admin" style="color:#fff;gap:14px"><img src="/img/logo-white.svg" alt="${company.name}" width="140" height="38"><span class="adm-tag">Portal</span></a>
 ${user ? html`<form method="post" action="/admin/logout" class="adm-user"><span><b>${user.name}</b>${user.title ? html`<small>${user.title}</small>` : ''}</span><button class="btn btn-ghost-white" style="min-height:38px">Sign out</button></form>` : ''}</div>
-${user ? html`<nav class="adm-nav" aria-label="Portal"><div class="wrap">${link('/admin', 'My queue', 'mine')}${own ? html`${link('/admin?view=all', 'All leads', 'all')}${link('/admin/team', 'Team & routing', 'team')}` : ''}${link('/admin/phone', 'Phone', 'phone')}${link('/admin/assistant', 'Assistant', 'assistant')}${raw(String(link('/admin/library', 'Library', 'library')).replace('<a ', '<a data-tour="library" '))}${link('/admin/settings', 'My settings', 'settings')}<a href="/admin/notifications" data-tour="alerts" class="adm-bell ${active === 'notes' ? 'on' : ''}" aria-label="Notifications${user.unread ? ', ' + user.unread + ' unread' : ''}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="adm-count" id="adm-count" ${user.unread ? '' : raw('hidden')}>${user.unread > 99 ? '99+' : String(user.unread || 0)}</span></a></div></nav>
+${user ? html`<nav class="adm-nav" aria-label="Portal"><div class="wrap">${link('/admin', 'My queue', 'mine')}${own ? html`${link('/admin?view=all', 'All leads', 'all')}${link('/admin/team', 'Team & routing', 'team')}` : ''}${link('/admin/phone', 'Phone', 'phone')}${link('/admin/quotes', 'Proposals & invoices', 'quotes')}${link('/admin/assistant', 'Assistant', 'assistant')}${raw(String(link('/admin/library', 'Library', 'library')).replace('<a ', '<a data-tour="library" '))}${link('/admin/settings', 'My settings', 'settings')}<a href="/admin/notifications" data-tour="alerts" class="adm-bell ${active === 'notes' ? 'on' : ''}" aria-label="Notifications${user.unread ? ', ' + user.unread + ' unread' : ''}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="adm-count" id="adm-count" ${user.unread ? '' : raw('hidden')}>${user.unread > 99 ? '99+' : String(user.unread || 0)}</span></a></div></nav>
 <script>(function(){var c=document.getElementById('adm-count'),base=document.title,seen;try{seen=JSON.parse(localStorage.getItem('mj-seen')||'[]')}catch(e){seen=[]}
 function show(n){c.textContent=n>99?'99+':n;c.hidden=!n;document.title=(n?'('+n+') ':'')+base;}show(${raw(String(+user.unread || 0))});
 var since=Date.now()-5000;function tick(){fetch('/admin/notifications.json',{credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(d){if(!d)return;show(d.unread);
@@ -53,11 +53,10 @@ ${user ? html`<meta name="mj-rt" content="${require('../lib/security').sign({ rt
 ${user ? html`<script src="/js/portal-push.js" defer></script><script src="/js/portal-tour.js" defer></script><script src="${asset('js/portal-phone.js')}" defer></script>` : ''}
 ${user ? html`<nav class="tabbar" aria-label="Portal shortcuts">
 <a href="/admin" class="${active === 'mine' || active === 'all' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Queue</span></a>
-
-<a href="/admin/assistant" class="${active === 'assistant' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>Assistant</span></a>
-<a href="/admin/library" data-tour="library" class="${active === 'library' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg><span>Library</span></a>
+<a href="/admin/phone" class="${active === 'phone' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg><span>Phone</span></a>
+<a href="/admin/quotes" class="${active === 'quotes' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg><span>Money</span></a>
 <a href="/admin/notifications" data-tour="alerts" class="${active === 'notes' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span>Alerts</span>${user.unread ? html`<b class="tb-dot">${user.unread > 9 ? '9+' : String(user.unread)}</b>` : ''}</a>
-<a href="/admin/settings" class="${active === 'settings' || active === 'team' ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Me</span></a></nav>` : ''}
+<a href="/admin/more" class="${['more', 'assistant', 'library', 'settings', 'team'].includes(active) ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>More</span></a></nav>` : ''}
 </body></html>`;
 }
 
@@ -154,7 +153,7 @@ function templates(L) {
   return base;
 }
 
-function leadDetail({ lead, notes, user, flash }) {
+function leadDetail({ lead, notes, user, flash, quotes = [], pricer = null }) {
   const L = lead; const own = T.isOwner(user);
   const fields = [['Reference', L.ref], ['Email', L.email], ['Phone / WhatsApp', L.phone], ['Company', L.company], ['Agency', L.agency_name], ['Country', L.country], ['Needs', (L.needs || []).join(', ')], ['Budget', L.budget ? `${L.budget}${L.currency ? ' ' + L.currency : ''}` : ''], ['Timeline', L.timeline], ['Existing site', L.existing_url], ['Files', L.files_link], ['Heard from', L.heard_from], ['Source', [L.utm_source, L.utm_medium, L.utm_campaign].filter(Boolean).join(' / ')], ['Landing page', L.landing_page], ['Referrer', L.referrer], ['Received', fmt(L.created_at)], ['First reply', L.first_reply_at ? fmt(L.first_reply_at) : '']].filter(f => f[1]);
   const wa = (L.phone || '').replace(/[^0-9]/g, '');
@@ -228,6 +227,7 @@ if(location.hash==='#reply'){var f=function(){document.getElementById('reply').s
 <div class="card o-details"><h2 style="font-size:20px">Details</h2><dl class="kv">${fields.map(([k, v]) => html`<dt>${k}</dt><dd>${/^https?:\/\//.test(v) ? html`<a href="${v}" rel="noopener noreferrer" target="_blank">${v}</a>` : v}</dd>`)}</dl></div>
 </div>
 <div class="stack" style="gap:24px">
+${L.type !== 'CAREERS' ? require('./quotes').leadCard({ user, lead: L, quotes, pricer }) : ''}
 <form class="card o-status" method="post" action="/admin/leads/${L.id}/status"><h2 style="font-size:20px">Status</h2>
 ${(() => { const flow = ['NEW', 'CONTACTED', 'CALL_BOOKED', 'PROPOSAL_SENT', 'WON']; const at = flow.indexOf(L.status);
   return html`<div class="stepper" data-tour="steps" role="group" aria-label="Move this lead along">${flow.map((k, i) => html`<button type="submit" name="status" value="${k}" class="step ${L.status === 'LOST' ? '' : i < at ? 'done' : i === at ? 'now' : ''}" ${i === at ? raw('aria-current="step"') : ''}><i>${i < at && L.status !== 'LOST' ? '✓' : i + 1}</i><span>${label(k)}</span></button>`)}</div>
@@ -573,4 +573,19 @@ function setup({ user }) {
 <script src="/js/portal-setup.js" defer></script>` });
 }
 
-module.exports = { setup, phone, library, libraryDoc, magic, blocked, assistantPage, notifications, welcome, login, leads, leadDetail, team, teamEdit, settings, signaturePage };
+// "More" on phones: everything that isn't in the tab bar, as big tiles.
+function more({ user }) {
+  const own = T.isOwner(user);
+  const tile = (href, icon, t, d) => html`<a class="more-tile" href="${href}"><span aria-hidden="true">${icon}</span><b>${t}</b><small>${d}</small></a>`;
+  return shell({ title: 'More', user, active: 'more', body: html`<h1 class="adm-h1" style="margin-bottom:14px">More</h1>
+<div class="more-grid">
+${tile('/admin/assistant', '✨', 'Assistant', 'Write emails, posts and replies')}
+${tile('/admin/library', '📚', 'Library', 'Guides, documents and your duties')}
+${tile('/admin/setup', '📲', 'Get calls on my phone', 'Ring like a normal call')}
+${tile('/admin/settings', '👤', 'My settings', 'Password, signature, alerts')}
+${own ? html`${tile('/admin?view=all', '🗂️', 'All leads', 'Every lead from every form')}${tile('/admin/team', '👥', 'Team & routing', 'People and who gets what')}${tile('/admin/billing', '🏦', 'Payment details', 'Shown on every invoice')}` : ''}
+</div>
+<form method="post" action="/admin/logout" style="margin-top:20px"><button class="btn btn-outline" style="width:100%">Sign out</button></form>` });
+}
+
+module.exports = { shell, more, setup, phone, library, libraryDoc, magic, blocked, assistantPage, notifications, welcome, login, leads, leadDetail, team, teamEdit, settings, signaturePage };

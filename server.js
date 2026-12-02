@@ -255,6 +255,24 @@ async function handle(req, res) {
       return sendHtml(req, res, person ? A.magic({ person, token: str(q.t, 2000) }) : A.welcome({ expired: true }), person ? 200 : 410, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'same-origin' });
     }
     if (p === '/admin/sw.js') return send(req, res, 200, fs.readFileSync(path.join(PUBLIC, 'js', 'portal-sw.js')), 'text/javascript; charset=utf-8', { 'Service-Worker-Allowed': '/', 'Cache-Control': 'no-cache' });
+    const qm = p.match(/^\/q\/([A-Za-z0-9_-]{20,40})$/);
+    if (qm) {
+      if (!storeReady) return send(req, res, 503, 'Please try again in a minute.', 'text/plain; charset=utf-8');
+      const qt = await store.getQuoteByToken(qm[1]);
+      const d = qt && await store.getLead(qt.lead_id);
+      if (!qt || !d || (qt.status === 'draft' && !q.preview)) return sendHtml(req, res, P.notFound(), 404);
+      const team = !!currentUser(req);
+      if (qt.status === 'draft' && !team) return sendHtml(req, res, P.notFound(), 404);
+      // First time the client opens it: tell the person who sent it.
+      if (!team && !q.preview && !qt.viewed_at && qt.status !== 'draft') {
+        await store.updateQuote(qt.id, { viewed_at: new Date().toISOString(), ...(qt.status === 'sent' ? { status: 'viewed' } : {}) });
+        await store.addNote(d.lead.id, `👀 ${d.lead.name} opened ${qt.kind} ${qt.number}`, 'Website', 'status_change');
+        await notify(quoteTeam(d.lead, qt), { kind: 'lead_new', link: '/admin/quotes/' + qt.id, title: `👀 ${firstName(d.lead.name)} opened your ${qt.kind}`, body: `${qt.number} · ${require('./lib/quotes').money(require('./lib/quotes').amountDue(qt), qt.currency)}` });
+      }
+      const fresh = await store.getQuoteByToken(qm[1]);
+      const next = fresh.kind === 'proposal' ? (await store.listQuotes({ lead_id: fresh.lead_id })).find(x => x.from_quote === fresh.id && x.kind === 'invoice' && x.status !== 'void') : (q.accepted ? fresh : null);
+      return send(req, res, 200, require('./views/quotes').client({ q: fresh, lead: d.lead, preview: !!q.preview && team, justAccepted: !!q.accepted, reported: !!q.reported, error: str(q.error, 200), next }), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'same-origin' });
+    }
     if (p === '/admin/manifest.webmanifest') return send(req, res, 200, JSON.stringify({ name: 'Maple Journey Portal', short_name: 'MJ Portal', description: 'Website calls, voice messages, leads and replies for the Maple Journey team.', id: '/admin', start_url: '/admin', scope: '/admin', shortcuts: [{ name: 'Phone', url: '/admin/phone', icons: [{ src: '/android-chrome-192.png', sizes: '192x192' }] }, { name: 'My queue', url: '/admin' }], display: 'standalone', orientation: 'portrait', background_color: '#1D1F26', theme_color: '#1D1F26', icons: [{ src: '/android-chrome-192.png', sizes: '192x192', type: 'image/png' }, { src: '/android-chrome-512.png', sizes: '512x512', type: 'image/png' }, { src: '/android-chrome-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }] }), 'application/manifest+json', { 'Cache-Control': 'public, max-age=3600' });
     if (p === '/admin/welcome') {
       const person = T.fromInvite(str(q.t, 2000));
@@ -323,7 +341,30 @@ async function handle(req, res) {
         return send(req, res, 200, '﻿' + csv, 'text/csv; charset=utf-8', { ...nc, 'Content-Disposition': 'attachment; filename="leads.csv"' });
       }
       const m = p.match(/^\/admin\/leads\/([a-f0-9]{24})$/);
-      if (m) { const d = await store.getLead(m[1]); if (d && T.canSee(user, d.lead)) return sendHtml(req, res, A.leadDetail({ ...d, user, flash: str(q.flash, 300) }), 200, nc); }
+      if (m) { const d = await store.getLead(m[1]); if (d && T.canSee(user, d.lead)) return sendHtml(req, res, A.leadDetail({ ...d, user, flash: str(q.flash, 300), quotes: await store.listQuotes({ lead_id: d.lead.id }), pricer: T.pricer() }), 200, nc); }
+      if (p === '/admin/more') return sendHtml(req, res, A.more({ user }), 200, nc);
+      if (p === '/admin/billing' && own) return sendHtml(req, res, QV.billing({ user, settings: T.settings(), flash: str(q.flash, 300) }), 200, nc);
+      if (p === '/admin/quotes') {
+        const all = await store.listLeads({}); const byId = Object.fromEntries(all.map(l => [l.id, l]));
+        const pr = T.pricer(), wide = own || (pr && pr.email === user.email);
+        const quotes = (await store.listQuotes({})).filter(x => byId[x.lead_id] && (wide || T.canSee(user, byId[x.lead_id])));
+        const open = new Set(quotes.filter(x => x.status !== 'void').map(x => x.lead_id));
+        const needs = [];
+        for (const l of all.filter(l => l.price_requested_at && !open.has(l.id) && !['WON', 'LOST'].includes(l.status) && (wide || T.canSee(user, l)))) {
+          const d = await store.getLead(l.id); const n = d.notes.find(x => /^💰 Price request/.test(x.body)) || {};
+          needs.push({ lead: l, note: String(n.body || '').replace(/^💰 Price request[^:]*:\s*/, '').slice(0, 220), by: n.author || '', at: l.price_requested_at });
+        }
+        return sendHtml(req, res, QV.home({ user, needs, quotes, leads: byId, flash: str(q.flash, 300) }), 200, nc);
+      }
+      const qe = p.match(/^\/admin\/quotes\/([a-f0-9]{24})$/);
+      if (qe) {
+        const qt = await store.getQuote(qe[1]); const d = qt && await store.getLead(qt.lead_id);
+        if (qt && d && T.canSee(user, d.lead)) {
+          const related = (await store.listQuotes({ lead_id: qt.lead_id })).filter(x => x.id !== qt.id && (x.from_quote === qt.id || x.id === qt.from_quote));
+          if (qt.status === 'draft' || (q.edit && !['paid', 'void', 'accepted'].includes(qt.status))) return sendHtml(req, res, QV.edit({ user, q: qt, lead: d.lead, settings: T.settings(), flash: str(q.flash, 300), error: str(q.error, 300) }), 200, nc);
+          return sendHtml(req, res, QV.view({ user, q: qt, lead: d.lead, related, flash: str(q.flash, 300), error: str(q.error, 300) }), 200, nc);
+        }
+      }
     }
 
     if (serveStatic(req, res, p)) return;
@@ -331,6 +372,41 @@ async function handle(req, res) {
   }
 
   if (method === 'POST') {
+    // A client accepts a proposal, or says they've paid an invoice.
+    const qa = p.match(/^\/q\/([A-Za-z0-9_-]{20,40})\/(accept|paid)$/);
+    if (qa) {
+      if (!storeReady) return send(req, res, 503, 'Please try again in a minute.', 'text/plain; charset=utf-8');
+      if (!sameOrigin(req)) return send(req, res, 403, 'Forbidden', 'text/plain');
+      if (!sec.rateLimit('quote:' + clientIp(req), 20, 3600e3)) return send(req, res, 429, 'Too many requests. Please try again later.', 'text/plain; charset=utf-8');
+      const b = await readBody(req, 4096);
+      const qt = await store.getQuoteByToken(qa[1]); const d = qt && await store.getLead(qt.lead_id);
+      if (!qt || !d || qt.status === 'draft' || qt.status === 'void') return sendHtml(req, res, P.notFound(), 404);
+      const QQ = require('./lib/quotes'); const M = require('./lib/mail');
+      if (qa[2] === 'accept') {
+        if (qt.kind !== 'proposal') return redirect(res, '/q/' + qt.token);
+        if (['accepted', 'paid'].includes(qt.status)) return redirect(res, '/q/' + qt.token);
+        const name = str(b.name, 120);
+        if (!name || b.agree !== '1') return redirect(res, `/q/${qt.token}?error=${encodeURIComponent('Please type your name and tick the box to accept.')}`);
+        await store.updateQuote(qt.id, { status: 'accepted', accepted_at: new Date().toISOString(), accepted_name: name });
+        await store.addNote(d.lead.id, `✅ ${name} accepted proposal ${qt.number} (${QQ.money(QQ.totals(qt).total, qt.currency)})`, 'Website', 'status_change');
+        // Invoice straight away: the deposit (or the full amount), with the team's payment details.
+        const st = T.settings(); const due = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+        const inv = await store.createQuote({ kind: 'invoice', lead_id: d.lead.id, status: 'sent', title: qt.title ? `${QQ.totals(qt).depositPct ? 'Deposit: ' : ''}${qt.title}` : (QQ.totals(qt).depositPct ? 'Deposit to start your project' : 'Your project'), intro: '', items: qt.items, currency: qt.currency, discount: qt.discount, tax_pct: qt.tax_pct, deposit_pct: qt.deposit_pct, due_date: due, terms: qt.terms, pay_info: st.pay_info || '', pay_link: '', from_quote: qt.id, created_by: qt.created_by, sent_by: qt.sent_by || qt.created_by, sent_at: new Date().toISOString() });
+        const sender = T.byEmail(inv.sent_by);
+        const e = M.quoteEmail({ q: inv, lead: d.lead, sender, link: `${S.company.siteUrl}/q/${inv.token}` });
+        if (d.lead.email) M.sendAsPerson(sender, { to: d.lead.email, ...e }).catch(() => {});
+        await store.addNote(d.lead.id, `🧾 Invoice ${inv.number} sent automatically (${QQ.money(QQ.amountDue(inv), inv.currency)})`, 'Website', 'email');
+        await notify(quoteTeam(d.lead, qt), { kind: 'lead_new', link: '/admin/quotes/' + qt.id, title: `🎉 ${name} accepted the proposal`, body: `${qt.number} · invoice ${inv.number} for ${QQ.money(QQ.amountDue(inv), inv.currency)} sent. Waiting for payment.` });
+        return redirect(res, `/q/${inv.token}?accepted=1`, 303);
+      }
+      // paid
+      if (qt.kind !== 'invoice' || qt.status === 'paid') return redirect(res, '/q/' + qt.token);
+      const ref = str(b.ref, 120);
+      await store.updateQuote(qt.id, { status: 'reported', reported_at: new Date().toISOString(), reported_ref: ref });
+      await store.addNote(d.lead.id, `💬 ${d.lead.name} says they paid invoice ${qt.number}${ref ? ' (ref ' + ref + ')' : ''}. Check and confirm.`, 'Website', 'status_change');
+      await notify(quoteTeam(d.lead, qt), { kind: 'lead_new', link: '/admin/quotes/' + qt.id, title: `💬 ${firstName(d.lead.name)} says they paid ${qt.number}`, body: `${QQ.money(QQ.amountDue(qt), qt.currency)}${ref ? ' · ref ' + ref : ''}. Check your account, then tap Mark as paid.` });
+      return redirect(res, `/q/${qt.token}?reported=1`, 303);
+    }
     // Voice message recording from the website caller (the call's one-time token is required)
     if (p === '/rt/voicemail') {
       if (!sameOrigin(req)) return send(req, res, 403, '{"error":"Forbidden"}', 'application/json');
@@ -500,6 +576,47 @@ async function handle(req, res) {
       }
       const own = T.isOwner(user);
       const back = (path, msg, bad) => redirect(res, `${path}?${bad ? 'error' : 'flash'}=${encodeURIComponent(msg)}`);
+      // Ask the pricer (Jeffery) to price a lead.
+      const pr = p.match(/^\/admin\/leads\/([a-f0-9]{24})\/price$/);
+      if (pr) {
+        const b = await readBody(req, 8 * 1024); const d = await store.getLead(pr[1]);
+        if (!d || !T.canSee(user, d.lead)) return sendHtml(req, res, P.notFound(), 404);
+        const note = str(b.note, 3000); const P2 = T.pricer();
+        if (!note) return back('/admin/leads/' + pr[1], 'Write what the client needs first.', true);
+        if (!P2) return back('/admin/leads/' + pr[1], 'Nobody is set to write prices yet.', true);
+        const watchers = [...new Set([...(d.lead.watchers || []), user.email, d.lead.assigned_to].filter(e => e && e !== P2.email))];
+        await store.setLeadFields(d.lead.id, { assigned_to: P2.email, watchers, price_requested_at: new Date().toISOString() });
+        await store.addNote(d.lead.id, `💰 Price request for ${firstName(P2.name)}: ${note}`, user.name, 'handover');
+        await notify([P2.email], { kind: 'handover', link: `/admin/leads/${d.lead.id}#money`, title: `💰 Price needed: ${d.lead.name}`, body: `${firstName(user.name)}: ${note.slice(0, 140)}` });
+        return redirect(res, `/admin/leads/${d.lead.id}?flash=${encodeURIComponent(`Sent to ${firstName(P2.name)} for pricing. You’ll get an alert when the proposal goes out.`)}#money`);
+      }
+      // New proposal for a lead.
+      const nq = p.match(/^\/admin\/leads\/([a-f0-9]{24})\/quotes$/);
+      if (nq) {
+        await readBody(req, 1024).catch(() => ({})); const d = await store.getLead(nq[1]);
+        if (!d || !T.canSee(user, d.lead)) return sendHtml(req, res, P.notFound(), 404);
+        const st = T.settings(), QQ = require('./lib/quotes');
+        const cur = QQ.CURRENCIES.includes(String(d.lead.currency || '').toUpperCase()) ? String(d.lead.currency).toUpperCase() : (st.currency || 'GHS');
+        const qt = await store.createQuote({ kind: 'proposal', lead_id: d.lead.id, status: 'draft', title: (d.lead.needs || []).slice(0, 2).join(' + '), intro: '', items: [], currency: cur, discount: 0, tax_pct: 0, deposit_pct: st.deposit_pct ?? 50, valid_until: new Date(Date.now() + (+st.valid_days || 14) * 864e5).toISOString().slice(0, 10), terms: st.terms || '', pay_info: st.pay_info || '', created_by: user.email });
+        return redirect(res, '/admin/quotes/' + qt.id);
+      }
+      if (p === '/admin/billing' && own) {
+        const b = await readBody(req, 16 * 1024); const QQ = require('./lib/quotes');
+        await store.setSetting('pay_info', str(b.pay_info, 2000)); await store.setSetting('terms', str(b.terms, 3000));
+        if (QQ.CURRENCIES.includes(b.currency)) await store.setSetting('currency', b.currency);
+        await store.setSetting('deposit_pct', Math.max(0, Math.min(100, +b.deposit_pct || 0)));
+        await store.setSetting('valid_days', Math.max(1, Math.min(365, +b.valid_days || 14)));
+        if (T.byEmail(b.pricer)) await store.setSetting('pricer', String(b.pricer).toLowerCase());
+        await T.refresh();
+        return redirect(res, '/admin/billing?flash=' + encodeURIComponent('Saved. New invoices show these details.'));
+      }
+      const qp = p.match(/^\/admin\/quotes\/([a-f0-9]{24})$/);
+      if (qp) {
+        const b = await readBody(req, 64 * 1024);
+        const qt = await store.getQuote(qp[1]); const d = qt && await store.getLead(qt.lead_id);
+        if (!qt || !d || !T.canSee(user, d.lead)) return sendHtml(req, res, P.notFound(), 404);
+        return quoteAction({ req, res, user, qt, lead: d.lead, b });
+      }
       const vh = p.match(/^\/admin\/voicemail\/([a-f0-9]{24})\/(heard|unheard)$/);
       if (vh && storeReady) {
         await readBody(req, 2048).catch(() => ({}));
@@ -632,6 +749,7 @@ const server = http.createServer((req, res) => {
 });
 
 // ---------- web calls (website "Call us" + portal phone + AI receptionist) ----------
+const QV = require('./views/quotes');
 const CALL_TOPIC = { project: 'New project', support: 'Existing project / support', careers: 'Careers', other: 'Something else' };
 const CALLS_TARGETS = topic => { const r = T.settings(); return [...new Set([topic === 'project' ? T.routeFor('PROJECT') : topic === 'support' ? (r.handover_won || T.routeFor('CALL')) : topic === 'careers' ? T.routeFor('CAREERS') : T.routeFor('CALL')].filter(Boolean))]; };
 
@@ -728,6 +846,69 @@ const CALLS = require('./lib/calls').attach(server, {
     if (outcome === 'assistant' && a) { const M = require('./lib/mail'); M.send({ to: T.inbox(a), ...M.teamAlert(saved, a) }).catch(() => {}); }
   }
 });
+
+// ---------- proposals & invoices ----------
+// Everyone who should hear about a quote: who sent it, who owns the lead, watchers, and the owner.
+function quoteTeam(lead, qt) { return [qt.sent_by, qt.created_by, lead.assigned_to, ...(lead.watchers || []), T.settings().cc_owner ? (T.owner() || {}).email : null].filter(Boolean); }
+const arr = v => v == null ? [] : [].concat(v);
+async function quoteAction({ req, res, user, qt, lead, b }) {
+  const QQ = require('./lib/quotes'), M = require('./lib/mail');
+  const go = (msg, bad, edit) => redirect(res, `/admin/quotes/${qt.id}?${edit ? 'edit=1&' : ''}${bad ? 'error' : 'flash'}=${encodeURIComponent(msg)}`, 303);
+  const act = String(b.do || 'save');
+  const link = `${S.company.siteUrl}/q/${qt.token}`;
+  if (act === 'save' || act === 'send') {
+    if (['paid', 'void'].includes(qt.status)) return go('This one is closed and can’t be changed.', true);
+    const descs = arr(b.desc), qtys = arr(b.qty), prices = arr(b.price);
+    const items = QQ.cleanItems(descs.map((desc, i) => ({ desc, qty: qtys[i], price: prices[i] })));
+    const dep = b.deposit_pct === 'own' ? +b.deposit_own : +b.deposit_pct;
+    const okDate = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? v : null;
+    const f = { title: str(b.title, 140), intro: str(b.intro, 2000), items, currency: QQ.CURRENCIES.includes(b.currency) ? b.currency : qt.currency, discount: Math.max(0, +b.discount || 0), tax_pct: Math.max(0, Math.min(100, +b.tax_pct || 0)), deposit_pct: Math.max(0, Math.min(100, dep || 0)), terms: str(b.terms, 3000) };
+    if (qt.kind === 'invoice') { f.pay_info = str(b.pay_info, 2000); f.pay_link = /^https:\/\/\S+$/.test(String(b.pay_link || '').trim()) ? String(b.pay_link).trim().slice(0, 500) : ''; f.due_date = okDate(b.due_date); }
+    else f.valid_until = okDate(b.valid_until);
+    let cur = await store.updateQuote(qt.id, f);
+    if (act === 'save') return go('Saved.', false, cur.status !== 'draft');
+    if (!lead.email) return go('This lead has no email address. Add one, or copy the link and send it on WhatsApp.', true, true);
+    if (!QQ.totals(cur).total) return go('Add at least one line with a price before sending.', true, true);
+    if (cur.kind === 'invoice' && !cur.pay_info && !cur.pay_link) return go('Add payment details (bank or Mobile Money) or a payment link so the client knows how to pay.', true, true);
+    const e = M.quoteEmail({ q: cur, lead, sender: user, link });
+    const r = await M.sendAsPerson(user, { to: lead.email, ...e });
+    if (!r.sent) return go('The email didn’t go out. Check the mailbox in My settings, or copy the link and send it on WhatsApp.', true, true);
+    cur = await store.updateQuote(qt.id, { status: ['draft', 'sent'].includes(cur.status) ? 'sent' : cur.status, sent_at: new Date().toISOString(), sent_by: user.email });
+    await store.addNote(lead.id, `${cur.kind === 'invoice' ? '🧾 Invoice' : '📄 Proposal'} ${cur.number} sent to ${lead.email} · ${QQ.money(cur.kind === 'invoice' ? QQ.amountDue(cur) : QQ.totals(cur).total, cur.currency)}`, user.name, 'email');
+    if (cur.kind === 'proposal' && ['NEW', 'CONTACTED', 'CALL_BOOKED'].includes(lead.status)) await store.updateStatus(lead.id, 'PROPOSAL_SENT', user.name);
+    if (!lead.first_reply_at) await store.setLeadFields(lead.id, { first_reply_at: new Date().toISOString() });
+    await notify(quoteTeam(lead, cur).filter(e => e !== user.email), { kind: 'reply_sent', link: '/admin/quotes/' + cur.id, title: `${cur.kind === 'invoice' ? '🧾 Invoice' : '📄 Proposal'} sent to ${lead.name}`, body: `${firstName(user.name)} sent ${cur.number} · ${QQ.money(QQ.totals(cur).total, cur.currency)}` });
+    return go(`Sent to ${lead.email}. You’ll get an alert when ${firstName(lead.name)} opens it.`);
+  }
+  if (act === 'remind') {
+    if (!lead.email || !['sent', 'viewed'].includes(qt.status)) return go('Nothing to remind about.', true);
+    const r = await M.sendAsPerson(user, { to: lead.email, ...M.quoteEmail({ q: qt, lead, sender: user, link, reminder: true }) });
+    if (r.sent) await store.addNote(lead.id, `🔔 Reminder sent for ${qt.number}`, user.name, 'email');
+    return go(r.sent ? 'Reminder sent.' : 'The reminder didn’t go out. Try again, or send the link on WhatsApp.', !r.sent);
+  }
+  if (act === 'void') {
+    if (['paid', 'void'].includes(qt.status)) return go('Already closed.', true);
+    await store.updateQuote(qt.id, { status: 'void' });
+    await store.addNote(lead.id, `✕ ${qt.kind === 'invoice' ? 'Invoice' : 'Proposal'} ${qt.number} cancelled`, user.name, 'status_change');
+    return go('Cancelled. The client’s link now shows it as cancelled.');
+  }
+  if (act === 'invoice') {
+    const st = T.settings();
+    const inv = await store.createQuote({ kind: 'invoice', lead_id: lead.id, status: 'draft', title: qt.title, intro: '', items: qt.items, currency: qt.currency, discount: qt.discount, tax_pct: qt.tax_pct, deposit_pct: qt.deposit_pct, due_date: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10), terms: qt.terms, pay_info: st.pay_info || '', from_quote: qt.id, created_by: user.email });
+    return redirect(res, '/admin/quotes/' + inv.id, 303);
+  }
+  if (act === 'paid') {
+    if (qt.kind !== 'invoice' || ['paid', 'void'].includes(qt.status)) return go('This invoice can’t be marked as paid.', true);
+    const amount = Math.max(0, +b.paid_amount || QQ.amountDue(qt));
+    const cur = await store.updateQuote(qt.id, { status: 'paid', paid_at: new Date().toISOString(), paid_amount: amount, paid_by: user.email });
+    if (lead.status !== 'WON') await store.updateStatus(lead.id, 'WON', user.name);
+    await store.addNote(lead.id, `🎉 Payment received for ${qt.number}: ${QQ.money(amount, qt.currency)}. Project starts.`, user.name, 'status_change');
+    if (lead.email) M.sendAsPerson(user, { to: lead.email, ...M.receiptEmail({ q: cur, lead, link, sender: user }) }).then(r => r.sent && store.addNote(lead.id, `🧾 Receipt emailed to ${lead.email}`, user.name, 'email')).catch(() => {});
+    await notify(T.active().map(u => u.email).filter(e => e !== user.email), { kind: 'lead_new', link: '/admin/leads/' + lead.id, title: `🎉 Paid: ${lead.name}`, body: `${qt.number} · ${QQ.money(amount, qt.currency)} received. The project starts.` });
+    return go(`Marked as paid. ${lead.email ? 'A receipt is on its way to ' + firstName(lead.name) + '. ' : ''}The lead is now Won.`);
+  }
+  return go('Unknown action.', true);
+}
 
 // ---------- call alerts on the team's phones ----------
 const RINGERS = new Map(); // call id -> { timer, stopAt, rung: Set(emails) }
