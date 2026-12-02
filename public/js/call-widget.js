@@ -6,7 +6,7 @@
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   var ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] };
   var ws, pc, stream, rec, listening = false, speaking = false, mode = '', tick, t0, ended = false;
-  var actx, vm = null; // voicemail recorder state
+  var actx, vm = null, vmWait = 0; // voicemail recorder state
   function esc(t) { return String(t || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   var TOPICS = [['project', '🚀 New project'], ['support', '🛠️ Existing project or support'], ['careers', '💼 Careers'], ['other', '💬 Something else']];
   function callerKey() { try { var k = localStorage.getItem('mj-caller'); if (!k) { var a = new Uint8Array(12); crypto.getRandomValues(a); k = Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); localStorage.setItem('mj-caller', k); } return k; } catch (e) { return ''; } }
@@ -15,7 +15,7 @@
   var remote = document.createElement('audio'); remote.autoplay = true; remote.setAttribute('playsinline', ''); document.body.appendChild(remote);
   function view(h) { m.innerHTML = '<div class="cw-card"><button type="button" class="cw-x" aria-label="Close">×</button>' + h + '</div>'; m.querySelector('.cw-x').onclick = close; }
   function close() { if (vm && vm.recording && !vm.sending) { vmSend(true); return; } if (!ended && ws) { tx({ t: 'hangup' }); } cleanup(); m.hidden = true; document.body.style.overflow = ''; }
-  function cleanup() { ended = true; clearInterval(tick); stopListening(); vmStop(true); try { speechSynthesis.cancel(); } catch (e) {} if (pc) { try { pc.close(); } catch (e) {} pc = null; } if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; } if (ws) { try { ws.close(); } catch (e) {} ws = null; } }
+  function cleanup() { ended = true; clearInterval(tick); ringback(false); stopListening(); vmStop(true); try { speechSynthesis.cancel(); } catch (e) {} if (pc) { try { pc.close(); } catch (e) {} pc = null; } if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; } if (ws) { try { ws.close(); } catch (e) {} ws = null; } }
   function tx(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
 
   function start() {
@@ -27,8 +27,29 @@
     m.querySelector('#cw-go').onclick = function () { dial(n.value.trim(), topic()); };
     n.onkeydown = function (e) { if (e.key === 'Enter') dial(n.value.trim(), topic()); };
   }
+  // Ringback: the familiar "ring… ring…" a caller hears while the other side rings.
+  var rb = null;
+  function ringback(on) {
+    if (rb) { clearInterval(rb.t); try { rb.g.gain.cancelScheduledValues(0); rb.g.gain.value = 0; rb.o1.stop(); rb.o2.stop(); } catch (e) {} rb = null; }
+    if (!on || !actx) return;
+    try {
+      if (actx.state === 'suspended') actx.resume();
+      var g = actx.createGain(), o1 = actx.createOscillator(), o2 = actx.createOscillator();
+      o1.frequency.value = 440; o2.frequency.value = 480; g.gain.value = 0; o1.connect(g); o2.connect(g); g.connect(actx.destination); o1.start(); o2.start();
+      var cycle = function () { var t = actx.currentTime; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.12, t + 0.03); g.gain.setValueAtTime(0.12, t + 0.4); g.gain.linearRampToValueAtTime(0, t + 0.43); g.gain.setValueAtTime(0, t + 0.6); g.gain.linearRampToValueAtTime(0.12, t + 0.63); g.gain.setValueAtTime(0.12, t + 1.0); g.gain.linearRampToValueAtTime(0, t + 1.03); };
+      cycle(); rb = { g: g, o1: o1, o2: o2, t: setInterval(cycle, 3000) };
+    } catch (e) {}
+  }
+  function stage(n, txt) {
+    var st = m.querySelectorAll('.cw-steps li'); for (var i = 0; i < st.length; i++) st[i].className = i < n ? 'done' : i === n ? 'now' : '';
+    var h = m.querySelector('#cw-status'); if (h && txt) h.textContent = txt;
+  }
   function dial(name, topic) {
-    view('<div class="cw-ring"><span></span><span></span><span></span></div><h2>Calling the team…</h2><p>Please allow the microphone so we can hear you.</p><button type="button" class="cw-end">Hang up</button><button type="button" class="cw-link" id="cw-leave" hidden>Leave a voice message instead</button>');
+    view('<div class="cw-ring"><span></span><span></span><span></span></div><h2 id="cw-status">Connecting your call…</h2><p class="cw-sub" id="cw-detail">Please allow the microphone so the team can hear you.</p>'
+      + '<ol class="cw-steps"><li class="now">Connecting</li><li>Ringing the team</li><li>Talking</li></ol>'
+      + '<div class="cw-prog" aria-hidden="true"><span id="cw-bar"></span></div><p class="cw-clock" id="cw-clock">0:00</p>'
+      + '<button type="button" class="cw-end">Hang up</button><button type="button" class="cw-link" id="cw-leave" hidden>Leave a voice message instead</button>'
+      + '<p class="cw-trust">🔒 Free, private call from your browser · If we can’t pick up, leave a message and we’ll call you back within one business day.</p>');
     m.querySelector('.cw-end').onclick = close;
     m.querySelector('#cw-leave').onclick = function () { tx({ t: 'leave' }); };
     // Phones only allow sound and recording that start from a tap, so unlock them now.
@@ -45,11 +66,20 @@
     else go();
   }
   function handle(d) {
-    if (d.t === 'ringing') { var p = m.querySelector('p'); if (p) p.textContent = 'Ringing the Maple Journey team…'; setTimeout(function () { var l = m.querySelector('#cw-leave'); if (l && mode === '') l.hidden = false; }, 6000); }
+    if (d.t === 'ringing') {
+      stage(1, 'Ringing Maple Journey…'); var dt = m.querySelector('#cw-detail'); if (dt) dt.textContent = 'We’re ringing the team now. Please stay on the line.';
+      ringback(true); var t0r = Date.now(); clearInterval(tick);
+      tick = setInterval(function () { var s = Math.floor((Date.now() - t0r) / 1000), c = m.querySelector('#cw-clock'); if (c) c.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); var bar = m.querySelector('#cw-bar'); if (bar && vmWait) bar.style.width = Math.min(100, (Date.now() - t0r) / (vmWait * 10)) + '%'; }, 250);
+      setTimeout(function () { var l = m.querySelector('#cw-leave'); if (l && mode === '') l.hidden = false; }, 6000);
+    }
+    else if (d.t === 'rung') {
+      vmWait = d.waitS || 28; var dt2 = m.querySelector('#cw-detail');
+      if (dt2) dt2.textContent = d.team ? (d.team === 1 ? 'A team member’s phone is ringing.' : d.team + ' team members’ phones are ringing.') + ' Please stay on the line.' : 'The team is away from their desks right now. In a few seconds you can leave a voice message and we’ll call you back.';
+    }
     else if (d.t === 'voicemail') { voicemail(d); }
     else if (d.t === 'answered') {
-      mode = 'live'; t0 = Date.now();
-      view('<div class="cw-ic live">🟢</div><h2>Connected with ' + esc(d.agent) + '</h2><p class="cw-time">00:00</p><div class="cw-row"><button type="button" class="cw-mute">Mute</button><button type="button" class="cw-end">Hang up</button></div>' + (stream ? '' : '<p class="cw-small">Your microphone is off, so they can’t hear you. Allow it in your browser and call again, or use WhatsApp.</p>'));
+      ringback(false); clearInterval(tick); mode = 'live'; t0 = Date.now();
+      view('<div class="cw-av">' + esc(String(d.agent || '?').charAt(0)) + '</div><p class="cw-live"><span></span>Connected</p><h2>You’re talking with ' + esc(d.agent) + '</h2><p class="cw-sub">from Maple Journey Technologies</p><p class="cw-time">00:00</p><div class="cw-row"><button type="button" class="cw-mute">Mute</button><button type="button" class="cw-end">Hang up</button></div>' + (stream ? '' : '<p class="cw-small">Your microphone is off, so they can’t hear you. Allow it in your browser and call again, or use WhatsApp.</p>'));
       m.querySelector('.cw-end').onclick = close;
       m.querySelector('.cw-mute').onclick = function (e) { var tr = stream && stream.getAudioTracks()[0]; if (!tr) return; tr.enabled = !tr.enabled; e.target.textContent = tr.enabled ? 'Mute' : 'Unmute'; };
       tick = setInterval(function () { var s = Math.round((Date.now() - t0) / 1000), el = m.querySelector('.cw-time'); if (el) el.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }, 1000);
@@ -64,7 +94,7 @@
       else if (x.candidate) pc.addIceCandidate(x.candidate).catch(function () {});
     }
     else if (d.t === 'ai-mode') {
-      mode = 'ai';
+      ringback(false); clearInterval(tick); mode = 'ai';
       view('<div class="cw-ic">🤖</div><h2>Our assistant is answering</h2><p class="cw-sub">The team is busy, so our virtual assistant will help and pass your message on.</p><div class="cw-log" id="cw-log"></div><p class="cw-mic" id="cw-mic">' + (SR ? '🎙️ Speak after it finishes talking' : 'Type your answer below') + '</p><form class="cw-type" id="cw-type"><input class="cw-in" id="cw-text" maxlength="600" placeholder="Or type here…" autocomplete="off"><button type="submit">Send</button></form><button type="button" class="cw-end">End call</button>');
       m.querySelector('.cw-end').onclick = close;
       m.querySelector('#cw-type').onsubmit = function (e) { e.preventDefault(); var i = m.querySelector('#cw-text'), v = i.value.trim(); if (!v) return; i.value = ''; line('you', v); stopListening(); tx({ t: 'typed', text: v }); };
@@ -77,7 +107,7 @@
   var ANDROID = /Android/i.test(navigator.userAgent); // speech recognition takes over the microphone there
   function mmss(s) { return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
   function voicemail(d) {
-    mode = 'vm'; vm = { id: d.id, token: d.token, maxS: d.maxS || 180, chunks: [], rate: 48000, text: '', interim: '', recording: false, sending: false };
+    ringback(false); clearInterval(tick); mode = 'vm'; vm = { id: d.id, token: d.token, maxS: d.maxS || 180, chunks: [], rate: 48000, text: '', interim: '', recording: false, sending: false };
     if (!stream) return vmTyped(d, 'Your microphone is off, so please type your message instead.');
     view('<div class="vm"><div class="vm-badge" aria-hidden="true"><span class="vm-dot"></span>Voice message</div><h2>Nobody could pick up</h2><p class="vm-greet" id="vm-greet">' + esc(d.greeting) + '</p>'
       + '<div class="vm-stage" id="vm-stage"><div class="vm-wave" id="vm-wave" aria-hidden="true">' + new Array(24).join('<i></i>') + '<i></i></div><p class="vm-state" id="vm-state">🔊 Playing the greeting…</p><p class="vm-time" id="vm-time">0:00</p></div>'

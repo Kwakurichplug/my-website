@@ -1318,3 +1318,42 @@ html.ph-lock,html.ph-lock body{overflow:hidden}
 .ph-in{z-index:2147483000}
 html.ph-lock .tour-shade,html.ph-lock .tour-ring,html.ph-lock .tour-pop,html.ph-lock .tour-help{display:none!important}
 .ph-box{z-index:2147482000}
+
+/* ===== Portal on iPhone: nothing hidden under the clock, notch, home bar or tab bar ===== */
+body.admin .adm-bar{padding-top:env(safe-area-inset-top)}
+body.admin .wrap{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+body.admin main#main{padding-bottom:calc(120px + env(safe-area-inset-bottom))!important}
+.ph-box{top:calc(14px + env(safe-area-inset-top))}
+@media (max-width:700px){
+  /* every counter visible: a tidy grid instead of a sideways strip */
+  body.admin .stats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;gap:8px}
+  body.admin .stat{min-width:0;padding:10px 12px}
+  body.admin .stat .label{font-size:10.5px;letter-spacing:.04em;white-space:normal;line-height:1.2}
+  body.admin .stat b{font-size:22px}
+  body.admin .tour-help{bottom:calc(84px + env(safe-area-inset-bottom));width:38px;height:38px;font-size:17px;opacity:.9}
+  body.admin .ph-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:360px){body.admin .stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){
+  .ph-box{left:12px;right:12px;transform:none;width:auto;flex-wrap:wrap;padding:16px;border-radius:22px}
+  .ph-box .ph-txt b{font-size:18px}.ph-box .ph-txt span{font-size:14px}
+  .ph-box .ph-ico{font-size:28px}
+  .ph-box .ph-btns{width:100%;display:flex;gap:10px}
+  .ph-box .ph-btns>*{flex:1;min-height:54px;font-size:16px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+  .ph-box.live .ph-time{font:700 26px var(--head);color:#fff}
+}
+
+/* ===== Call widget: clear ringing progress ===== */
+.cw-steps{list-style:none;display:flex;justify-content:center;gap:6px;margin:4px 0 14px;padding:0;font:600 12px/1 var(--body);color:#8A909C}
+.cw-steps li{display:flex;align-items:center;gap:6px}
+.cw-steps li+li::before{content:'';width:18px;height:2px;background:#D8DBE0;border-radius:2px;margin-right:2px}
+.cw-steps li.now{color:#006B3F}.cw-steps li.done{color:#1D1F26}
+.cw-steps li.now::after{content:'';width:6px;height:6px;border-radius:50%;background:#34C759;animation:ph-in-ping 1.4s infinite}
+.cw-prog{height:6px;border-radius:6px;background:#EEF0F2;overflow:hidden;margin:2px 0 6px}
+.cw-prog span{display:block;height:100%;width:0;background:linear-gradient(90deg,#34C759,#006B3F);border-radius:6px;transition:width .25s linear}
+.cw-clock{font:700 15px var(--head)!important;color:#1D1F26!important;font-variant-numeric:tabular-nums;margin:0 0 10px!important}
+.cw-trust{font-size:12.5px!important;color:#6B7280!important;margin:14px 0 0!important;line-height:1.45!important}
+.cw-av{width:84px;height:84px;margin:6px auto 10px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#2FB566,#006B3F);color:#fff;font:800 34px/1 var(--head);box-shadow:0 12px 30px -10px rgba(0,107,63,.6)}
+.cw-live{display:inline-flex;align-items:center;gap:6px;font:700 12px/1 var(--body)!important;letter-spacing:.08em;text-transform:uppercase;color:#006B3F!important;margin:0 0 4px!important}
+.cw-live span{width:8px;height:8px;border-radius:50%;background:#34C759;animation:ph-in-ping 1.4s infinite}
+.cw-card #cw-status{font-size:24px}
