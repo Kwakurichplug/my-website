@@ -97,16 +97,16 @@ function mailBanner(user) {
   return '';
 }
 
-function leads({ rows, stats, view, status, q, who, user, storeKind, flash }) {
+function leads({ rows, stats, view, status, q, who, user, storeKind, flash, spamN = 0 }) {
   const own = T.isOwner(user);
   const sCount = k => (stats.byStatus[k] || 0);
   const overdue = rows.filter(T.isOverdue).length;
   const people = T.active();
-  const title = view === 'all' ? 'All leads' : 'My queue';
+  const title = view === 'spam' ? 'Spam' : view === 'all' ? 'All leads' : 'My queue';
   return shell({ title, user, active: view === 'all' ? 'all' : 'mine', body: html`
-<div class="sec-head" style="margin-bottom:20px"><div class="stack" style="gap:4px">${view === 'all' ? html`<h1 class="adm-h1">All leads</h1><p class="muted" style="margin:0">Every lead, from every form.</p>` : html`<p class="adm-date" id="adm-date"></p><h1 class="adm-h1" data-tour="greet"><span id="adm-greet">Welcome back</span>, ${firstName(user.name)}</h1><p class="muted" style="margin:0">${overdue ? html`<b class="txt-red">${overdue} overdue</b> · ` : ''}${sCount('NEW')} new · ${rows.length} in your queue</p>
+<div class="sec-head" style="margin-bottom:20px"><div class="stack" style="gap:4px">${view === 'spam' ? html`<h1 class="adm-h1">Spam</h1><p class="muted" style="margin:0">Caught by the spam filter: fake “Google index” offers, SEO pitches and lookalike senders. Nobody was alerted and no reply was sent. Open one and tap <b>Not spam</b> if it’s real.</p>` : view === 'all' ? html`<h1 class="adm-h1">All leads</h1><p class="muted" style="margin:0">Every lead, from every form.</p>` : html`<p class="adm-date" id="adm-date"></p><h1 class="adm-h1" data-tour="greet"><span id="adm-greet">Welcome back</span>, ${firstName(user.name)}</h1><p class="muted" style="margin:0">${overdue ? html`<b class="txt-red">${overdue} overdue</b> · ` : ''}${sCount('NEW')} new · ${rows.length} in your queue</p>
 <script>(function(){var d=new Date(),h=d.getHours();document.getElementById('adm-greet').textContent=h<5?'Good evening':h<12?'Good morning':h<17?'Good afternoon':'Good evening';document.getElementById('adm-date').textContent=d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});})();</script>`}</div>
-<div style="display:flex;gap:12px;flex-wrap:wrap">${own ? html`<a class="btn btn-outline only-phone" href="${view === 'all' ? '/admin' : '/admin?view=all'}">${view === 'all' ? 'My queue' : 'All leads'}</a>` : ''}<form method="post" action="/admin/email-test"><button class="btn btn-outline" type="submit">Send test email</button></form>${own ? html`<a class="btn btn-outline" href="/admin/leads.csv">Export CSV</a>` : ''}</div></div>
+<div style="display:flex;gap:12px;flex-wrap:wrap">${own && view !== 'spam' ? html`<a class="btn btn-outline" href="/admin?view=spam">Spam${spamN ? html` <span class="spam-n">${spamN}</span>` : ''}</a>` : own && view === 'spam' ? html`<a class="btn btn-outline" href="/admin?view=all">← All leads</a>` : ''}${own ? html`<a class="btn btn-outline only-phone" href="${view === 'all' ? '/admin' : '/admin?view=all'}">${view === 'all' ? 'My queue' : 'All leads'}</a>` : ''}<form method="post" action="/admin/email-test"><button class="btn btn-outline" type="submit">Send test email</button></form>${own ? html`<a class="btn btn-outline" href="/admin/leads.csv">Export CSV</a>` : ''}</div></div>
 ${flashBox(flash)}<div class="push-nudge" id="push-nudge" hidden><span aria-hidden="true">🔔</span><p data-nudge-text></p><a class="btn btn-primary btn-sm" href="/admin/notifications">Turn on</a><button type="button" class="linkish" data-nudge-close aria-label="Dismiss">Not now</button></div>${mailBanner(user)}
 ${storeKind === 'file' ? html`<p class="notice bad" style="margin-bottom:20px">Development mode: data is saved to a local file.</p>` : ''}
 <div class="stats" style="margin-bottom:24px">
@@ -178,11 +178,12 @@ function leadDetail({ lead, notes, user, flash, quotes = [], pricer = null }) {
   const P = require('../lib/smtp-pool');
   const sendsFrom = require('../lib/mail').sharedMode() ? `${company.email} as “${firstName(user.name)} at Maple Journey”` : user.mailbox && P.mailboxStatus(user.mailbox) === 'ok' ? user.mailbox : `${(P.accounts()[0] || {}).user || 'the shared address'} (replies come to ${user.mailbox || user.email})`;
   return shell({ title: `${L.ref ? L.ref + ' · ' : ''}${L.name}`, user, page: 'lead', active: own && L.assigned_to !== user.email ? 'all' : 'mine', body: html`
-<p style="margin-bottom:12px"><a href="${own && L.assigned_to !== user.email ? '/admin?view=all' : '/admin'}">← Back</a></p>
+<p style="margin-bottom:12px"><a href="${L.spam ? '/admin?view=spam' : own && L.assigned_to !== user.email ? '/admin?view=all' : '/admin'}">← Back</a></p>
 ${flashBox(flash)}
+${L.spam ? html`<div class="spam-bar"><div><b>🚫 Marked as spam</b><span>Nobody was alerted and no reply was sent. Don’t click links in it or reply.</span></div>${own ? html`<form method="post" action="/admin/leads/${L.id}/notspam"><button class="btn btn-outline btn-sm">Not spam: move to the queue</button></form>` : ''}</div>` : ''}
 <div class="sec-head" style="margin-bottom:24px"><div class="stack" style="gap:6px"><p class="muted" style="margin:0;font-weight:600">${L.ref || ''} · ${T.TYPE_LABEL[L.type] || label(L.type)}</p><h1 style="font-size:26px">${L.name}${L.company ? html`<span class="muted" style="font-weight:600">, ${L.company}</span>` : ''}</h1>
 <p style="margin:0"><span class="status ${L.status}">${label(L.status)}</span>${T.isOverdue(L) ? html` <span class="status OVERDUE">Overdue</span>` : ''} <span class="muted">· Assigned to <b>${L.assigned_to ? nameOf(L.assigned_to) : 'nobody'}</b></span></p></div>
-<div class="btns"><a class="btn btn-outline" href="mailto:${L.email}">Email</a>${wa ? html`<a class="btn btn-outline" href="https://wa.me/${wa}" rel="noopener">WhatsApp</a><a class="btn btn-outline" href="tel:+${wa}">Call</a>` : ''}</div></div>
+<div class="btns">${!L.spam ? html`<form method="post" action="/admin/leads/${L.id}/spam" onsubmit="return confirm('Move this to Spam? Nobody will be alerted about it again.')"><button class="btn btn-outline">🚫 Spam</button></form>` : ''}<a class="btn btn-outline" href="mailto:${L.email}">Email</a>${wa ? html`<a class="btn btn-outline" href="https://wa.me/${wa}" rel="noopener">WhatsApp</a><a class="btn btn-outline" href="tel:+${wa}">Call</a>` : ''}</div></div>
 <div class="grid lead-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;align-items:start">
 <div class="stack" style="gap:24px">
 <div class="card o-msg" data-tour="msg"><h2 style="font-size:20px">${L.type === 'CONTACT' ? 'Message' : L.type === 'CAREERS' ? 'Application' : 'Brief'}</h2><p style="white-space:pre-wrap">${L.description || '—'}</p></div>

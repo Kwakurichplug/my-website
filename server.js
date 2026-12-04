@@ -371,10 +371,10 @@ async function handle(req, res) {
       if (nm && storeReady) { const n = await store.getNotification(user.email, nm[1]); if (n) { await store.markRead(user.email, n.id); return redirect(res, /^\/admin\//.test(n.link) ? n.link : '/admin/notifications'); } }
       if (p === '/admin') {
         const status = STATUSES.includes(q.status) ? q.status : '';
-        const view = own && q.view === 'all' ? 'all' : 'mine';
-        const who = view === 'all' ? str(q.who, 200) : user.email;
-        const [rows, stats] = await Promise.all([store.listLeads({ status, q: str(q.q, 100), assigned: who }), store.stats({ assigned: view === 'all' ? '' : user.email })]);
-        return sendHtml(req, res, A.leads({ rows, stats, view, status, q: q.q, who, user, storeKind: store.kind, flash: str(q.flash, 300) }), 200, nc);
+        const view = own && q.view === 'spam' ? 'spam' : own && q.view === 'all' ? 'all' : 'mine';
+        const who = view === 'all' ? str(q.who, 200) : view === 'spam' ? '' : user.email;
+        const [rows, stats, spamN] = await Promise.all([store.listLeads({ status, q: str(q.q, 100), assigned: who, spam: view === 'spam' }), store.stats({ assigned: view === 'mine' ? user.email : '' }), own ? store.spamCount() : 0]);
+        return sendHtml(req, res, A.leads({ rows, stats, view, status, q: q.q, who, user, storeKind: store.kind, flash: str(q.flash, 300), spamN }), 200, nc);
       }
       if (p === '/admin/settings/signature') return send(req, res, 200, A.signaturePage({ user }), 'text/html; charset=utf-8', nc);
       if (p === '/admin/settings') return sendHtml(req, res, A.settings({ user, flash: str(q.flash, 300), error: str(q.error, 300) }), 200, nc);
@@ -508,6 +508,17 @@ async function handle(req, res) {
       // Never lose an enquiry: if the database can't take it, log the full lead (Railway
       // keeps deploy logs) and still try the email alert. The visitor sees normal success.
       if (storeReady) lead.assigned_to = T.routeFor(lead.type) || undefined;
+      // Spam (fake "Google index" offers, SEO pitches, lookalike senders): kept for the owner to
+      // check in Spam, but no alerts, no team email and no auto-reply that confirms our address.
+      const sp = require('./lib/spam').check(lead);
+      if (sp.spam && storeReady) {
+        lead.spam = true; lead.assigned_to = (T.owner() || {}).email || lead.assigned_to;
+        try { const s1 = await store.createLead(lead); await store.addNote(s1.id, 'Caught by the spam filter: ' + sp.reasons.join('; ') + '. No alerts or emails were sent.', 'Website', 'status_change'); }
+        catch (e) { console.error('[spam] save failed', e.message); }
+        console.log(`[spam] ${lead.type} from ${lead.email}: ${sp.reasons.join('; ')}`);
+        const to0 = lead.type === 'EVENT' ? `/events/${lead.event_slug}?sent=1` : ({ CONTACT: '/contact?sent=1', CAREERS: '/careers?sent=1', PROFILE: '/company-profile?sent=1' }[lead.type] || '/thank-you');
+        return wantsJson ? send(req, res, 200, JSON.stringify({ ok: true, redirect: to0 }), 'application/json') : redirect(res, to0);
+      }
       let saved;
       try { saved = await store.createLead(lead); }
       catch (e) {
@@ -707,6 +718,22 @@ async function handle(req, res) {
         return redirect(res, '/admin/phone?f=voicemail', 303);
       }
       const M = require('./lib/mail');
+      const sm = p.match(/^\/admin\/leads\/([a-f0-9]{24})\/(spam|notspam)$/);
+      if (sm) {
+        await readBody(req, 1024).catch(() => ({})); const d = await store.getLead(sm[1]);
+        if (!d || !T.canSee(user, d.lead)) return sendHtml(req, res, P.notFound(), 404);
+        if (sm[2] === 'spam') {
+          await store.setLeadFields(d.lead.id, { spam: true, assigned_to: (T.owner() || {}).email || d.lead.assigned_to });
+          await store.addNote(d.lead.id, `Marked as spam by ${user.name}.`, user.name, 'status_change');
+          return redirect(res, '/admin?flash=' + encodeURIComponent(`Moved ${d.lead.name} to Spam. Nobody will be alerted about it again.`), 303);
+        }
+        if (!own) return sendHtml(req, res, P.notFound(), 404);
+        const to = T.routeFor(d.lead.type) || user.email;
+        await store.setLeadFields(d.lead.id, { spam: false, assigned_to: to });
+        await store.addNote(d.lead.id, `Not spam: moved back to the queue by ${user.name}.`, user.name, 'status_change');
+        if (to !== user.email) await notify([to], { kind: 'lead_new', link: `/admin/leads/${d.lead.id}`, title: `New enquiry: ${d.lead.name}`, body: `${d.lead.ref ? d.lead.ref + ' · ' : ''}Released from the spam filter by ${firstName(user.name)}.` });
+        return redirect(res, `/admin/leads/${d.lead.id}?flash=` + encodeURIComponent('Back in the queue. ' + (to !== user.email ? 'The assignee has been alerted.' : '')), 303);
+      }
       const m = p.match(/^\/admin\/leads\/([a-f0-9]{24})\/(status|notes|reply|assign)$/);
       if (m) {
         const [, lid, action] = m; const b = await readBody(req, 32 * 1024);
