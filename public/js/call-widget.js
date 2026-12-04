@@ -143,10 +143,15 @@
     view('<div class="vm"><div class="vm-badge" aria-hidden="true"><span class="vm-dot"></span>Voice message</div><h2>Nobody could pick up</h2><p class="vm-greet" id="vm-greet">' + esc(d.greeting) + '</p>'
       + '<div class="vm-stage" id="vm-stage"><div class="vm-wave" id="vm-wave" aria-hidden="true">' + new Array(24).join('<i></i>') + '<i></i></div><p class="vm-state" id="vm-state">🔊 Playing the greeting…</p><p class="vm-time" id="vm-time">0:00</p></div>'
       + '<div class="vm-said" id="vm-said" hidden><p class="vm-lab">What we’re hearing</p><p class="vm-text" id="vm-text"></p></div>'
+      + '<label class="cw-l" for="vm-who">Your phone or email <span>(so we can call you back)</span></label><input id="vm-who" class="cw-in" maxlength="200" autocomplete="tel" inputmode="email" placeholder="e.g. +1 416 555 0134 or you@email.com"><p class="vm-note" id="vm-who-err" hidden>Please add your phone number or email so we can get back to you.</p>'
       + '<button type="button" class="cw-go" id="vm-send" disabled>Send message</button><div class="cw-row"><button type="button" class="cw-mute" id="vm-redo" disabled>Start again</button><button type="button" class="cw-mute" id="vm-type">Type instead</button></div>'
       + (d.ai ? '<button type="button" class="cw-link" id="vm-ai">Chat with our assistant instead</button>' : '')
       + '<button type="button" class="cw-link danger" id="vm-cancel">Hang up without a message</button></div>');
-    m.querySelector('#vm-send').onclick = function () { vmSend(false); };
+    m.querySelector('#vm-send').onclick = function () {
+      var w = m.querySelector('#vm-who'), c = w.value.trim();
+      if (!reachable(c)) { m.querySelector('#vm-who-err').hidden = false; w.focus(); return; }
+      tx({ t: 'vm-contact', contact: c }); vmSend(false);
+    };
     m.querySelector('#vm-redo').onclick = function () { vmStop(true); vm.chunks = []; vm.text = ''; vm.interim = ''; vmShowText(); beep(vmRecord); };
     m.querySelector('#vm-type').onclick = function () { vmStop(true); vmTyped(d, ''); };
     m.querySelector('#vm-cancel').onclick = function () { vmStop(true); vm = null; mode = ''; tx({ t: 'hangup' }); cleanup(); m.hidden = true; document.body.style.overflow = ''; };
@@ -294,10 +299,13 @@
     m.querySelector('#vm-cancel').onclick = function () { vm = null; mode = ''; tx({ t: 'hangup' }); cleanup(); m.hidden = true; document.body.style.overflow = ''; };
     m.querySelector('#vm-form').onsubmit = function (e) {
       e.preventDefault(); var t = m.querySelector('#vm-msg').value.trim(), c = m.querySelector('#vm-contact').value.trim(); if (!t || !c) return;
+      if (!reachable(c)) { var ci = m.querySelector('#vm-contact'); ci.setCustomValidity('Please enter a phone number or email address.'); ci.reportValidity(); ci.oninput = function () { ci.setCustomValidity(''); }; return; }
       mode = 'vm-sent'; if (vm) vm.sending = true; tx({ t: 'vm-typed', text: t, contact: c }); sent();
     };
     setTimeout(function () { var a = m.querySelector('#vm-msg'); if (a) a.focus(); }, 50);
   }
+  // A real way to reach them: an email address, or a phone number with at least 7 digits.
+  function reachable(c) { c = String(c || ''); return /[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(c) || c.replace(/\D/g, '').length >= 7; }
   function sent() {
     if (m.querySelector('#vm-done')) return;
     cleanup();

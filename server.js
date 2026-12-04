@@ -898,7 +898,7 @@ const CALLS = require('./lib/calls').attach(server, {
     const back = c.returning && c.returning.count ? ' · returning caller' : '';
     const to = T.active().map(u => u.email);
     // The bell list in the portal (no extra push: the call alert below is the push).
-    await store.addNotifications(to.map(user_email => ({ user_email, kind: 'call', link: '/admin/phone', title: `📞 Incoming call${c.name ? ' from ' + c.name : ''}`, body: `${CALL_TOPIC[c.topic] || 'Website call'}${back}.` }))).catch(() => {});
+    await store.addNotifications(to.map(user_email => ({ user_email, kind: 'call', link: '/admin/phone?call=' + c.id, title: `📞 Incoming call${c.name ? ' from ' + c.name : ''}`, body: `${CALL_TOPIC[c.topic] || 'Website call'}${back}.` }))).catch(() => {});
     ringPhones(c, back);
   },
   onCallState: (c, what, extra = {}) => {
@@ -922,6 +922,15 @@ const CALLS = require('./lib/calls').attach(server, {
     const quality = callQuality(c);
     const logRow = { quality, caller_key: c.callerKey || '', topic: c.topic || '', is_return: !!back, started_at: new Date(ringStart).toISOString(), ended_at: new Date(end).toISOString(), outcome, name: c.name || '', phone: f.phone || '', email: f.email || '', page: c.page || '', agent_email: c.was === 'live' ? c.agent.email : '', talk_s: outcome === 'missed' ? 0 : talk, ring_s: ring, note: outcome === 'missed' ? (c.was === 'ai' ? 'Hung up while the assistant was greeting them' : 'Hung up before anyone answered') : '' };
     if (c.was === 'vm') return saveVoicemail(c, logRow, back);
+    // No way to reach the caller (no phone or email, and not a known customer)? Nothing to follow up,
+    // so it doesn't come in: no alert, no lead, not in the missed list.
+    const known = !!(back && (back.phone || back.email));
+    const gave = spokenContact([f.phone, f.email].filter(Boolean).join(' '));
+    if (outcome !== 'answered' && !known && !gave.phone && !gave.email) {
+      console.log(`[calls] ${outcome} call ${c.id} dropped: no phone or email to reach the caller`);
+      await store.removeNotifications('/admin/phone?call=' + c.id).catch(() => {});
+      return;
+    }
     if (outcome === 'missed') {
       await store.addCall(logRow);
       await notify(T.active().map(u => u.email), { kind: 'call', tag: 'call-' + c.id, link: '/admin/phone?f=missed', title: `Missed call${c.name ? ' from ' + c.name : ''}`, body: logRow.note + '.' });
@@ -1078,12 +1087,14 @@ async function saveVoicemail(c, logRow, back) {
   const STT = require('./lib/transcribe');
   if (hasAudio && STT.configured()) { const t = await STT.transcribe(vm.audio, 'audio/wav'); if (t) { transcript = t; src = 'exact'; } }
   if (!hasAudio && !transcript) {
+    if (!(back && (back.phone || back.email))) { console.log(`[calls] ${c.id} dropped: hung up at the greeting, no way to reach them`); await store.removeNotifications('/admin/phone?call=' + c.id).catch(() => {}); return; }
     await store.addCall({ ...logRow, outcome: 'missed', note: 'Hung up at the voice message greeting' });
     await notify(T.active().map(u => u.email), { kind: 'call', tag: 'call-' + c.id, link: '/admin/phone?f=missed', title: `Missed call${c.name ? ' from ' + c.name : ''}`, body: 'They hung up without leaving a message.' });
     return;
   }
   const got = spokenContact(transcript + ' ' + (vm.contact || ''));
   const phone = got.phone || (back && back.phone) || '', email = got.email || (back && back.email) || '';
+  if (!phone && !email) { console.log(`[voicemail] ${c.id} dropped: no phone or email to reach the caller`); await store.removeNotifications('/admin/phone?call=' + c.id).catch(() => {}); return; }
   const seconds = hasAudio ? vm.seconds || 0 : 0;
   const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   let summary = '';
