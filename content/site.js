@@ -131,19 +131,6 @@ const work = [
     stack: (env.STACK_ULTRABLAZE || '').split(',').map(s => s.trim()).filter(Boolean)
   },
   {
-    slug: 'opustack-pay', name: 'OpusTack Pay', url: 'https://opustack-pay-production.up.railway.app', kind: 'Our product', cover: '/img/work/opustack-desktop.jpg', shots: { desktop: '/img/work/opustack-desktop.jpg', mobile: '/img/work/opustack-mobile.jpg' }, cursor: { x: 9, y: 79 }, status: { bg: '#FFFFFF', ink: '#14161A' },
-    summary: 'Our mobile-money payments service for Ghana. A business sends a payment link, the customer approves the MoMo prompt on their phone, and the money lands in the business\'s balance.',
-    tags: ['Our product', 'Fintech & payments', 'Payment links & API', 'Ghana'],
-    industry: 'Fintech & payments', platform: 'Web app + payments API', country: 'Ghana',
-    services: ['fintech-payment-integration', 'api-integration', 'web-development'],
-    metaTitle: 'OpusTack Pay | Mobile Money Payment Links & API | Maple Journey',
-    metaDesc: 'OpusTack Pay lets businesses in Ghana take MTN MoMo, Telecel Cash and AirtelTigo Money through payment links or an API, with daily payouts.',
-    challenge: 'Small businesses in Ghana sell on WhatsApp and Instagram, and developers build apps that need to take mobile money. Both need a simple way to get paid on the customer\'s phone, without a website or months of paperwork.',
-    built: 'A payments service with two ways in. Shops create a payment link from their phone and share it anywhere. Developers call one API and the customer gets the MoMo prompt. Payments only show as paid once the network confirms them.',
-    features: ['Payment links with a fixed or open amount', 'MTN MoMo, Telecel Cash and AirtelTigo Money', 'Payments API with free test mode', 'Signed webhooks when a payment succeeds', 'Daily payouts to MoMo or bank', 'Dashboard showing who paid and when'],
-    stack: []
-  },
-  {
     slug: 'phaseline-global', name: 'Phaseline Global', url: 'https://phaseline-site-production.up.railway.app', domain: 'phaselineglobalcom.com', kind: 'Client project', cover: '/img/work/phaseline-desktop.jpg', shots: { desktop: '/img/work/phaseline-desktop.jpg', mobile: '/img/work/phaseline-mobile.jpg' }, cursor: { x: 10, y: 79 }, status: { bg: '#0B0D12', ink: '#FFFFFF' },
     summary: 'A booking website for a Toronto mobile car detailing business, with clear package prices, an instant price calculator and day-and-time booking.',
     tags: ['Client project', 'Local services', 'Website & booking', 'Canada'],
