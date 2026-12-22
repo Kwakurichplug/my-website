@@ -215,7 +215,7 @@ const cookieAttrs = `Path=/admin; HttpOnly; SameSite=Strict${PROD ? '; Secure' :
 const DEPLOYED_ON = new Date().toISOString().slice(0, 10);
 function sitemap() {
   const base = S.company.siteUrl;
-  const urls = ['/', '/services', ...S.services.map(s => '/services/' + s.slug), '/work', ...S.work.map(w => '/work/' + w.slug), '/industries', '/process', '/agencies', '/about', '/contact', '/start-a-project', '/careers', '/company-profile', '/locations', ...X.locations.map(l => '/locations/' + l.slug), '/blog', ...X.posts.map(b => '/blog/' + b.slug), ...(PROMO.upcomingEvents().length ? ['/events', ...PROMO.upcomingEvents().map(e => '/events/' + e.slug)] : []), '/privacy', '/terms', '/cookies'];
+  const urls = ['/', '/services', ...S.services.map(s => '/services/' + s.slug), '/work', ...S.work.map(w => '/work/' + w.slug), '/industries', '/process', '/agencies', '/about', '/group', '/contact', '/start-a-project', '/careers', '/company-profile', '/locations', ...X.locations.map(l => '/locations/' + l.slug), '/blog', ...X.posts.map(b => '/blog/' + b.slug), ...(PROMO.upcomingEvents().length ? ['/events', ...PROMO.upcomingEvents().map(e => '/events/' + e.slug)] : []), '/privacy', '/terms', '/cookies'];
   // Real change dates, not today's date on every request.
   // Pages change when we deploy, so use this release's start date (blog posts use their own dates).
   const SITE_UPDATED = DEPLOYED_ON;
@@ -275,6 +275,7 @@ async function handle(req, res) {
     if (p.startsWith('/services/')) { const s = S.services.find(x => x.slug === p.slice(10)); if (s) return pageHtml(req, res, p, () => P.servicePage(s)); }
     if (p === '/work') return pageHtml(req, res, p, () => P.workIndex());
     if (p.startsWith('/work/')) { const w = S.work.find(x => x.slug === p.slice(6)); if (w) return pageHtml(req, res, p, () => P.caseStudy(w)); }
+    if (p === '/group') return pageHtml(req, res, p, () => P.groupPage());
     if (p === '/locations') return pageHtml(req, res, p, () => X.locationsIndex());
     if (p.startsWith('/locations/')) { const l = X.locations.find(x => x.slug === p.slice(11)); if (l) return pageHtml(req, res, p, () => X.locationPage(l)); }
     if (p === '/blog') { const cat = typeof q.category === 'string' ? q.category.slice(0, 60) : ''; return pageHtml(req, res, p + '?' + cat, () => X.blogIndex(cat)); }

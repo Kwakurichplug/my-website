@@ -25,6 +25,17 @@ const company = {
   gaId: env.GA_ID || ''
 };
 
+// The parent company. Maple Journey Technologies is its tech side.
+const parent = {
+  name: 'MAPLE JOURNEY INTERNATIONAL LTD',
+  short: 'Maple Journey International',
+  line: 'The parent company behind Maple Journey Technologies and every product we build and run.',
+  companies: [
+    { name: 'Maple Journey Technologies', role: 'Software, apps, AI and marketing', text: 'Our tech company. It builds websites, apps, payments and AI for businesses worldwide, and runs the group\'s own products.', href: '/', label: 'maplejourney.tech' },
+    { name: 'Journey Visa Hub', role: 'Immigration help', text: 'Our immigration assistant app, starting with Canadian visitor visas for Ghanaians.', soon: true }
+  ]
+};
+
 const groups = [
   { id: 'build', name: 'Build', line: 'Software, apps and platforms that work on day one and keep working as you grow.', card: 'Custom software, websites, mobile apps, e-commerce, payments, APIs and bots.' },
   { id: 'design', name: 'Design', line: 'Clear interfaces and strong brands, agreed with you before we write code.', card: 'UI/UX, branding and prototypes people understand at first glance.' },
@@ -93,7 +104,7 @@ const team = [
 
 const work = [
   {
-    slug: 'surepay', name: 'SurePay', url: 'https://surepayghana.com', cover: '/img/work/surepay-og.jpg', shots: { desktop: '/img/work/surepay-desktop.jpg', mobile: '/img/work/surepay-mobile.jpg' }, cursor: { x: 19, y: 57 }, status: { bg: '#FFFFFF', ink: '#14161A' },
+    slug: 'surepay', name: 'SurePay', kind: 'Our product', url: 'https://surepayghana.com', cover: '/img/work/surepay-og.jpg', shots: { desktop: '/img/work/surepay-desktop.jpg', mobile: '/img/work/surepay-mobile.jpg' }, cursor: { x: 19, y: 57 }, status: { bg: '#FFFFFF', ink: '#14161A' },
     pilot: 'Pilot · Launching December 2026', linkLabel: 'Preview the pilot',
     summary: 'Our mobile-money escrow platform, now in its pilot phase and launching in December 2026. It holds the buyer\'s payment until delivery is confirmed, so buyers and sellers can trade with confidence.',
     tags: ['Pilot project', 'Fintech & payments', 'Payments integration', 'Ghana'],
@@ -107,7 +118,7 @@ const work = [
     stack: (env.STACK_SUREPAY || '').split(',').map(s => s.trim()).filter(Boolean)
   },
   {
-    slug: 'ultra-blaze', name: 'Ultra Blaze', url: 'https://ultrablaze.store', cover: '/img/work/ultrablaze-og.jpg', shots: { desktop: '/img/work/ultrablaze-desktop.jpg', mobile: '/img/work/ultrablaze-mobile.jpg' }, cursor: { x: 16, y: 74 }, status: { bg: '#D74F03', ink: '#FFFFFF' },
+    slug: 'ultra-blaze', name: 'Ultra Blaze', kind: 'Our product', url: 'https://ultrablaze.store', cover: '/img/work/ultrablaze-og.jpg', shots: { desktop: '/img/work/ultrablaze-desktop.jpg', mobile: '/img/work/ultrablaze-mobile.jpg' }, cursor: { x: 16, y: 74 }, status: { bg: '#D74F03', ink: '#FFFFFF' },
     summary: 'A GTA delivery store with its own Telegram ordering bot. Customers order on the site or in chat, and it comes to their door.',
     tags: ['E-commerce & delivery', 'Online store', 'Telegram bot', 'Canada'],
     industry: 'E-commerce & delivery', platform: 'Online store + Telegram bot', country: 'Canada',
@@ -118,9 +129,61 @@ const work = [
     built: 'One store with two ways in: a fast website with checkout, and a Telegram bot that lets regulars reorder without leaving the chat. Both feed the same order dashboard, so nothing gets missed.',
     features: ['Online store with product catalogue and checkout', 'Telegram bot for browsing and ordering in chat', 'Order notifications for the store team', 'Admin dashboard for products and orders', 'Order tracking for customers', 'Brand identity and logo'],
     stack: (env.STACK_ULTRABLAZE || '').split(',').map(s => s.trim()).filter(Boolean)
+  },
+  {
+    slug: 'opustack-pay', name: 'OpusTack Pay', url: 'https://opustack-pay-production.up.railway.app', kind: 'Our product', cover: '/img/work/opustack-desktop.jpg', shots: { desktop: '/img/work/opustack-desktop.jpg', mobile: '/img/work/opustack-mobile.jpg' }, cursor: { x: 9, y: 79 }, status: { bg: '#FFFFFF', ink: '#14161A' },
+    summary: 'Our mobile-money payments service for Ghana. A business sends a payment link, the customer approves the MoMo prompt on their phone, and the money lands in the business\'s balance.',
+    tags: ['Our product', 'Fintech & payments', 'Payment links & API', 'Ghana'],
+    industry: 'Fintech & payments', platform: 'Web app + payments API', country: 'Ghana',
+    services: ['fintech-payment-integration', 'api-integration', 'web-development'],
+    metaTitle: 'OpusTack Pay | Mobile Money Payment Links & API | Maple Journey',
+    metaDesc: 'OpusTack Pay lets businesses in Ghana take MTN MoMo, Telecel Cash and AirtelTigo Money through payment links or an API, with daily payouts.',
+    challenge: 'Small businesses in Ghana sell on WhatsApp and Instagram, and developers build apps that need to take mobile money. Both need a simple way to get paid on the customer\'s phone, without a website or months of paperwork.',
+    built: 'A payments service with two ways in. Shops create a payment link from their phone and share it anywhere. Developers call one API and the customer gets the MoMo prompt. Payments only show as paid once the network confirms them.',
+    features: ['Payment links with a fixed or open amount', 'MTN MoMo, Telecel Cash and AirtelTigo Money', 'Payments API with free test mode', 'Signed webhooks when a payment succeeds', 'Daily payouts to MoMo or bank', 'Dashboard showing who paid and when'],
+    stack: []
+  },
+  {
+    slug: 'phaseline-global', name: 'Phaseline Global', url: 'https://phaseline-site-production.up.railway.app', domain: 'phaselineglobalcom.com', kind: 'Client project', cover: '/img/work/phaseline-desktop.jpg', shots: { desktop: '/img/work/phaseline-desktop.jpg', mobile: '/img/work/phaseline-mobile.jpg' }, cursor: { x: 10, y: 79 }, status: { bg: '#0B0D12', ink: '#FFFFFF' },
+    summary: 'A booking website for a Toronto mobile car detailing business, with clear package prices, an instant price calculator and day-and-time booking.',
+    tags: ['Client project', 'Local services', 'Website & booking', 'Canada'],
+    industry: 'Automotive services', platform: 'Website with booking', country: 'Canada',
+    services: ['web-development', 'seo', 'ui-ux-design'],
+    metaTitle: 'Phaseline Global | Mobile Car Detailing Website | Maple Journey',
+    metaDesc: 'How we built the Phaseline Global website: package prices, an instant price calculator and booking for a Toronto mobile car detailer.',
+    challenge: 'A mobile detailer wins work when people can see a fair price and book a time in under a minute, from their phone, without calling around.',
+    built: 'A fast site that shows every package and price up front, works out a starting price in seconds, and lets customers pick a day and arrival time. Area pages help it get found across Toronto.',
+    features: ['Package and price cards for every vehicle size', 'Instant price calculator with add-ons', 'Day and arrival-time booking form', 'Call and Book buttons fixed on phones', 'Service and area pages for search'],
+    stack: []
+  },
+  {
+    slug: 'flocker', name: 'Flocker', url: 'https://web-production-74543cf0.up.railway.app', kind: 'Client project', cover: '/img/work/flocker-desktop.jpg', shots: { desktop: '/img/work/flocker-desktop.jpg', mobile: '/img/work/flocker-mobile.jpg' }, cursor: { x: 41, y: 59 }, status: { bg: '#0E0D0D', ink: '#FFFFFF' },
+    summary: 'A portfolio and booking site for black-and-grey tattoo artist Flocker, with a turning wall of his work, short tattoo clips and a three-step booking form.',
+    tags: ['Client project', 'Creative & portfolio', 'Website & booking'],
+    industry: 'Tattoo art', platform: 'Portfolio website with booking',
+    services: ['web-development', 'ui-ux-design', 'content-video-ads'],
+    metaTitle: 'Flocker | Tattoo Artist Website | Maple Journey',
+    metaDesc: 'How we built a motion website for tattoo artist Flocker: a turning wall of work, tattoo clips and three-step booking.',
+    challenge: 'A tattoo artist is chosen on the strength of his work. Flocker needed a page that shows his pieces the way they look in person and turns that interest into bookings.',
+    built: 'A dark, motion-led site. His name draws itself in, his work turns around a phone playing the making-of clip, and a three-step form takes bookings for his studio, home visits or online designs.',
+    features: ['Animated opening with his signature', 'Turning wall of finished work', 'Swipeable tattoo clips', 'Stencil-to-skin process section', 'Three-step booking form', 'Built to run smoothly on phones'],
+    stack: []
+  },
+  {
+    slug: 'journey-visa-hub', name: 'Journey Visa Hub', url: 'https://web-app-production-cb4ca62d.up.railway.app', domain: 'journeyvisahub.com', kind: 'Our product', soon: true, pilot: 'Coming soon · Early access open', linkLabel: 'Preview the app', cover: '/img/work/jvh-desktop.jpg', shots: { desktop: '/img/work/jvh-desktop.jpg', mobile: '/img/work/jvh-mobile.jpg' }, cursor: { x: 9, y: 78 }, status: { bg: '#FFFFFF', ink: '#14161A' },
+    summary: 'Our visa and study-abroad app for people applying from Ghana, starting with Canadian visitor visas. One profile from your phone becomes a complete, honest file, with every document checked by a person.',
+    tags: ['Coming soon', 'Legal & immigration', 'Web app', 'Ghana'],
+    industry: 'Legal & immigration', platform: 'Web app', country: 'Ghana',
+    services: ['custom-software-development', 'web-development', 'ai-chatbots-assistants'],
+    metaTitle: 'Journey Visa Hub | Visa Applications from Ghana, Coming Soon | Maple Journey',
+    metaDesc: 'Journey Visa Hub is our visa and study-abroad app for people applying from Ghana, starting with Canadian visitor visas. Coming soon.',
+    challenge: 'Visa applicants from Ghana are most often refused for weak ties to home, unclear money and an unclear purpose. Most people build their file from forum lists and guesswork, and many are misled by people who promise a visa.',
+    built: 'An app that turns one profile into a complete file: a checklist made for the trip, letters drafted from the applicant\'s own answers, documents checked by a person, and a screen-by-screen guide to the official website. Canada comes first, then the UK, USA and Australia.',
+    features: ['A document checklist made for each trip', 'Every document checked by a person', 'Purpose letter and travel plan from your own answers', 'Phone photos turned into clean PDFs', 'Questions answered with links to official pages', 'Mobile money payments'],
+    stack: []
   }
 ];
 
 const services = require('./services.json');
 
-module.exports = { company, groups, stops, industries, whys, models, tech, techStack, team, work, services };
+module.exports = { company, parent, groups, stops, industries, whys, models, tech, techStack, team, work, services };

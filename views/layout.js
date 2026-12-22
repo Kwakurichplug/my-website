@@ -4,7 +4,7 @@ const { asset } = require('../lib/assets');
 const PROMO = require('../content/promos');
 const { icon } = require('../lib/icons');
 const { html, raw, jsonLd } = require('../lib/html');
-const { company, groups, services } = require('../content/site');
+const { company, parent, groups, services } = require('../content/site');
 const { locations: locs } = require('../content/locations');
 
 const waLink = (text) => company.whatsapp
@@ -20,6 +20,7 @@ function orgSchema() {
     description: 'Full-service digital studio: custom software, websites, mobile apps, payments, AI and marketing for clients worldwide.',
     areaServed: [{ '@type': 'Place', name: 'Worldwide' }, ...['Ghana', 'Nigeria', 'Kenya', 'South Africa', 'Canada', 'United States', 'United Kingdom'].map(n => ({ '@type': 'Country', name: n })), { '@type': 'Place', name: 'Europe' }],
     knowsAbout: services.map(x => x.short),
+    parentOrganization: { '@type': 'Organization', name: parent.name },
     founder: (require('../content/site').team || []).map(t => ({ '@type': 'Person', name: t.name, ...(t.role ? { jobTitle: t.role } : {}) })) };
   if (company.email) o.email = company.email;
   if (company.whatsappDisplay) {
@@ -89,7 +90,7 @@ function footer() {
         ${SOC.badges(company.socials, 'social-badges on-dark')}
       </div>
       <div><h2 class="foot-h">Services</h2><ul>${groups.map(g => html`<li><a href="/services#${g.id}">${g.name}</a></li>`)}<li><a href="/agencies">For agencies</a></li></ul></div>
-      <div><h2 class="foot-h">Company</h2><ul><li><a href="/about">About</a></li><li><a href="/work">Work</a></li><li><a href="/process">Process</a></li><li><a href="/industries">Industries</a></li><li><a href="/blog">Blog</a></li><li><a href="/careers">Careers</a></li><li><a href="/company-profile">Company profile</a></li><li><a href="/contact">Contact</a></li></ul></div>
+      <div><h2 class="foot-h">Company</h2><ul><li><a href="/about">About</a></li><li><a href="/group">Our group</a></li><li><a href="/work">Work</a></li><li><a href="/process">Process</a></li><li><a href="/industries">Industries</a></li><li><a href="/blog">Blog</a></li><li><a href="/careers">Careers</a></li><li><a href="/company-profile">Company profile</a></li><li><a href="/contact">Contact</a></li></ul></div>
       <div><h2 class="foot-h">Where we work</h2><ul>${locs.map(l => html`<li><a href="/locations/${l.slug}">${l.name}</a></li>`)}<li><a href="/locations">Worldwide →</a></li></ul></div>
       <div><h2 class="foot-h">Contact</h2><ul>
         ${company.email ? html`<li><a class="ci" href="mailto:${company.email}">${icon('send', { badge: false, size: 15 })}${company.email}</a></li>` : ''}
@@ -98,7 +99,7 @@ function footer() {
       </ul></div>
     </div>
     <div class="foot-bottom">
-      <span>© ${year} ${company.name}. All rights reserved.</span>
+      <span>© ${year} ${company.name}. All rights reserved. A <a href="/group">${parent.name}</a> company.</span>
       <span class="btns" style="gap:20px"><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/cookies">Cookies</a></span>
     </div>
   </div>

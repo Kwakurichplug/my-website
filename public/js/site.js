@@ -334,4 +334,20 @@
     }, { threshold: 0.45 });
     els.forEach(function (el) { io.observe(el); });
   } else els.forEach(function (el) { el.classList.add('on'); });
+
+  // ---- Project showcase: swipe on phones, with Previous/Next buttons and arrow keys ----
+  document.querySelectorAll('.show-nav').forEach(function (nav) {
+    var row = document.getElementById(nav.getAttribute('data-for'));
+    if (!row) return;
+    var cards = row.children, count = nav.querySelector('.show-count');
+    var current = function () {
+      var mid = row.scrollLeft + row.clientWidth / 2, best = 0, d = Infinity;
+      for (var k = 0; k < cards.length; k++) { var c = cards[k], m = c.offsetLeft + c.offsetWidth / 2, x = Math.abs(m - mid); if (x < d) { d = x; best = k; } }
+      return best;
+    };
+    var go = function (k) { k = Math.max(0, Math.min(cards.length - 1, k)); cards[k].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); };
+    nav.querySelectorAll('[data-dir]').forEach(function (b) { b.addEventListener('click', function () { go(current() + Number(b.getAttribute('data-dir'))); }); });
+    row.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight') { e.preventDefault(); go(current() + 1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); go(current() - 1); } });
+    var t; row.addEventListener('scroll', function () { clearTimeout(t); t = setTimeout(function () { if (count) count.textContent = (current() + 1) + ' / ' + cards.length; }, 80); }, { passive: true });
+  });
 })();

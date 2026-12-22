@@ -3,7 +3,7 @@ const { html, raw } = require('../lib/html');
 const { picture } = require('../lib/img');
 const { page, waLink } = require('./layout');
 const S = require('../content/site');
-const { company, groups, stops, industries, whys, models, tech, techStack, team, work, services } = S;
+const { company, parent, groups, stops, industries, whys, models, tech, techStack, team, work, services } = S;
 const { techChip } = require('../lib/tech');
 const { icon, SERVICE, GROUP, INDUSTRY, STOP } = require('../lib/icons');
 
@@ -21,22 +21,49 @@ function deviceMock(w, { phone = true, eager = false } = {}) {
   const ld = eager ? '' : ' loading="lazy"';
   const cur = w.cursor ? html`<span class="dm-cursor" style="left:${w.cursor.x}%;top:${w.cursor.y}%" aria-hidden="true"><i class="dm-click"></i><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 3l14 8-6 1.6L10 19z" fill="#14161A" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span>` : '';
   return html`<div class="dmock live${phone ? ' with-phone' : ''}">
-  <div class="dm-browser"><div class="dm-bar" aria-hidden="true"><i></i><i></i><i></i><span>${host(w.url)}</span></div><div class="dm-screen"><div class="dm-layer">${raw(picture(w.shots.desktop, { alt: w.name + ' website on desktop', width: 1200, height: 750, sizes: phone ? '(max-width: 860px) calc(100vw - 64px), 640px' : '(max-width: 860px) calc(100vw - 72px), 520px', attrs: eager ? '' : 'loading="lazy" decoding="async"' }))}${cur}</div></div></div>
+  <div class="dm-browser"><div class="dm-bar" aria-hidden="true"><i></i><i></i><i></i><span>${w.domain || host(w.url)}</span></div><div class="dm-screen"><div class="dm-layer">${raw(picture(w.shots.desktop, { alt: w.name + ' website on desktop', width: 1200, height: 750, sizes: phone ? '(max-width: 860px) calc(100vw - 64px), 640px' : '(max-width: 860px) calc(100vw - 72px), 520px', attrs: eager ? '' : 'loading="lazy" decoding="async"' }))}${cur}</div></div></div>
   ${phone ? html`<div class="dm-phone ip" style="--sb:${(w.status || {}).bg || '#fff'};--si:${(w.status || {}).ink || '#14161A'}"><i class="ip-btn ip-a"></i><i class="ip-btn ip-b"></i><i class="ip-btn ip-c"></i><i class="ip-btn ip-d"></i><div class="ip-screen"><div class="ip-status" aria-hidden="true"><b>9:41</b><i class="ip-island"></i><span class="ip-ic"><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12"><path d="M8 11.5l2.6-3a3.6 3.6 0 0 0-5.2 0zM3.1 6.2a7 7 0 0 1 9.8 0l1.6-1.8a9.4 9.4 0 0 0-13 0zM0 3.1a11.6 11.6 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><svg viewBox="0 0 26 12"><rect x=".6" y=".6" width="22" height="10.8" rx="3.2" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.2"/><rect x="2.4" y="2.4" width="17" height="7.2" rx="1.8"/><rect x="23.8" y="4" width="1.8" height="4" rx=".9" opacity=".45"/></svg></span></div><div class="dm-pscreen">${raw(picture(w.shots.mobile, { alt: w.name + ' website on mobile', width: 390, height: 664, sizes: '160px', attrs: eager ? '' : 'loading="lazy" decoding="async"' }))}</div><i class="ip-home" aria-hidden="true"></i></div></div>` : ''}
 </div>`;
 }
 
 function caseCard(w) {
-  return html`<article class="case">
+  const badge = w.pilot ? html`<p class="pilot-badge${w.soon ? ' soon-badge' : ''}"><span aria-hidden="true"></span>${w.pilot}</p>` : '';
+  return html`<article class="case${w.soon ? ' case-soon' : ''}">
   <a class="case-shot" href="/work/${w.slug}" tabindex="-1" aria-hidden="true">${deviceMock(w)}</a>
   <div class="case-body">
     <h3><a href="/work/${w.slug}" style="color:inherit">${w.name}</a></h3>
-    ${w.pilot ? html`<p class="pilot-badge"><span aria-hidden="true"></span>${w.pilot}</p>` : ''}
+    ${badge}
     <p class="muted">${w.summary}</p>
     <div class="chips">${w.tags.map(t => html`<span class="chip">${t}</span>`)}</div>
     <div class="case-links"><a class="btn btn-primary btn-sm" href="/work/${w.slug}">Case study</a><a class="btn btn-outline btn-sm ext" href="${w.url}" rel="noopener" target="_blank" data-ev="outbound_live_site_click">${w.linkLabel || 'Visit live site'} ↗</a></div>
   </div>
 </article>`;
+}
+
+// Every project, as a grid on wide screens and a swipeable row on phones.
+function showcase(id) {
+  return html`<div class="showcase" id="${id}">${work.map(w => caseCard(w))}</div>
+<div class="show-nav" data-for="${id}"><button type="button" class="icon-btn" data-dir="-1" aria-label="Previous project">←</button><span class="show-count" aria-live="polite">1 / ${work.length}</span><button type="button" class="icon-btn" data-dir="1" aria-label="Next project">→</button></div>`;
+}
+
+// One company of the group.
+function coCard(c) {
+  return html`<div class="co${c.soon ? ' co-soon' : ''}"><span class="co-ic" aria-hidden="true">${c.name.split(' ').filter(Boolean).map(p => p[0]).slice(0, 2).join('')}</span><div class="stack" style="gap:6px"><h3>${c.name}</h3><p class="co-role">${c.role}</p><p class="co-text">${c.text}</p>${c.soon ? html`<p class="pilot-badge soon-badge"><span aria-hidden="true"></span>Coming soon</p>` : (c.label ? html`<p class="co-here">${c.label}</p>` : '')}</div></div>`;
+}
+
+function groupBand() {
+  return html`
+<section class="band group-band" aria-labelledby="grp-h">
+  <div class="wrap group-grid">
+    <div class="stack" style="gap:18px">
+      <p class="group-kicker">Our parent company</p>
+      <h2 id="grp-h">${parent.name}</h2>
+      <p class="lead">${parent.line}</p>
+      <div class="btns"><a class="btn btn-white" href="/group">About the group</a></div>
+    </div>
+    <div class="group-cos">${parent.companies.map(coCard)}</div>
+  </div>
+</section>`;
 }
 
 function route() {
@@ -67,6 +94,7 @@ function home() {
     <img class="hero-art" src="/img/hero-devices.svg" alt="A payments dashboard on a laptop and an ordering chat on a phone" width="640" height="520" fetchpriority="high">
   </div>
 </section>
+<div class="group-strip"><div class="wrap"><a href="/group"><span class="gs-dot" aria-hidden="true"></span>A ${parent.name} company<span aria-hidden="true">→</span></a></div></div>
 
 <section class="band" aria-labelledby="svc-h">
   <div class="wrap">
@@ -77,10 +105,11 @@ function home() {
 
 <section class="band soft" aria-labelledby="work-h">
   <div class="wrap">
-    <div class="sec-head"><div class="stack"><h2 id="work-h">Products we've built and run</h2><p class="lead">Live products. Click through and try them.</p></div><a class="more" href="/work">All work →</a></div>
-    <div class="grid g2">${work.map(caseCard)}</div>
+    <div class="sec-head"><div class="stack"><h2 id="work-h">Our work</h2><p class="lead">Products we run and websites we've built for clients. Click through and try them.</p></div><a class="more" href="/work">All work →</a></div>
+    ${showcase('home-work')}
   </div>
 </section>
+${groupBand()}
 
 <section class="band" aria-labelledby="proc-h">
   <div class="wrap">
@@ -209,9 +238,9 @@ ${(() => { const reads = require('../content/blog').posts.filter(b => b.body.inc
 // ---------- Work ----------
 function workIndex() {
   const body = html`
-<section class="page-hero"><div class="wrap">${crumbs([['Home', '/'], ['Work', '/work']])}<h1>Work we've built</h1><p class="lead">Our own products, built by our team: one live, one in pilot and launching this December.</p></div></section>
+<section class="page-hero"><div class="wrap">${crumbs([['Home', '/'], ['Work', '/work']])}<h1>Work we've built</h1><p class="lead">Our own products and the websites we've built for clients, from across ${parent.name}.</p></div></section>
 <section class="band" aria-labelledby="work-h"><h2 id="work-h" class="sr-only">Case studies</h2><div class="wrap grid g2">${work.map(caseCard)}</div></section>`;
-  return page({ title: 'Our Work | Case Studies | Maple Journey Technologies', description: 'Products built by Maple Journey Technologies: the Ultra Blaze delivery store, and SurePay mobile-money escrow, in pilot and launching December 2026.', path: '/work', body });
+  return page({ title: 'Our Work | Case Studies | Maple Journey Technologies', description: 'Products and websites built by Maple Journey Technologies: SurePay, Ultra Blaze, OpusTack Pay, Phaseline Global, Flocker, and Journey Visa Hub coming soon.', path: '/work', body });
 }
 
 function caseStudy(w) {
@@ -223,7 +252,7 @@ function caseStudy(w) {
   <div class="wrap">
     ${crumbs(bc)}
     <h1>${w.name}</h1>
-    ${w.pilot ? html`<p class="pilot-badge lg"><span aria-hidden="true"></span>${w.pilot}</p>` : ''}
+    ${w.pilot ? html`<p class="pilot-badge lg${w.soon ? ' soon-badge' : ''}"><span aria-hidden="true"></span>${w.pilot}</p>` : ''}
     <p class="lead">${w.summary}</p>
     <div class="chips" style="margin-top:18px">${w.tags.map(t => html`<span class="chip" style="background:#fff">${t}</span>`)}</div>
     <div class="btns"><a class="btn btn-primary btn-lg" href="${w.url}" rel="noopener" target="_blank" data-ev="outbound_live_site_click">${w.linkLabel || 'Visit live site'} ↗</a></div>
@@ -233,7 +262,7 @@ function caseStudy(w) {
 <section class="band-sm"><div class="wrap"><dl class="grid g4" style="margin:0">
   <div class="card"><dt class="label">Industry</dt><dd style="margin:0;font-weight:600">${w.industry}</dd></div>
   <div class="card"><dt class="label">Platform</dt><dd style="margin:0;font-weight:600">${w.platform}</dd></div>
-  <div class="card"><dt class="label">Country</dt><dd style="margin:0;font-weight:600">${w.country}</dd></div>
+  ${w.country ? html`<div class="card"><dt class="label">Country</dt><dd style="margin:0;font-weight:600">${w.country}</dd></div>` : html`<div class="card"><dt class="label">Type</dt><dd style="margin:0;font-weight:600">${w.kind}</dd></div>`}
   <div class="card"><dt class="label">Services</dt><dd style="margin:0;font-weight:600">${w.services.map(s => svc(s).short).join(', ')}</dd></div>
 </dl></div></section>
 <section class="band"><div class="wrap grid g2" style="gap:56px">
@@ -306,7 +335,7 @@ function agenciesPage() {
 function aboutPage() {
   const initials = n => n.split(' ').filter(Boolean).map(p => p[0]).slice(0, 2).join('');
   const body = html`
-<section class="page-hero"><div class="wrap">${crumbs([['Home', '/'], ['About', '/about']])}<h1>About Maple Journey Technologies</h1><p class="lead">We design, build and run software for businesses anywhere, and we run our own live products too.</p></div></section>
+<section class="page-hero"><div class="wrap">${crumbs([['Home', '/'], ['About', '/about']])}<h1>About Maple Journey Technologies</h1><p class="lead">We design, build and run software for businesses anywhere, and we run our own live products too. We are the tech company of <a href="/group">${parent.name}</a>.</p></div></section>
 <section class="band"><div class="wrap grid g2" style="gap:56px;align-items:center">
 <div class="stack"><h2>Our story</h2><p>Maple Journey started with a simple idea: the best way to prove you can build is to build. Our team built our own products: <a href="/work/ultra-blaze">Ultra Blaze</a>, a live delivery store with its own Telegram ordering bot, and <a href="/work/surepay">SurePay</a>, a mobile-money escrow platform now in pilot and launching in December 2026. Today we bring that same hands-on experience to businesses around the world, from first sketch to live product and beyond.</p></div>
 <img src="/img/hero-leaf.svg" alt="" width="600" height="560" loading="lazy">
@@ -320,6 +349,19 @@ function aboutPage() {
 <section class="band"><div class="wrap"><h2 style="margin-bottom:22px">The team</h2><div class="grid g3">${team.map(t => html`<div class="card" style="flex-direction:row;align-items:center;gap:18px"><span class="avatar" aria-hidden="true">${initials(t.name)}</span><div><h3>${t.name}</h3>${t.role ? html`<p class="muted">${t.role}</p>` : ''}</div></div>`)}</div></div></section>
 `;
   return page({ title: 'About Maple Journey Technologies', description: 'Maple Journey Technologies is a full-service digital studio building software, apps and marketing for clients worldwide.', path: '/about', body , schema: [{ '@context': 'https://schema.org', '@type': 'AboutPage', name: 'About Maple Journey Technologies', url: company.siteUrl + '/about', about: { '@id': company.siteUrl + '/#org' } }] });
+}
+
+// ---------- Group (parent company) ----------
+function groupPage() {
+  const initials = n => n.split(' ').filter(Boolean).map(p => p[0]).slice(0, 2).join('');
+  const bc = [['Home', '/'], ['Group', '/group']];
+  const body = html`
+<section class="band group-hero"><div class="wrap">${crumbs(bc)}<h1>${parent.name}</h1><p class="lead">${parent.line}</p></div></section>
+<section class="band" aria-labelledby="cos-h"><div class="wrap"><h2 id="cos-h" style="margin-bottom:22px">Our companies</h2><div class="grid g2">${parent.companies.map(coCard)}</div></div></section>
+<section class="band soft" aria-labelledby="gw-h"><div class="wrap"><div class="sec-head"><div class="stack"><h2 id="gw-h">Our work</h2><p class="lead">Every product and website built across the group.</p></div><a class="more" href="/work">All work →</a></div>${showcase('group-work')}</div></section>
+<section class="band" aria-labelledby="lead-h"><div class="wrap"><h2 id="lead-h" style="margin-bottom:22px">Leadership</h2><div class="grid g3">${team.map(t => html`<div class="card" style="flex-direction:row;align-items:center;gap:18px"><span class="avatar" aria-hidden="true">${initials(t.name)}</span><div><h3>${t.name}</h3>${t.role ? html`<p class="muted">${t.role}</p>` : ''}</div></div>`)}</div></div></section>`;
+  const org = { '@context': 'https://schema.org', '@type': 'Organization', name: parent.name, url: company.siteUrl + '/group', subOrganization: [{ '@type': 'Organization', name: company.name, url: company.siteUrl }] };
+  return page({ title: parent.name + ' | Maple Journey', description: parent.line, path: '/group', body, schema: [org, crumbSchema(bc)] });
 }
 
 // ---------- Legal ----------
@@ -357,4 +399,4 @@ function notFound() {
   return page({ title: 'Page not found | Maple Journey Technologies', description: 'Page not found.', path: '/404', body, noindex: true });
 }
 
-module.exports = { home, servicesHub, servicePage, workIndex, caseStudy, industriesPage, processPage, agenciesPage, aboutPage, legal, notFound, crumbs, svc };
+module.exports = { home, servicesHub, servicePage, workIndex, caseStudy, industriesPage, processPage, agenciesPage, aboutPage, groupPage, legal, notFound, crumbs, svc };
