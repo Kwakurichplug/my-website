@@ -102,9 +102,10 @@ const team = [
   { name: 'Mishel Okrah Nketia', role: env.ROLE_MISHEL || '' }
 ];
 
-const work = [
+// hidden: true keeps an entry off the site until it is finished and on its own domain.
+const allWork = [
   {
-    slug: 'surepay', name: 'SurePay', kind: 'Our product', url: 'https://surepayghana.com', cover: '/img/work/surepay-og.jpg', shots: { desktop: '/img/work/surepay-desktop.jpg', mobile: '/img/work/surepay-mobile.jpg' }, cursor: { x: 19, y: 57 }, status: { bg: '#FFFFFF', ink: '#14161A' },
+    slug: 'surepay', name: 'SurePay', kind: 'Our product', url: 'https://www.surepayghana.com', domain: 'surepayghana.com', cover: '/img/work/surepay-og.jpg', shots: { desktop: '/img/work/surepay-desktop.jpg', mobile: '/img/work/surepay-mobile.jpg' }, cursor: { x: 19, y: 57 }, status: { bg: '#FFFFFF', ink: '#14161A' },
     pilot: 'Pilot · Launching December 2026', linkLabel: 'Preview the pilot',
     summary: 'Our mobile-money escrow platform, now in its pilot phase and launching in December 2026. It holds the buyer\'s payment until delivery is confirmed, so buyers and sellers can trade with confidence.',
     tags: ['Pilot project', 'Fintech & payments', 'Payments integration', 'Ghana'],
@@ -131,7 +132,7 @@ const work = [
     stack: (env.STACK_ULTRABLAZE || '').split(',').map(s => s.trim()).filter(Boolean)
   },
   {
-    slug: 'phaseline-global', name: 'Phaseline Global', url: 'https://phaseline-site-production.up.railway.app', domain: 'phaselineglobalcom.com', kind: 'Client project', cover: '/img/work/phaseline-desktop.jpg', shots: { desktop: '/img/work/phaseline-desktop.jpg', mobile: '/img/work/phaseline-mobile.jpg' }, cursor: { x: 10, y: 79 }, status: { bg: '#0B0D12', ink: '#FFFFFF' },
+    slug: 'phaseline-global', name: 'Phaseline Global', url: 'https://www.phaselineglobalcom.com', domain: 'phaselineglobalcom.com', kind: 'Client project', cover: '/img/work/phaseline-desktop.jpg', shots: { desktop: '/img/work/phaseline-desktop.jpg', mobile: '/img/work/phaseline-mobile.jpg' }, cursor: { x: 10, y: 79 }, status: { bg: '#0B0D12', ink: '#FFFFFF' },
     summary: 'A booking website for a Toronto mobile car detailing business, with clear package prices, an instant price calculator and day-and-time booking.',
     tags: ['Client project', 'Local services', 'Website & booking', 'Canada'],
     industry: 'Automotive services', platform: 'Website with booking', country: 'Canada',
@@ -144,7 +145,7 @@ const work = [
     stack: []
   },
   {
-    slug: 'flocker', name: 'Flocker', url: 'https://web-production-74543cf0.up.railway.app', kind: 'Client project', cover: '/img/work/flocker-desktop.jpg', shots: { desktop: '/img/work/flocker-desktop.jpg', mobile: '/img/work/flocker-mobile.jpg' }, cursor: { x: 41, y: 59 }, status: { bg: '#0E0D0D', ink: '#FFFFFF' },
+    slug: 'flocker', hidden: true, name: 'Flocker', url: 'https://web-production-74543cf0.up.railway.app', kind: 'Client project', cover: '/img/work/flocker-desktop.jpg', shots: { desktop: '/img/work/flocker-desktop.jpg', mobile: '/img/work/flocker-mobile.jpg' }, cursor: { x: 41, y: 59 }, status: { bg: '#0E0D0D', ink: '#FFFFFF' },
     summary: 'A portfolio and booking site for black-and-grey tattoo artist Flocker, with a turning wall of his work, short tattoo clips and a three-step booking form.',
     tags: ['Client project', 'Creative & portfolio', 'Website & booking'],
     industry: 'Tattoo art', platform: 'Portfolio website with booking',
@@ -157,7 +158,7 @@ const work = [
     stack: []
   },
   {
-    slug: 'journey-visa-hub', name: 'Journey Visa Hub', url: 'https://web-app-production-cb4ca62d.up.railway.app', domain: 'journeyvisahub.com', kind: 'Our product', soon: true, pilot: 'Coming soon · Early access open', linkLabel: 'Preview the app', cover: '/img/work/jvh-desktop.jpg', shots: { desktop: '/img/work/jvh-desktop.jpg', mobile: '/img/work/jvh-mobile.jpg' }, cursor: { x: 9, y: 78 }, status: { bg: '#FFFFFF', ink: '#14161A' },
+    slug: 'journey-visa-hub', name: 'Journey Visa Hub', url: 'https://www.journeyvisahub.com', domain: 'journeyvisahub.com', kind: 'Our product', soon: true, pilot: 'Coming soon · Early access open', linkLabel: 'Preview the app', cover: '/img/work/jvh-desktop.jpg', shots: { desktop: '/img/work/jvh-desktop.jpg', mobile: '/img/work/jvh-mobile.jpg' }, cursor: { x: 9, y: 78 }, status: { bg: '#FFFFFF', ink: '#14161A' },
     summary: 'Our visa and study-abroad app for people applying from Ghana, starting with Canadian visitor visas. One profile from your phone becomes a complete, honest file, with every document checked by a person.',
     tags: ['Coming soon', 'Legal & immigration', 'Web app', 'Ghana'],
     industry: 'Legal & immigration', platform: 'Web app', country: 'Ghana',
@@ -170,6 +171,8 @@ const work = [
     stack: []
   }
 ];
+
+const work = allWork.filter(w => !w.hidden);
 
 const services = require('./services.json');
 

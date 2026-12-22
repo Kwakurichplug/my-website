@@ -72,7 +72,7 @@ const locations = [
     ],
     why: [
       ['Mobile money, done properly', 'MTN MoMo, Telecel Cash and AT Money through Paystack or Hubtel, with clear confirmations and reconciliation.'],
-      ['Proof we can do it', 'SurePay is our own fintech product, in pilot now and launching in December 2026. Preview it at surepayghana.com.'],
+      ['Proof we can do it', 'SurePay is our own fintech product, in pilot now and launching in December 2026. Preview it at www.surepayghana.com.'],
       ['For every size of organisation', 'Shops, schools, churches, SMEs, startups and larger companies. The same care for each.']
     ],
     services: ['fintech-payment-integration', 'web-development', 'ecommerce-development', 'mobile-app-development', 'chatbots-telegram-whatsapp', 'seo'],
