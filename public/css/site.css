@@ -1623,3 +1623,4 @@ textarea.q-in{resize:vertical}
   .show-count{min-width:52px;text-align:center;font-weight:600;font-size:14px;color:var(--ink-2)}
   .co{padding:20px;gap:14px}
 }
+.co .pilot-badge{align-self:flex-start;margin:4px 0 0}
