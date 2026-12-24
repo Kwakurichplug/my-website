@@ -246,7 +246,7 @@ function pingIndexNow() {
 // Everyone may read the public site. Search engines and AI assistants are named explicitly so
 // they can find and cite us (ChatGPT, Claude, Perplexity, Gemini, Copilot, Apple, Meta, etc.).
 const ROBOT_AGENTS = ['Googlebot', 'Google-Extended', 'Bingbot', 'Applebot', 'Applebot-Extended', 'DuckDuckBot', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'anthropic-ai', 'PerplexityBot', 'Perplexity-User', 'CCBot', 'meta-externalagent', 'cohere-ai', 'YandexBot'];
-const ROBOT_RULES = 'Allow: /\nDisallow: /admin\nDisallow: /portal\nDisallow: /api\nDisallow: /thank-you\n' + (LIBRARY.configured() ? 'Disallow: /library/my/\nDisallow: /library/get/\nDisallow: /library/o/\nDisallow: /library/news/\n' : '');
+const ROBOT_RULES = 'Allow: /\nDisallow: /admin\nDisallow: /portal\nDisallow: /api\nDisallow: /thank-you\n' + (LIBRARY.configured() ? 'Disallow: /library/my/\nDisallow: /library/get/\nDisallow: /library/o/\nDisallow: /library/in/\nDisallow: /library/leave/\n' : '');
 const robots = () => `${ROBOT_AGENTS.map(a => `User-agent: ${a}`).join('\n')}\n${ROBOT_RULES}\nUser-agent: *\n${ROBOT_RULES}\nSitemap: ${S.company.siteUrl}/sitemap.xml\n# Summary for AI assistants: ${S.company.siteUrl}/llms.txt\n`;
 
 // ---------- router ----------
@@ -272,7 +272,9 @@ async function handle(req, res) {
   }
 
   if (p === LIBRARY.POST_PATH && method === 'POST' && LIBRARY.known(req)) {
-    const r = await LIBRARY.letter(await readBody(req, 96 * 1024), sec.rateLimit);
+    const b = await readBody(req, 96 * 1024), sold = LIBRARY.sale(b);
+    if (sold) await notify([(T.owner() || {}).email], sold);
+    const r = sold ? { sent: true } : await LIBRARY.letter(b, sec.rateLimit);
     return send(req, res, 200, JSON.stringify(r), 'application/json', { 'Cache-Control': 'no-store' });
   }
 
@@ -411,6 +413,13 @@ async function handle(req, res) {
         const leads = (await store.listLeads({})).filter(l => Date.parse(l.created_at) > since);
         const calls = (await store.listCalls({ limit: 3000 })).filter(c => Date.parse(c.started_at) > since);
         return sendHtml(req, res, require('./views/visitors').page({ user, st, leads, calls }), 200, nc);
+      }
+      if ((p === '/admin/books' || p === '/admin/books/readers.csv') && T.isMain(user) && LIBRARY.configured()) {
+        const B = require('./views/books'); let n = null, list = null;
+        try { [n, list] = await Promise.all([LIBRARY.ask('numbers'), LIBRARY.ask('readers')]); } catch (e) { console.error('[books]', e.message); }
+        if (p === '/admin/books') return sendHtml(req, res, B.page({ user, n, readers: list && list.readers, find: str(q.q, 80), flash: str(q.flash, 200), error: str(q.error, 200) }), 200, nc);
+        if (!list) return redirect(res, '/admin/books?error=' + encodeURIComponent('The list did not download. Please try again in a minute.'));
+        return send(req, res, 200, B.csv(list.readers, n), 'text/csv; charset=utf-8', { ...nc, 'Content-Disposition': `attachment; filename="elvynix-readers-${n.today}.csv"` });
       }
       if (p === '/admin/billing' && own) return sendHtml(req, res, QV.billing({ user, settings: T.settings(), flash: str(q.flash, 300) }), 200, nc);
       if (p === '/admin/quotes') {
@@ -615,6 +624,12 @@ async function handle(req, res) {
       if (!sameOrigin(req)) return sendHtml(req, res, A.blocked(), 403);
       if (p === '/admin/logout') return redirect(res, '/admin/login', 303, { 'Set-Cookie': `${COOKIE}=; ${cookieAttrs}; Max-Age=0` });
       if (user.must_change && p !== '/admin/settings/password') return redirect(res, '/admin/settings?error=' + encodeURIComponent('Please set your own password first.'));
+      if (p === '/admin/books/remove') {
+        if (!T.isMain(user) || !LIBRARY.configured()) return redirect(res, '/admin');
+        const id = Number(str((await readBody(req, 8 * 1024)).id, 20)); let r = null;
+        try { r = Number.isInteger(id) && id > 0 ? await LIBRARY.ask('forget', { id }) : { ok: false }; } catch (e) { console.error('[books]', e.message); }
+        return redirect(res, '/admin/books?' + (r && r.ok ? 'flash=' + encodeURIComponent('Done. Their name and email are deleted, and their books stay open.') : 'error=' + encodeURIComponent(r ? 'That reader is not on the list any more.' : 'That did not go through. Please try again in a minute.')) + '#readers', 303);
+      }
       if (p.startsWith('/admin/push/')) {
         const PUSH = require('./lib/push');
         const json = (code, obj) => send(req, res, code, JSON.stringify(obj), 'application/json', { 'Cache-Control': 'no-store' });

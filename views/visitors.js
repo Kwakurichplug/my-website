@@ -11,9 +11,9 @@ const PAGE = { '/': 'Home', '/services': 'Services', '/work': 'Our work', '/abou
 const pageName = p => PAGE[p] || (p.match(/^\/(work|services|blog|locations|events)\/(.+)$/) ? ({ work: 'Work', services: 'Service', blog: 'Blog', locations: 'Location', events: 'Event' })[RegExp.$1] + ' · ' + RegExp.$2.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase()).slice(0, 48) : p);
 
 // Daily visitors, last 30 days: one series, one hue, rounded bar tops, 2px gaps, hover tooltips.
-function chart(daily) {
+function chart(daily, say = ['visitor', 'page view'], today = Date.now()) {
   const days = []; const map = Object.fromEntries((daily || []).map(d => [d.d, d]));
-  for (let i = 29; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); days.push({ d, u: (map[d] || {}).u || 0, v: (map[d] || {}).v || 0 }); }
+  for (let i = 29; i >= 0; i--) { const d = new Date(today - i * 864e5).toISOString().slice(0, 10); days.push({ d, u: (map[d] || {}).u || 0, v: (map[d] || {}).v || 0 }); }
   const max = Math.max(4, ...days.map(d => d.u)); const top = Math.ceil(max / 4) * 4;
   const W = 900, H = 220, L = 34, B = 24, T = 8, cw = (W - L) / days.length, bw = Math.max(4, cw - 4);
   const y = v => T + (H - T - B) * (1 - v / top);
@@ -21,10 +21,10 @@ function chart(daily) {
   const bars = days.map((d, i) => {
     const x = L + i * cw + (cw - bw) / 2, h = Math.max(0, (H - B) - y(d.u)), r = Math.min(4, bw / 2, h);
     const path = h > 0 ? `M${x},${H - B} V${H - B - h + r} Q${x},${H - B - h} ${x + r},${H - B - h} H${x + bw - r} Q${x + bw},${H - B - h} ${x + bw},${H - B - h + r} V${H - B} Z` : '';
-    return `<g class="vz-bar" data-tip="${dayLabel(d.d)}: ${fmtN(d.u)} visitor${d.u === 1 ? '' : 's'} · ${fmtN(d.v)} page view${d.v === 1 ? '' : 's'}"><rect x="${L + i * cw}" y="${T}" width="${cw}" height="${H - B - T}" fill="transparent"/>${path ? `<path d="${path}"/>` : ''}</g>`;
+    return `<g class="vz-bar" data-tip="${dayLabel(d.d)}: ${fmtN(d.u)} ${say[0]}${d.u === 1 ? '' : 's'} · ${fmtN(d.v)} ${say[1]}${d.v === 1 ? '' : 's'}"><rect x="${L + i * cw}" y="${T}" width="${cw}" height="${H - B - T}" fill="transparent"/>${path ? `<path d="${path}"/>` : ''}</g>`;
   }).join('');
   const lab = [0, 10, 20, 29].map(i => `<text x="${L + i * cw + cw / 2}" y="${H - 6}" class="vz-ax" text-anchor="middle">${dayLabel(days[i].d)}</text>`).join('');
-  return { svg: `<svg viewBox="0 0 ${W} ${H}" class="vz-chart" role="img" aria-label="Visitors per day, last 30 days">${grid}${bars}<line x1="${L}" x2="${W}" y1="${H - B}" y2="${H - B}" class="vz-base"/>${lab}</svg>`, days };
+  return { svg: `<svg viewBox="0 0 ${W} ${H}" class="vz-chart" role="img" aria-label="${say[0].replace(/^./, c => c.toUpperCase())}s per day, last 30 days">${grid}${bars}<line x1="${L}" x2="${W}" y1="${H - B}" y2="${H - B}" class="vz-base"/>${lab}</svg>`, days };
 }
 const bars = (rows, label, total) => rows.length ? html`<ul class="vz-list">${rows.map(r => html`<li><span class="vz-k">${label(r)}</span><span class="vz-track"><i style="width:${Math.max(2, pct(r.u, total))}%"></i></span><b>${fmtN(r.u)}</b><small>${pct(r.u, total)}%</small></li>`)}</ul>` : html`<p class="muted vz-empty">Nothing yet.</p>`;
 
@@ -73,4 +73,4 @@ if(d.recent&&d.recent.length)document.getElementById('vz-recent').innerHTML=d.re
 setInterval(function(){if(!document.hidden)tick()},20000);})();</script>` });
 }
 
-module.exports = { page };
+module.exports = { page, chart, dayLabel, fmtN };
