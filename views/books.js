@@ -12,7 +12,7 @@ const cameBy = (via, n) => { const l = ((n && n.links) || []).find(x => x.url.to
 
 function page({ user, n, readers, find = '', flash, error }) {
   const top = html`<div class="sec-head" style="margin-bottom:16px"><div class="stack" style="gap:4px"><h1 class="adm-h1">Books</h1><p class="muted" style="margin:0">Your Elvynix library. Only your own sign-in can see this page.</p></div>
-${n && n.code ? html`<p class="vz-live"><span></span><b style="font-size:15px">${n.code.code}</b>&nbsp;opens the books free${n.code.ends ? ' until ' + date(Date.parse(n.code.ends) - 1000) : ''}</p>` : ''}</div>
+${n && n.code ? html`<p class="vz-live"><span></span><b style="font-size:15px">${n.code.code}</b>&nbsp;is free${n.code.ends ? ' until ' + date(Date.parse(n.code.ends) - 1000).replace(/, \d{4}$/, '') : ''}</p>` : ''}</div>
 ${flash ? html`<p class="notice" role="status" style="margin-bottom:16px">${flash}</p>` : ''}${error ? html`<p class="notice bad" role="alert" style="margin-bottom:16px">${error}</p>` : ''}`;
   if (!n || !readers) return A().shell({ title: 'Books', user, active: 'books', page: 'books', body: html`${top}<section class="card vz-card"><h2>The library isn’t answering right now</h2><p style="margin:0 0 14px">Its numbers and readers are safe on its own disk. Please open this page again in a minute.</p><a class="btn btn-outline btn-sm" href="/admin/books">Try again</a></section>` });
   const sum = k => n.days.reduce((a, d) => a + (d[k] || 0), 0), now = n.days.find(d => d.day === n.today) || {}, today = k => fmtN(now[k] || 0) + ' today';
@@ -30,7 +30,7 @@ ${flash ? html`<p class="notice" role="status" style="margin-bottom:16px">${flas
 <div><span>Downloads</span><b>${fmtN(sum('files'))}</b><small>${today('files')}</small></div>
 </div>
 
-<section class="card vz-card"><h2>Links to share</h2><ul class="bk-links">${n.links.map(l => html`<li><div><b>${l.name}</b><a href="${l.url}" target="_blank" rel="noopener">${l.url.replace(/^https:\/\//, '')}</a><small>Opened ${s(l.opens, 'time')} · ${s(l.joined, 'reader')} joined</small></div><button type="button" class="btn btn-outline btn-sm" data-copy="${l.url}">Copy</button></li>`)}</ul></section>
+<section class="card vz-card"><h2>Links to share</h2><ul class="bk-links">${n.links.map(l => html`<li><div><b>${l.name}</b><a href="${l.url}" target="_blank" rel="noopener">${l.url.replace(/^https:\/\//, '')}</a><small>${fmtN(l.opens)} opened · ${fmtN(l.joined)} joined</small></div><button type="button" class="btn btn-outline btn-sm" data-copy="${l.url}">Copy</button></li>`)}</ul></section>
 
 <section class="card vz-card"><h2>Visits per day <span class="muted">· last 30 days</span></h2>
 <div class="vz-wrap">${raw(C.svg)}<div class="vz-tip" id="vz-tip" hidden></div></div>
