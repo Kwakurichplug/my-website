@@ -16,6 +16,7 @@ const { createStore, STATUSES } = require('./lib/store');
 const { leadEmails, replyEmail } = require('./lib/mail');
 const sec = require('./lib/security');
 const T = require('./lib/team');
+const LIBRARY = require('./lib/library');
 
 const PORT = Number(process.env.PORT || 3000);
 const PROD = process.env.NODE_ENV === 'production';
@@ -215,7 +216,7 @@ const cookieAttrs = `Path=/admin; HttpOnly; SameSite=Strict${PROD ? '; Secure' :
 const DEPLOYED_ON = new Date().toISOString().slice(0, 10);
 function sitemap() {
   const base = S.company.siteUrl;
-  const urls = ['/', '/services', ...S.services.map(s => '/services/' + s.slug), '/work', ...S.work.map(w => '/work/' + w.slug), '/industries', '/process', '/agencies', '/about', '/group', '/contact', '/start-a-project', '/careers', '/company-profile', '/locations', ...X.locations.map(l => '/locations/' + l.slug), '/blog', ...X.posts.map(b => '/blog/' + b.slug), ...(PROMO.upcomingEvents().length ? ['/events', ...PROMO.upcomingEvents().map(e => '/events/' + e.slug)] : []), '/privacy', '/terms', '/cookies'];
+  const urls = ['/', '/services', ...S.services.map(s => '/services/' + s.slug), '/work', ...S.work.map(w => '/work/' + w.slug), '/industries', '/process', '/agencies', '/about', '/group', '/contact', '/start-a-project', '/careers', '/company-profile', ...(LIBRARY.configured() ? ['/library'] : []), '/locations', ...X.locations.map(l => '/locations/' + l.slug), '/blog', ...X.posts.map(b => '/blog/' + b.slug), ...(PROMO.upcomingEvents().length ? ['/events', ...PROMO.upcomingEvents().map(e => '/events/' + e.slug)] : []), '/privacy', '/terms', '/cookies'];
   // Real change dates, not today's date on every request.
   // Pages change when we deploy, so use this release's start date (blog posts use their own dates).
   const SITE_UPDATED = DEPLOYED_ON;
@@ -245,7 +246,7 @@ function pingIndexNow() {
 // Everyone may read the public site. Search engines and AI assistants are named explicitly so
 // they can find and cite us (ChatGPT, Claude, Perplexity, Gemini, Copilot, Apple, Meta, etc.).
 const ROBOT_AGENTS = ['Googlebot', 'Google-Extended', 'Bingbot', 'Applebot', 'Applebot-Extended', 'DuckDuckBot', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'anthropic-ai', 'PerplexityBot', 'Perplexity-User', 'CCBot', 'meta-externalagent', 'cohere-ai', 'YandexBot'];
-const ROBOT_RULES = 'Allow: /\nDisallow: /admin\nDisallow: /portal\nDisallow: /api\nDisallow: /thank-you\n';
+const ROBOT_RULES = 'Allow: /\nDisallow: /admin\nDisallow: /portal\nDisallow: /api\nDisallow: /thank-you\n' + (LIBRARY.configured() ? 'Disallow: /library/my/\nDisallow: /library/get/\nDisallow: /library/o/\nDisallow: /library/news/\n' : '');
 const robots = () => `${ROBOT_AGENTS.map(a => `User-agent: ${a}`).join('\n')}\n${ROBOT_RULES}\nUser-agent: *\n${ROBOT_RULES}\nSitemap: ${S.company.siteUrl}/sitemap.xml\n# Summary for AI assistants: ${S.company.siteUrl}/llms.txt\n`;
 
 // ---------- router ----------
@@ -262,6 +263,17 @@ async function handle(req, res) {
   if (PROD && process.env.SITE_URL && req.headers.host && p !== '/healthz') {
     const want = new URL(S.company.siteUrl).host;
     if (req.headers.host !== want) return redirect(res, S.company.siteUrl + req.url, 301);
+  }
+
+  // The Elvynix library lives on its own server, under /library.
+  if (LIBRARY.configured() && LIBRARY.mine(url.pathname)) {
+    if (!url.pathname.startsWith(LIBRARY.BASE)) return redirect(res, LIBRARY.BASE + url.pathname.slice(LIBRARY.BASE.length) + url.search, 302, { 'Cache-Control': 'no-store' });
+    return LIBRARY.pass(req, res, { ip: clientIp(req), host: req.headers.host || '', base: baseHeaders() });
+  }
+
+  if (p === LIBRARY.POST_PATH && method === 'POST' && LIBRARY.known(req)) {
+    const r = await LIBRARY.letter(await readBody(req, 96 * 1024), sec.rateLimit);
+    return send(req, res, 200, JSON.stringify(r), 'application/json', { 'Cache-Control': 'no-store' });
   }
 
   if (method === 'GET' || method === 'HEAD') {
