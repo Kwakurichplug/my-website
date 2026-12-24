@@ -60,6 +60,10 @@
 .mm-none{margin:0;font-size:14px;color:#6B7280}.out .mm-none{color:#A9AEB8}
 .mm-warn{display:flex;gap:10px;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#FFF8E1;border:1px solid #F6E3A1;color:#5A4300;font-size:14px;line-height:1.45}
 .mm-warn svg{flex:none;margin-top:2px}
+.mm-fwd{display:flex;gap:9px;margin:0 0 10px;padding:9px 12px;border-radius:12px;background:#F1F2F4;color:#343946;font-size:13.5px;line-height:1.45;overflow-wrap:anywhere}
+.mm-fwd svg{flex:none;margin-top:2px}
+.mm-sure{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:#FFF8E1;border:1px solid #F6E3A1;font-size:15px;line-height:1.4;overflow-wrap:anywhere;cursor:pointer}
+.mm-sure small{display:block;margin-top:3px;font-size:13px;color:#5A4300}
 .mm-old,.mm-orig{margin-top:10px;font-size:14px}
 .mm-old summary,.mm-orig summary,.mm-more summary{cursor:pointer;font-weight:600;color:#4B5160;padding:8px 0;min-height:36px}
 .out .mm-old summary{color:#C9CDD4}

@@ -305,7 +305,7 @@ async function mailsGet(req, res, { p, q, user, nc }) {
 async function mailsPost(req, res, { p, user }) {
   if (!MAILS.canOpen(user) || !storeReady) return mailNone(req, res);
   const b = await readBody(req, 128 * 1024), go = (path, msg, bad) => redirect(res, `${path}${msg ? `?${bad ? 'error' : 'flash'}=${encodeURIComponent(msg)}` : ''}`);
-  if (p === '/admin/mails/settings') return await MAILS.settings(user, { who: mailList(b.who), senders: String(b.senders || '').slice(0, 20000).split(/[\s,;]+/), library: b.library === '1' }) ? go('/admin/mails/settings', 'Saved.') : mailNone(req, res);
+  if (p === '/admin/mails/settings') return await MAILS.settings(user, { who: mailList(b.who), senders: String(b.senders || '').slice(0, 20000).split(/[\s,;]+/), library: b.library === '1', own: String(b.own || '').slice(0, 5000).split(/[\s,;]+/) }) ? go('/admin/mails/settings', 'Saved.') : mailNone(req, res);
   const each = p.match(/^\/admin\/mails\/m\/([a-f0-9]{24})\/(share|private)$/);
   if (each) {
     const m = MAILS.isMain(user) && await MAILS.message(user, each[1]); if (!m) return mailNone(req, res);
@@ -322,7 +322,7 @@ async function mailsPost(req, res, { p, user }) {
     const on = act === 'share', n = await MAILS.share(user, { tid, on, always: b.always === '1' });
     return go(here, n ? on ? 'Shared. The other directors can read and answer it now.' : `Only you can see this now.${b.always === '1' ? ' New mail from this sender comes to you alone.' : ''}` : '');
   }
-  const draft = { body: String(b.body || '').replace(/\r\n?/g, '\n').trim().slice(0, 20000), to: str(b.to, 254).toLowerCase(), cc: mailList(b.cc).map(v => v.toLowerCase()), docs: mailList(b.docs), as: str(b.as, 10) };
+  const draft = { body: String(b.body || '').replace(/\r\n?/g, '\n').trim().slice(0, 20000), to: str(b.to, 254).toLowerCase(), cc: mailList(b.cc).map(v => v.toLowerCase()), docs: mailList(b.docs), as: str(b.as, 10), sure: b.sure === '1' };
   if (!sec.rateLimit('mailreply:' + user.email, 60, 3600e3)) return mailShow(req, res, user, tid, { draft, error: 'That’s a lot of answers in one hour. Please try again a little later.' }, 429);
   const r = await MAILS.reply(user, tid, { ...draft, nonce: str(b.nonce, 40), seen: str(b.seen, 40) });
   if (r.ok) return redirect(res, here + (r.copyLost ? '?flash=' + encodeURIComponent('Sent, but its copy could not be saved here.') : '?sent=1') + '#latest');

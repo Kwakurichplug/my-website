@@ -14,6 +14,7 @@ const I = {
   clip: svg('<path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/>'),
   lock: svg('<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>'),
   reply: svg('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v5"/>'),
+  fwd: svg('<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0-6 6v5"/>'),
   check: svg('<path d="M4.5 12.5l5 5 10-11"/>'),
   find: svg('<circle cx="11" cy="11" r="7"/><path d="M20.5 20.5L16 16"/>'),
   gear: svg('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>'),
@@ -44,7 +45,7 @@ function rows({ user, items, filter, find }) {
 <span class="mm-top"><b>${w.from_name || w.from_email}</b>${x.count > 1 ? html`<i>${String(x.count)}</i>` : ''}${time(n.at)}</span>
 <span class="mm-sub">${x.unread ? html`<em class="sr-only">New. </em>` : ''}${x.subject}</span>
 <span class="mm-snip">${by}${n.snippet}</span>
-${x.some || x.library || x.files || x.answered || x.done || x.spam || n.kind === 'bounce' ? html`<span class="mm-tags">${x.some ? only(x.kind) : ''}${x.library && !x.some ? html`<span class="mm-tag">Library mail</span>` : ''}${x.spam ? html`<span class="mm-tag">Spam</span>` : ''}${n.kind === 'bounce' ? html`<span class="mm-tag mm-bad">${I.warn}Not delivered</span>` : ''}${x.answered ? html`<span class="mm-tag mm-ok">${I.reply}${x.answered.by_name ? first(x.answered.by_name) + ' replied' : 'Replied'}</span>` : x.done ? html`<span class="mm-tag mm-ok">${I.check}Done${x.doneBy ? ' · ' + x.doneBy : ''}</span>` : ''}${x.files ? html`<span class="mm-tag">${I.clip}${String(x.files)} ${x.files === 1 ? 'file' : 'files'}</span>` : ''}</span>` : ''}
+${x.some || x.library || x.passed || x.files || x.answered || x.done || x.spam || n.kind === 'bounce' ? html`<span class="mm-tags">${x.some ? only(x.kind) : ''}${x.library && !x.some ? html`<span class="mm-tag">Library mail</span>` : ''}${x.passed ? html`<span class="mm-tag">${I.fwd}Passed on</span>` : ''}${x.spam ? html`<span class="mm-tag">Spam</span>` : ''}${n.kind === 'bounce' ? html`<span class="mm-tag mm-bad">${I.warn}Not delivered</span>` : ''}${x.answered ? html`<span class="mm-tag mm-ok">${I.reply}${x.answered.by_name ? first(x.answered.by_name) + ' replied' : 'Replied'}</span>` : x.done ? html`<span class="mm-tag mm-ok">${I.check}Done${x.doneBy ? ' · ' + x.doneBy : ''}</span>` : ''}${x.files ? html`<span class="mm-tag">${I.clip}${String(x.files)} ${x.files === 1 ? 'file' : 'files'}</span>` : ''}</span>` : ''}
 </span></a></li>`; })}</ul>`;
 }
 function list({ user, items, counts, filter, find = '', flash, error }) {
@@ -81,6 +82,7 @@ function bubble(m, { user, main, last }) {
   return html`<li class="mm-m ${out ? 'out' : ''}" ${last ? raw('id="latest"') : ''}>
 <div class="mm-meta">${out ? html`<b>${m.by_name ? first(m.by_name) : 'Sent from the mailbox'}</b><span>to ${m.to_list.map(p => p.email).join(', ')}${m.cc_list.length ? ', copy to ' + m.cc_list.map(p => p.email).join(', ') : ''}</span>` : html`<b>${m.from_name || m.from_email}</b>${m.from_name ? html`<span>${m.from_email}</span>` : ''}`}${time(m.at)}</div>
 ${main && m.audience === 'owner' && !out ? html`<div class="mm-tags">${only(m.kind)}</div>` : ''}
+${m.fwd ? html`<div class="mm-fwd">${I.fwd}<span><b>${m.fwd.by} passed this on.</b> The email itself gives the name and address above${m.fwd.date ? html`, and says it was written on ${m.fwd.date}` : ''}.${m.fwd.note ? html`<br>${m.fwd.by} added: “${m.fwd.note.slice(0, 1500)}”` : ''}</span></div>` : ''}
 ${m.warn ? html`<p class="mm-warn">${I.warn}<span>${m.warn}</span></p>` : ''}
 ${m.sealed ? html`<p class="mm-none">${m.sealed}</p>` : text ? html`<div class="mm-text">${words(text, link)}</div>` : html`<p class="mm-none">${m.atts.length ? 'No words, only files.' : m.has_html ? 'This email is a picture or a design. Open it below to see it.' : 'This email is empty.'}</p>`}
 ${rest ? html`<details class="mm-old"><summary>Earlier messages</summary><div class="mm-text">${words(rest.slice(0, 40000), link)}</div></details>` : ''}
@@ -114,6 +116,7 @@ ${a.names.length > 1 ? html`<div class="field"><label for="mm-as">Send it as</la
 ${D.length || a.others.length ? html`<details class="mm-more" ${(draft.docs || []).length || (draft.cc || []).length ? raw('open') : ''}><summary>${I.clip}${a.others.length ? 'Add a document or a copy' : 'Add a document'}</summary>
 ${a.others.length ? html`<fieldset><legend>Also send a copy to</legend>${a.others.map(x => html`<label><input type="checkbox" name="cc" value="${x}" ${(draft.cc || []).includes(x) ? raw('checked') : ''}> ${x}</label>`)}</fieldset>` : ''}
 ${D.length ? html`<fieldset><legend>Documents</legend>${D.map(d => html`<label><input type="checkbox" name="docs" value="${d.slug}" ${(draft.docs || []).includes(d.slug) ? raw('checked') : ''}> ${d.title} <small>PDF · ${size(d.kb * 1024)}</small></label>`)}</fieldset>` : ''}</details>` : ''}
+${a.check ? html`<label class="mm-sure"><input type="checkbox" name="sure" value="1" required ${draft.sure ? raw('checked') : ''}><span>I checked this address: <b>${a.to}</b><small>It was read from the email ${a.last.fwd.by} passed on. Compare it with the address you wrote to, or their website.</small></span></label>` : ''}
 <button class="btn btn-primary mm-send" type="submit">Send</button>
 <p class="hint">Goes to ${a.choices.length > 1 ? 'the address you choose' : a.to} from info@maplejourney.tech${a.names.length > 1 ? '' : ` as “${M.senderName(user, 'me')}”, with your signature`}. Everyone who can see this conversation sees your answer.</p></form>`
   : !spam && !a ? html`<p class="mm-none">There’s nobody to answer here.</p>` : ''}
@@ -127,6 +130,7 @@ function settings({ user, flash, error }) {
 <form method="post" action="/admin/mails/settings" class="card mm-set"><h2>Who can open Maple Journey Mails</h2><div class="mm-people">${T.active().map(u => html`<label><input type="checkbox" name="who" value="${u.email}" ${can.has(u.email) ? raw('checked') : ''} ${u.email === user.email ? raw('checked disabled') : ''}><span><b>${u.name}${u.email === user.email ? ' (you)' : ''}</b><small>${SIG.isGeneric(u) ? 'A shared sign-in: nobody could tell who read or answered' : u.title || u.email}</small></span></label>`)}</div>
 <h2>Senders only you see</h2><label class="sr-only" for="mm-s">Senders kept private</label><textarea id="mm-s" name="senders" placeholder="name@example.com&#10;example.org">${(T.settings().mails_private || []).join('\n')}</textarea><p class="hint">One email address or website per line. Codes, password mail and ID papers already come to you only, so they don’t need adding.</p>
 <div class="mm-people"><label><input type="checkbox" name="library" value="1" ${M.libraryPrivate() ? raw('checked') : ''}><span><b>Keep new library mail to me</b><small>Off: every director sees letters about the books</small></span></label></div>
+<h2>Mail you pass on</h2><label for="mm-o" class="sr-only">Your other email addresses</label><textarea id="mm-o" name="own" placeholder="you@example.com">${(T.settings().mails_own || []).join('\n')}</textarea><p class="hint">When you forward an email to info@ from one of your own addresses, the page shows who first wrote it, so anyone here can answer them. Add yours above, one per line. ${[...M.ownAddresses().keys()].length ? html`It already knows ${[...M.ownAddresses().keys()].join(', ')}.` : ''}</p>
 <button class="btn btn-primary">Save</button></form>
 <div class="card mm-set"><h2>The mailbox</h2><p>${!h.configured ? 'Not connected yet.' : h.ok ? html`${h.address} is connected. Last checked ${time(h.at)}.` : h.why === 'password' ? `${h.address} refused the password.` : `Connecting to ${h.address}…`}</p><p class="hint">The portal only reads the mailbox. It never deletes, moves or marks anything as read there, so other mail apps keep working as before.</p></div>` });
 }
