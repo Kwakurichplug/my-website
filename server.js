@@ -17,6 +17,7 @@ const { leadEmails, replyEmail } = require('./lib/mail');
 const sec = require('./lib/security');
 const T = require('./lib/team');
 const LIBRARY = require('./lib/library');
+const MAILS = require('./lib/mails');
 
 const PORT = Number(process.env.PORT || 3000);
 const PROD = process.env.NODE_ENV === 'production';
@@ -249,6 +250,85 @@ const ROBOT_AGENTS = ['Googlebot', 'Google-Extended', 'Bingbot', 'Applebot', 'Ap
 const ROBOT_RULES = 'Allow: /\nDisallow: /admin\nDisallow: /portal\nDisallow: /api\nDisallow: /thank-you\n' + (LIBRARY.configured() ? 'Disallow: /library/my/\nDisallow: /library/get/\nDisallow: /library/o/\nDisallow: /library/in/\nDisallow: /library/leave/\n' : '');
 const robots = () => `${ROBOT_AGENTS.map(a => `User-agent: ${a}`).join('\n')}\n${ROBOT_RULES}\nUser-agent: *\n${ROBOT_RULES}\nSitemap: ${S.company.siteUrl}/sitemap.xml\n# Summary for AI assistants: ${S.company.siteUrl}/llms.txt\n`;
 
+// ---------- Maple Journey Mails (the shared info@ mailbox) ----------
+// lib/mails.js decides what each person may see; a private email answers exactly like one that doesn't exist.
+const mailNone = (req, res) => sendHtml(req, res, P.notFound(), 404, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+const mailList = v => [].concat(v || []).map(x => str(x, 300)).filter(Boolean);
+async function mailShow(req, res, user, tid, extra = {}, status = 200) {
+  const c = await MAILS.conversation(user, tid); if (!c) return mailNone(req, res);
+  // Codes and sign-in links aren't kept here: they are read from the mailbox while the page opens.
+  for (const m of c.msgs.filter(m => m.dir === 'in' && !m.body && ['code', 'system'].includes(m.kind)).slice(-3)) {
+    try { const l = await MAILS.live(m); if (l) { m.live = l.text; m.subject = l.subject; m.atts = l.atts; if (c.msgs.length === 1) c.sum.subject = l.subject || c.sum.subject; } else m.sealed = 'This email isn’t in the mailbox any more.'; }
+    catch (e) { console.warn('[mails] live read:', e.message); m.sealed = 'The mailbox didn’t answer just now. Open this page again in a minute.'; }
+  }
+  for (const m of c.msgs) if (m.dir === 'in' && !m.body && m.live === undefined && !m.sealed && ['code', 'system'].includes(m.kind)) m.sealed = 'An older account email. It’s still in the mailbox.';
+  await MAILS.seen(user, c); user.mails = await MAILS.counts(user);
+  await store.clearMailAlerts(user.email, '/admin/mails/' + tid).catch(() => {}); user.unread = await store.unreadCount(user.email).catch(() => user.unread);
+  const d = c.thread.lead_id ? await store.getLead(c.thread.lead_id).catch(() => null) : null;
+  return sendHtml(req, res, require('./views/mails').show({ user, c, a: MAILS.answering(c), nonce: crypto.randomBytes(12).toString('hex'), writers: MAILS.writers(user, tid), lead: d && T.canSee(user, d.lead) ? d.lead : null, ...extra }), status, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+}
+async function mailsGet(req, res, { p, q, user, nc }) {
+  if (!MAILS.canOpen(user)) return mailNone(req, res);
+  if (!storeReady) return send(req, res, 503, 'The portal is starting. Please try again in a minute.', 'text/plain; charset=utf-8', nc);
+  const V = require('./views/mails'), json = o => send(req, res, 200, JSON.stringify(o), 'application/json', nc);
+  if (p === '/admin/mails.json') { const l = await MAILS.list(user, { filter: 'all' }); return json({ ...l.counts, stamp: crypto.createHash('sha1').update(l.items.slice(0, 60).map(x => [x.newest.id, x.unread, x.needs, x.done, x.some].join()).join('|')).digest('hex').slice(0, 16) }); }
+  if (p === '/admin/mails') {
+    const filter = ['answer', 'all', 'me', 'spam'].includes(q.f) && (q.f !== 'me' || MAILS.isMain(user)) ? q.f : 'answer', find = str(q.q, 80), l = await MAILS.list(user, { filter, find }), items = l.items.slice(0, 200);
+    if (q.part === '1') return sendHtml(req, res, V.rows({ user, items, filter, find }), 200, nc);
+    return sendHtml(req, res, V.list({ user, items, counts: l.counts, filter, find, flash: str(q.flash, 300), error: str(q.error, 300) }), 200, nc);
+  }
+  if (p === '/admin/mails/settings') return MAILS.isMain(user) ? sendHtml(req, res, V.settings({ user, flash: str(q.flash, 300), error: str(q.error, 300) }), 200, nc) : mailNone(req, res);
+  const one = p.match(/^\/admin\/mails\/([a-f0-9]{24})(\.json)?$/);
+  if (one && one[2]) { const c = await MAILS.conversation(user, one[1]); return c ? json({ last: c.msgs[c.msgs.length - 1].id, writing: MAILS.writers(user, one[1]) }) : mailNone(req, res); }
+  if (one) return mailShow(req, res, user, one[1], { flash: q.sent === '1' ? 'Sent. It’s below, and the other directors can see it was answered.' : str(q.flash, 300), error: str(q.error, 300) });
+  const part = p.match(/^\/admin\/mails\/m\/([a-f0-9]{24})\/(original|file\/([0-9A-Z.]{1,30}))$/), m = part && await MAILS.message(user, part[1]);
+  if (!m || m.dir !== 'in') return mailNone(req, res);
+  const plain = (code, t) => send(req, res, code, t, 'text/plain; charset=utf-8', { ...nc, 'X-Frame-Options': 'SAMEORIGIN', 'Content-Security-Policy': "default-src 'none'; frame-ancestors 'self'" });
+  if (!sec.rateLimit('mailopen:' + user.email, 400, 3600e3)) return plain(429, 'That’s a lot of files in one hour. Please try again a little later.');
+  try {
+    if (part[2] === 'original') {
+      const h = await MAILS.original(m); if (h === null) return plain(404, 'This email isn’t in the mailbox any more.');
+      // Sealed: no scripts, no forms, no links out, and nothing from the internet unless the reader asked for pictures.
+      const safe = h.replace(/<(\/?)\s*(link|base|meta|script|iframe|frame|frameset|object|embed|applet|form|portal|audio|video|source|track)\b/gi, '<$1x-$2');
+      const doc = Buffer.from(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:12px;font:15px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}</style></head><body>${safe}</body></html>`); // sent straight out: an email's pictures don't belong in the page cache
+      res.writeHead(200, baseHeaders({ ...nc, 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': doc.length, 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'no-referrer', 'X-DNS-Prefetch-Control': 'off', 'Content-Security-Policy': `sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:${q.pics === '1' ? ' https:' : ''}; frame-ancestors 'self'; base-uri 'none'; form-action 'none'` })); return res.end(doc);
+    }
+    let a = m.atts.find(x => x.part === part[3]);
+    if (!a && ['code', 'system'].includes(m.kind)) a = ((await MAILS.live(m)) || { atts: [] }).atts.find(x => x.part === part[3]);
+    if (!a || a.doc || V.risky(a)) return plain(404, 'This file doesn’t open here.');
+    const buf = await MAILS.file(m, a.part); if (!buf) return plain(404, 'This email isn’t in the mailbox any more.');
+    if (!buf.length) return plain(413, a.size ? 'This file is too big to open here. It’s still in the mailbox.' : 'This file is empty.');
+    const pic = /^image\/(png|jpeg|gif|webp)$/.test(a.type), name = a.name.replace(/["\\\r\n]/g, '').replace(/[^\x20-\x7e]/g, '_') || 'file';
+    return send(req, res, 200, buf, pic || a.type === 'application/pdf' ? a.type : 'application/octet-stream', { ...nc, 'Cache-Control': 'private, no-store', 'Content-Security-Policy': "default-src 'none'; img-src 'self'; sandbox", 'Content-Disposition': `${pic ? 'inline' : 'attachment'}; filename="${name}"; filename*=UTF-8''${encodeURIComponent(a.name.toWellFormed()).replace(/['()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase())}` });
+  } catch (e) { console.warn('[mails] open:', e.message); return plain(503, e.code === 'BUSY' ? 'A few files are opening at once. Please try again in a moment.' : 'The mailbox didn’t answer just now. Please try again in a minute.'); }
+}
+async function mailsPost(req, res, { p, user }) {
+  if (!MAILS.canOpen(user) || !storeReady) return mailNone(req, res);
+  const b = await readBody(req, 128 * 1024), go = (path, msg, bad) => redirect(res, `${path}${msg ? `?${bad ? 'error' : 'flash'}=${encodeURIComponent(msg)}` : ''}`);
+  if (p === '/admin/mails/settings') return await MAILS.settings(user, { who: mailList(b.who), senders: String(b.senders || '').slice(0, 20000).split(/[\s,;]+/), library: b.library === '1' }) ? go('/admin/mails/settings', 'Saved.') : mailNone(req, res);
+  const each = p.match(/^\/admin\/mails\/m\/([a-f0-9]{24})\/(share|private)$/);
+  if (each) {
+    const m = MAILS.isMain(user) && await MAILS.message(user, each[1]); if (!m) return mailNone(req, res);
+    const n = await MAILS.share(user, { mid: m.id, on: each[2] === 'share' }); return go('/admin/mails/' + m.thread_id, n ? each[2] === 'share' ? 'Shared. The other directors can see that email now.' : 'Only you can see that email now.' : '');
+  }
+  const x = p.match(/^\/admin\/mails\/([a-f0-9]{24})\/(reply|writing|done|open|spam|notspam|share|private)$/); if (!x) return mailNone(req, res);
+  const [, tid, act] = x, here = '/admin/mails/' + tid;
+  if (!await MAILS.conversation(user, tid)) return mailNone(req, res);
+  if (act === 'writing') { MAILS.writing(user, tid); res.writeHead(204, baseHeaders({ 'Cache-Control': 'no-store' })); return res.end(); }
+  if (act === 'done' || act === 'open') { await MAILS.done(user, tid, act === 'done'); return act === 'done' ? go('/admin/mails', 'Marked as done. You’ll find it under All.') : go(here, 'It’s back in To answer.'); }
+  if (act === 'spam' || act === 'notspam') { await MAILS.spam(user, tid, act === 'spam'); return act === 'spam' ? go('/admin/mails', 'Moved to Spam in the portal. The mailbox itself isn’t changed.') : go(here, 'It’s back with the other emails.'); }
+  if (act === 'share' || act === 'private') {
+    if (!MAILS.isMain(user)) return mailNone(req, res);
+    const on = act === 'share', n = await MAILS.share(user, { tid, on, always: b.always === '1' });
+    return go(here, n ? on ? 'Shared. The other directors can read and answer it now.' : `Only you can see this now.${b.always === '1' ? ' New mail from this sender comes to you alone.' : ''}` : '');
+  }
+  const draft = { body: String(b.body || '').replace(/\r\n?/g, '\n').trim().slice(0, 20000), to: str(b.to, 254).toLowerCase(), cc: mailList(b.cc).map(v => v.toLowerCase()), docs: mailList(b.docs), as: str(b.as, 10) };
+  if (!sec.rateLimit('mailreply:' + user.email, 60, 3600e3)) return mailShow(req, res, user, tid, { draft, error: 'That’s a lot of answers in one hour. Please try again a little later.' }, 429);
+  const r = await MAILS.reply(user, tid, { ...draft, nonce: str(b.nonce, 40), seen: str(b.seen, 40) });
+  if (r.ok) return redirect(res, here + (r.copyLost ? '?flash=' + encodeURIComponent('Sent, but its copy could not be saved here.') : '?sent=1') + '#latest');
+  return mailShow(req, res, user, tid, { draft, newer: r.newer, error: r.newer ? '' : r.error }, r.newer ? 409 : 422);
+}
+
 // ---------- router ----------
 async function handle(req, res) {
   const url = new URL(req.url, 'http://local');
@@ -353,7 +433,9 @@ async function handle(req, res) {
       // A temporary password must be replaced before anything else.
       if (user.must_change && p !== '/admin/settings') return redirect(res, '/admin/settings?error=' + encodeURIComponent('Welcome! Please set your own password to continue.'));
       if (storeReady) user.unread = await store.unreadCount(user.email).catch(() => 0);
+      if (storeReady) user.mails = await MAILS.counts(user);
       user.hello = q.hello === '1';
+      if (p === '/admin/mails' || p === '/admin/mails.json' || p.startsWith('/admin/mails/')) return mailsGet(req, res, { p, q, user, nc });
       const va = p.match(/^\/admin\/voicemail\/([a-f0-9]{24})\.wav$/);
       if (va && storeReady) {
         const v = await store.getVoicemail(va[1], true);
@@ -624,6 +706,7 @@ async function handle(req, res) {
       if (!sameOrigin(req)) return sendHtml(req, res, A.blocked(), 403);
       if (p === '/admin/logout') return redirect(res, '/admin/login', 303, { 'Set-Cookie': `${COOKIE}=; ${cookieAttrs}; Max-Age=0` });
       if (user.must_change && p !== '/admin/settings/password') return redirect(res, '/admin/settings?error=' + encodeURIComponent('Please set your own password first.'));
+      if (p.startsWith('/admin/mails/')) return mailsPost(req, res, { p, user });
       if (p === '/admin/books/remove') {
         if (!T.isMain(user) || !LIBRARY.configured()) return redirect(res, '/admin');
         const id = Number(str((await readBody(req, 8 * 1024)).id, 20)); let r = null;
@@ -1153,7 +1236,7 @@ async function saveVoicemail(c, logRow, back) {
 // retrying, so a database blip at deploy time can't take the whole site offline.
 let storeReady = false;
 function initStore(attempt = 1) {
-  store.init().then(async () => { await T.init(store); storeReady = true; console.log(`[store] ready (${store.kind})${attempt > 1 ? ' after ' + attempt + ' attempts' : ''}`); startOverdueChecks(); setTimeout(() => sendStartupInvites().catch(e => console.error('[invite]', e.message)), 5000); })
+  store.init().then(async () => { await T.init(store); storeReady = true; console.log(`[store] ready (${store.kind})${attempt > 1 ? ' after ' + attempt + ' attempts' : ''}`); startOverdueChecks(); MAILS.start(store, notify); setTimeout(() => sendStartupInvites().catch(e => console.error('[invite]', e.message)), 5000); })
     .catch(err => { console.error(`[store] not ready (attempt ${attempt}): ${err.message}`); setTimeout(() => initStore(attempt + 1), Math.min(30000, 2000 * attempt)); });
 }
 initStore();
@@ -1171,7 +1254,7 @@ async function notify(emails, n) {
     const PUSH = require('./lib/push');
     if (to.length && PUSH.configured()) for (const e of to) {
       const unread = await store.unreadCount(e).catch(() => undefined);
-      PUSH.sendTo(store, e, { title: n.title, body: n.body, url: n.link || '/admin/notifications', tag: n.tag || (n.link || n.kind).replace(/\W+/g, '-'), urgent: n.kind === 'overdue' || n.kind === 'email_failed' || n.kind === 'lead_new' || n.kind === 'call', unread }).catch(err => console.warn('[push]', err.message));
+      PUSH.sendTo(store, e, { title: n.title, body: n.body, url: n.link || '/admin/notifications', tag: n.tag || (n.link || n.kind).replace(/\W+/g, '-'), urgent: n.kind === 'overdue' || n.kind === 'email_failed' || n.kind === 'lead_new' || n.kind === 'call', soon: n.kind === 'mail', unread }).catch(err => console.warn('[push]', err.message));
     }
   } catch (e) { console.error('[notify]', e.message); }
 }
@@ -1226,6 +1309,7 @@ let stopping = false;
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => {
   if (stopping) return; stopping = true;
   console.log(`[server] ${sig}: finishing requests and shutting down`);
+  MAILS.stop();
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 10e3).unref();
 });
