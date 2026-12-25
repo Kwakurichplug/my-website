@@ -35,6 +35,12 @@
     store = { landing_page: location.pathname + location.search, referrer: document.referrer || '', utm_source: sp.get('utm_source') || '', utm_medium: sp.get('utm_medium') || '', utm_campaign: sp.get('utm_campaign') || '' };
     try { sessionStorage.setItem('mj_attr', JSON.stringify(store)); } catch (e) { }
   }
+  // The promo that brought them: a promo's own page, or ?promo=… on any link. The newest one counts.
+  try {
+    var tag = document.querySelector('script[data-promos]'), paths = JSON.parse(tag && tag.getAttribute('data-promos') || '{}'), asked = new URLSearchParams(location.search).get('promo') || '';
+    for (var pp in paths) if (location.pathname === pp || location.pathname.indexOf(pp + '/') === 0) asked = paths[pp];
+    if (/^[a-z0-9-]{2,60}$/i.test(asked) && asked !== store.promo) { store.promo = asked; sessionStorage.setItem('mj_attr', JSON.stringify(store)); }
+  } catch (e) { }
   // ---- Anonymous visit counter (no cookies). The team's own browsers are skipped. ----
   (function () {
     try {
@@ -47,7 +53,7 @@
     } catch (e) { }
   })();
   document.querySelectorAll('form[action="/api/leads"]').forEach(function (f) {
-    ['landing_page', 'referrer', 'utm_source', 'utm_medium', 'utm_campaign'].forEach(function (k) {
+    ['landing_page', 'referrer', 'utm_source', 'utm_medium', 'utm_campaign', 'promo'].forEach(function (k) {
       var el = f.querySelector('[name="' + k + '"]'); if (el && !el.value && store[k]) el.value = store[k];
     });
   });

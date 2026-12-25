@@ -1,0 +1,2 @@
+hands.json holds letter outlines from three open fonts, each under the SIL Open Font License 1.1 (https://openfontlicense.org):
+Mrs Saint Delafield and Mr Dafoe, Copyright (c) 2004 Alejandro Paul (sudtipos@sudtipos.com); Sacramento, Copyright (c) 2012 Brian J. Bonislawsky DBA Astigmatic (AOETI).

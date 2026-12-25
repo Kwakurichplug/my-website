@@ -56,3 +56,4 @@
   .qd-act,.qd-banner,.qd-preview,.qd-foot,.qd-pay form{display:none!important}
   .qd-pay{display:flex!important;box-shadow:none;padding:16px 0 0}
 }
+.qd-sum .qd-left{color:#5B6270;font-size:14px}

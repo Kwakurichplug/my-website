@@ -32,7 +32,7 @@ function hidden(v) {
   return html`<input type="hidden" name="form_started" value="${started}">
 <div class="hp" aria-hidden="true"><label>Leave this empty<input type="text" name="website_url" tabindex="-1" autocomplete="off"></label></div>
 <input type="hidden" name="utm_source" value="${v.utm_source || ''}"><input type="hidden" name="utm_medium" value="${v.utm_medium || ''}"><input type="hidden" name="utm_campaign" value="${v.utm_campaign || ''}">
-<input type="hidden" name="landing_page" value="${v.landing_page || ''}"><input type="hidden" name="referrer" value="${v.referrer || ''}">`;
+<input type="hidden" name="promo" value="${v.promo || ''}"><input type="hidden" name="landing_page" value="${v.landing_page || ''}"><input type="hidden" name="referrer" value="${v.referrer || ''}">`;
 }
 
 function select(name, label, opts, val, errors, required) {

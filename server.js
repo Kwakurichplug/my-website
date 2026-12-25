@@ -19,6 +19,8 @@ const sec = require('./lib/security');
 const T = require('./lib/team');
 const LIBRARY = require('./lib/library');
 const MAILS = require('./lib/mails');
+const APPS = require('./lib/apps');
+const CARE = require('./lib/lead-care');
 
 const PORT = Number(process.env.PORT || 3000);
 const PROD = process.env.NODE_ENV === 'production';
@@ -209,8 +211,8 @@ function validateLead(b) {
 const COOKIE = 'mj_admin';
 const SESSION_MS = 30 * 864e5; // stay signed in for 30 days (changing a password signs out everywhere)
 function currentUser(req) {
-  const u = T.fromSession(sec.unsign(sec.parseCookies(req.headers.cookie)[COOKIE]));
-  return u ? { ...u } : null; // a copy: per-request flags must not leak into the shared cache
+  const pass = sec.unsign(sec.parseCookies(req.headers.cookie)[COOKIE]), u = T.fromSession(pass);
+  return u ? { ...u, by_link: !!pass.l } : null; // a copy: per-request flags must not leak into the shared cache
 }
 const cookieAttrs = `Path=/admin; HttpOnly; SameSite=Strict${PROD ? '; Secure' : ''}`;
 
@@ -394,7 +396,7 @@ async function handle(req, res) {
     if (p === '/careers') return sendHtml(req, res, F.careers({ sent: q.sent === '1' }));
     if (p === '/company-profile') return sendHtml(req, res, F.profile({ sent: q.sent === '1' }), 200, q.sent === '1' ? { 'X-Robots-Tag': 'noindex' } : {});
     if (p === '/contact') return sendHtml(req, res, F.contact({ sent: q.sent === '1' }));
-    if (p === '/start-a-project') return sendHtml(req, res, F.startProject({ query: q, values: { utm_source: q.utm_source, utm_medium: q.utm_medium, utm_campaign: q.utm_campaign } }));
+    if (p === '/start-a-project') return sendHtml(req, res, F.startProject({ query: q, values: { utm_source: q.utm_source, utm_medium: q.utm_medium, utm_campaign: q.utm_campaign, promo: q.promo } }));
     if (p === '/thank-you') return sendHtml(req, res, F.thankYou(), 200, { 'X-Robots-Tag': 'noindex' });
 
     // Admin
@@ -420,7 +422,7 @@ async function handle(req, res) {
         await notify(quoteTeam(d.lead, qt), { kind: 'lead_new', link: '/admin/quotes/' + qt.id, title: `👀 ${firstName(d.lead.name)} opened your ${qt.kind}`, body: `${qt.number} · ${require('./lib/quotes').money(require('./lib/quotes').amountDue(qt), qt.currency)}` });
       }
       const fresh = await store.getQuoteByToken(qm[1]);
-      const next = fresh.kind === 'proposal' ? (await store.listQuotes({ lead_id: fresh.lead_id })).find(x => x.from_quote === fresh.id && x.kind === 'invoice' && x.status !== 'void') : (q.accepted ? fresh : null);
+      const next = fresh.kind === 'proposal' ? (await store.listQuotes({ lead_id: fresh.lead_id })).find(x => x.from_quote === fresh.id && x.kind === 'invoice' && !['void', 'draft'].includes(x.status)) : (q.accepted ? fresh : null);
       return send(req, res, 200, require('./views/quotes').client({ q: fresh, lead: d.lead, preview: !!q.preview && team, justAccepted: !!q.accepted, reported: !!q.reported, error: str(q.error, 200), next }), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'same-origin' });
     }
     if (p === '/admin/manifest.webmanifest') return send(req, res, 200, JSON.stringify({ name: 'Maple Journey Portal', short_name: 'MJ Portal', description: 'Website calls, voice messages, leads and replies for the Maple Journey team.', id: '/admin', start_url: '/admin', scope: '/admin', shortcuts: [{ name: 'Phone', url: '/admin/phone', icons: [{ src: '/android-chrome-192.png', sizes: '192x192' }] }, { name: 'My queue', url: '/admin' }], display: 'standalone', orientation: 'portrait', background_color: '#1D1F26', theme_color: '#1D1F26', icons: [{ src: '/android-chrome-192.png', sizes: '192x192', type: 'image/png' }, { src: '/android-chrome-512.png', sizes: '512x512', type: 'image/png' }, { src: '/android-chrome-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }] }), 'application/manifest+json', { 'Cache-Control': 'public, max-age=3600' });
@@ -441,6 +443,7 @@ async function handle(req, res) {
       if (user.must_change && p !== '/admin/settings') return redirect(res, '/admin/settings?error=' + encodeURIComponent('Welcome! Please set your own password to continue.'));
       if (storeReady) user.unread = await store.unreadCount(user.email).catch(() => 0);
       if (storeReady) user.mails = await MAILS.counts(user);
+      if (storeReady && APPS.canOpen(user)) user.apps = await APPS.count().catch(() => 0);
       user.hello = q.hello === '1';
       if (p === '/admin/mails' || p === '/admin/mails.json' || p.startsWith('/admin/mails/')) return mailsGet(req, res, { p, q, user, nc });
       const va = p.match(/^\/admin\/voicemail\/([a-f0-9]{24})\.wav$/);
@@ -466,6 +469,7 @@ async function handle(req, res) {
         return sendHtml(req, res, A.phone({ user, online: CALLS.online(), calls: filter ? all.filter(c => c.outcome === filter) : all, all, filter, vms, open: str(q.vm, 30) }), 200, nc);
       }
       if (p === '/admin/library') return sendHtml(req, res, A.library({ user }), 200, nc);
+      if (p === '/admin/apps' && storeReady && APPS.canOpen(user)) return sendHtml(req, res, require('./views/apps').page({ user, ...await APPS.page(), flash: str(q.flash, 300) }), 200, nc);
       if (p === '/admin/setup') return sendHtml(req, res, A.setup({ user }), 200, nc);
       const lib = p.match(/^\/admin\/library\/([a-z0-9-]{2,40})$/);
       if (lib) { const page = A.libraryDoc({ user, slug: lib[1] }); if (page) return sendHtml(req, res, page, 200, nc); }
@@ -481,6 +485,8 @@ async function handle(req, res) {
         const also = view === 'mine' && !status && q.q === undefined && storeReady ? await require('./lib/today').extras(store, user, rows) : null;
         return sendHtml(req, res, A.leads({ rows, stats, view, status, q: q.q, who, user, storeKind: store.kind, flash: str(q.flash, 300), spamN, also }), 200, nc);
       }
+      if (p === '/admin/signature' && SG.canSign(user) && user.by_link) return sendHtml(req, res, require('./views/signature').locked({ user, error: str(q.error, 200) }), 200, nc);
+      if (p === '/admin/signature') return SG.canSign(user) && storeReady ? sendHtml(req, res, require('./views/signature').page({ user, sig: await SG.mine(user), ready: await SG.ready(), history: await SG.history(user) }), 200, nc) : redirect(res, '/admin/settings');
       if (p === '/admin/settings/signature') return send(req, res, 200, A.signaturePage({ user }), 'text/html; charset=utf-8', nc);
       if (p === '/admin/settings') return sendHtml(req, res, A.settings({ user, flash: str(q.flash, 300), error: str(q.error, 300) }), 200, nc);
       if (p === '/admin/team' && own) return sendHtml(req, res, A.team({ user, flash: str(q.flash, 300), error: str(q.error, 300) }), 200, nc);
@@ -528,7 +534,7 @@ async function handle(req, res) {
       if (qe) {
         const qt = await store.getQuote(qe[1]); const d = qt && await store.getLead(qt.lead_id);
         if (qt && d && T.canSee(user, d.lead)) {
-          const related = (await store.listQuotes({ lead_id: qt.lead_id })).filter(x => x.id !== qt.id && (x.from_quote === qt.id || x.id === qt.from_quote));
+          const related = (await store.listQuotes({ lead_id: qt.lead_id })).filter(x => x.id !== qt.id && (x.from_quote === qt.id || x.id === qt.from_quote || (qt.from_quote && x.from_quote === qt.from_quote)));
           if (qt.status === 'draft' || (q.edit && !['paid', 'void', 'accepted'].includes(qt.status))) return sendHtml(req, res, QV.edit({ user, q: qt, lead: d.lead, settings: T.settings(), flash: str(q.flash, 300), error: str(q.error, 300) }), 200, nc);
           return sendHtml(req, res, QV.view({ user, q: qt, lead: d.lead, related, flash: str(q.flash, 300), error: str(q.error, 300) }), 200, nc);
         }
@@ -570,14 +576,21 @@ async function handle(req, res) {
         if (!name || b.agree !== '1') return redirect(res, `/q/${qt.token}?error=${encodeURIComponent('Please type your name and tick the box to accept.')}`);
         await store.updateQuote(qt.id, { status: 'accepted', accepted_at: new Date().toISOString(), accepted_name: name });
         await store.addNote(d.lead.id, `✅ ${name} accepted proposal ${qt.number} (${QQ.money(QQ.totals(qt).total, qt.currency)})`, 'Website', 'status_change');
-        // Invoice straight away: the deposit (or the full amount), with the team's payment details.
-        const st = T.settings(); const due = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
-        const inv = await store.createQuote({ kind: 'invoice', lead_id: d.lead.id, status: 'sent', title: qt.title ? `${QQ.totals(qt).depositPct ? 'Deposit: ' : ''}${qt.title}` : (QQ.totals(qt).depositPct ? 'Deposit to start your project' : 'Your project'), intro: '', items: qt.items, currency: qt.currency, discount: qt.discount, tax_pct: qt.tax_pct, deposit_pct: qt.deposit_pct, due_date: due, terms: qt.terms, pay_info: st.pay_info || '', pay_link: '', from_quote: qt.id, created_by: qt.created_by, sent_by: qt.sent_by || qt.created_by, sent_at: new Date().toISOString() });
+        // The first invoice straight away: the first part of the plan (or the full amount). It goes to the client only when it
+        // can say how to pay. Without payment details it waits as a draft, and the team is told what's missing.
+        const st = T.settings(); const due = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10); const can = !!String(st.pay_info || '').trim();
+        const inv = await store.createQuote({ kind: 'invoice', lead_id: d.lead.id, status: can ? 'sent' : 'draft', title: qt.title || 'Your project', intro: '', items: qt.items, currency: qt.currency, discount: qt.discount, tax_pct: qt.tax_pct, deposit_pct: qt.deposit_pct, ...(qt.plan ? QQ.withPlan(qt.plan, 0) : {}), due_date: due, terms: qt.terms, pay_info: st.pay_info || '', pay_link: '', from_quote: qt.id, created_by: qt.created_by, sent_by: can ? qt.sent_by || qt.created_by : '', ...(can ? { sent_at: new Date().toISOString() } : {}) });
+        const much = QQ.money(QQ.amountDue(inv), inv.currency);
+        if (!can) {
+          await store.addNote(d.lead.id, `🧾 Invoice ${inv.number} (${much}) is ready but NOT sent: the portal has no payment details yet.`, 'Website', 'email_not_sent');
+          await notify(quoteTeam(d.lead, qt), { kind: 'email_failed', link: '/admin/quotes/' + inv.id, title: `🎉 ${name} accepted. Their invoice is waiting`, body: `${inv.number} for ${much} wasn’t sent, because the portal has no payment details. Add them, then open the invoice and send it.` });
+          return redirect(res, `/q/${qt.token}?accepted=1`, 303);
+        }
         const sender = T.byEmail(inv.sent_by);
         const e = M.quoteEmail({ q: inv, lead: d.lead, sender, link: `${S.company.siteUrl}/q/${inv.token}` });
-        if (d.lead.email) M.sendAsPerson(sender, { to: d.lead.email, ...e }).catch(() => {});
-        await store.addNote(d.lead.id, `🧾 Invoice ${inv.number} sent automatically (${QQ.money(QQ.amountDue(inv), inv.currency)})`, 'Website', 'email');
-        await notify(quoteTeam(d.lead, qt), { kind: 'lead_new', link: '/admin/quotes/' + qt.id, title: `🎉 ${name} accepted the proposal`, body: `${qt.number} · invoice ${inv.number} for ${QQ.money(QQ.amountDue(inv), inv.currency)} sent. Waiting for payment.` });
+        if (d.lead.email) M.sendAsPerson(sender, { to: d.lead.email, ...e }).then(async m => { if (m && m.sent) return; await store.addNote(d.lead.id, `Invoice ${inv.number} was NOT emailed. Open it and send it again.`, 'Website', 'email_not_sent'); await notify(quoteTeam(d.lead, qt), { kind: 'email_failed', link: '/admin/quotes/' + inv.id, title: `Invoice ${inv.number} didn’t reach ${d.lead.name}`, body: 'The email didn’t go out. Open the invoice to send it again, or send the link on WhatsApp.' }); }).catch(x => console.error('[quotes]', x.message));
+        await store.addNote(d.lead.id, `🧾 Invoice ${inv.number} sent automatically (${much})`, 'Website', 'email');
+        await notify(quoteTeam(d.lead, qt), { kind: 'lead_new', link: '/admin/quotes/' + qt.id, title: `🎉 ${name} accepted the proposal`, body: `${qt.number} · invoice ${inv.number} for ${much} sent. Waiting for payment.` });
         return redirect(res, `/q/${inv.token}?accepted=1`, 303);
       }
       // paid
@@ -593,6 +606,12 @@ async function handle(req, res) {
       if (!sameOrigin(req)) return send(req, res, 403, '{"error":"Forbidden"}', 'application/json');
       return CALLS.voicemailUpload(req, res, q, readRaw);
     }
+    // Our other apps say that something needs a person (lib/apps.js). Signed, and never with a customer's details.
+    if (p === '/api/apps/alert') {
+      if (!sec.rateLimit('app-ip:' + clientIp(req), 3000, 60e3)) return send(req, res, 429, '{"ok":false}', 'application/json');
+      const r = await APPS.receive(req.headers, await readRaw(req, 1024));
+      return send(req, res, r.code, JSON.stringify(r.body), 'application/json', { 'Cache-Control': 'no-store' });
+    }
     // Public lead endpoint
     if (p === '/api/leads') {
       const ip = clientIp(req);
@@ -603,9 +622,10 @@ async function handle(req, res) {
       const started = Number(str(b.form_started));
       const robot = str(b.website_url) ? 'filled in the hidden box' : started && Date.now() - started < 2500 ? 'sent within three seconds' : '';
       const thanks = () => wantsJson ? send(req, res, 200, JSON.stringify({ ok: true, redirect: '/thank-you' }), 'application/json') : redirect(res, '/thank-you');
-      const promo = str(b.promo) === NY.PROMO.id;
+      // Which promo brought them (content/promos.js). The New Year page has two forms of its own; every other form just carries the name.
+      const from = PROMO.promoOf(str(b.promo, 60)), promo = !!from && from.id === NY.PROMO.id && !!str(b.promo_form);
       const { lead, errors } = validateLead(promo ? NY.toLead(b) : b);
-      if (promo) lead.promo = NY.PROMO.name; // the promo's name, as the team reads it in Mails and Leads
+      if (from) lead.promo = from.name; // as the team reads it in Mails and Leads
       if (robot && (errors || !storeReady || !sec.rateLimit('robot:' + ip, 5, 3600e3))) return thanks();
       if (errors) {
         if (wantsJson) return send(req, res, 422, JSON.stringify({ ok: false, errors }), 'application/json');
@@ -615,7 +635,7 @@ async function handle(req, res) {
       // Rate limit counts only submissions that would be saved (validation errors don't use
       // up the allowance). 10/hour per IP leaves room for offices and mobile carriers that
       // share one public address.
-      if (!sec.rateLimit('lead:' + ip, promo ? 60 : 10, 3600e3)) { // a promo brings many phones behind one mobile network address
+      if (!sec.rateLimit('lead:' + ip, from ? 60 : 10, 3600e3)) { // a promo brings many phones behind one mobile network address
         const msg = 'Too many submissions from your connection. Please try again later, or WhatsApp us.';
         return wantsJson ? send(req, res, 429, JSON.stringify({ ok: false, message: msg }), 'application/json') : sendHtml(req, res, F.tooMany(), 429);
       }
@@ -635,31 +655,32 @@ async function handle(req, res) {
         return wantsJson ? send(req, res, 200, JSON.stringify({ ok: true, redirect: to0 }), 'application/json') : redirect(res, to0);
       }
       let saved;
-      // A promo request is for every director: each one sees it under Mails, To answer, and gets the alert.
-      const all = promo ? MAILS.people().map(p => p.email) : [];
+      // Every request is for every director: each one sees it under Mails, To answer, and gets the alert.
+      const all = MAILS.people().map(p => p.email);
       try {
         saved = await store.createLead(lead);
-        if (all.length) await store.setLeadFields(saved.id, { watchers: all.filter(e => e !== saved.assigned_to) }).catch(e => console.error('[promo] could not share the request with every director:', e.message));
+        await shareLead(saved).catch(e => console.error('[lead] could not share the request with every director:', e.message));
       }
       catch (e) {
         saved = { ...lead, id: 'unsaved-' + Date.now().toString(36), status: 'NEW', created_at: new Date().toISOString() };
         console.error(`[lead:UNSAVED] database error: ${e.message} :: ${JSON.stringify(saved)}`);
+        CARE.keepAside({ ...lead, created_at: undefined }); // saved for real as soon as the database answers
       }
       // Any email that doesn't go out is written on the lead's timeline so the team sees it in admin.
-      const assignee = T.byEmail(saved.assigned_to); const boss = T.owner();
-      const alertTo = assignee ? [T.inbox(assignee)] : [];
-      const alertCc = assignee && boss && boss.email !== assignee.email && T.settings().cc_owner ? [T.inbox(boss)] : [];
-      leadEmails(saved, { assignee, to: alertTo, cc: alertCc }).then(async r => {
+      const assignee = T.byEmail(saved.assigned_to);
+      leadEmails(saved, leadMailTo(saved)).then(async r => {
         const failed = r.map(x => x.status === 'fulfilled' ? x.value : { sent: false, kind: 'Email', errors: [x.reason && x.reason.message] }).filter(v => v && !v.sent);
         const conf = r.map(x => x.status === 'fulfilled' && x.value).find(v => v && v.kind === 'Confirmation to visitor');
         const label = ({ PROJECT: 'New project', AGENCY: 'Agency enquiry', CONTACT: 'New message', CAREERS: 'Job application', PROFILE: 'Profile request', EVENT: 'Event sign-up' })[saved.type] || 'New enquiry';
-        if (!String(saved.id).startsWith('unsaved-')) await notify([...new Set([saved.assigned_to, T.settings().cc_owner ? (T.owner() || {}).email : null, ...all])], {
+        if (!String(saved.id).startsWith('unsaved-')) await notify([saved.assigned_to, ...all], {
           kind: failed.length ? 'email_failed' : 'lead_new', link: `/admin/leads/${saved.id}`,
           title: `${saved.promo ? saved.promo + ': ' : label + ': '}${saved.name}${saved.company ? ' (' + saved.company + ')' : ''}`,
           body: `${saved.ref ? saved.ref + ' · ' : ''}${assignee ? 'Assigned to ' + assignee.name.split(' ')[0] + '. ' : ''}${conf && conf.sent ? 'Confirmation emailed to ' + saved.email + '.' : 'The confirmation email to ' + saved.email + ' was NOT sent.'}${failed.some(f => f.kind === 'Team alert') ? ' The team alert email failed.' : ''}` });
         if (!failed.length || String(saved.id).startsWith('unsaved-') || !storeReady) return;
         const why = require('./lib/smtp-pool').configured() ? 'the mail server refused or could not be reached' : 'email (SMTP) is not set up';
-        await store.addNote(saved.id, failed.map(f => `${f.kind || 'Email'} not sent: ${why}.`).join('\n'), 'Website', 'email_not_sent');
+        const again = require('./lib/smtp-pool').configured() ? failed.map(f => f.kind).filter(k => MAIL_KINDS.includes(k)) : [];
+        await store.addNote(saved.id, failed.map(f => `${f.kind || 'Email'} not sent: ${why}.`).join('\n') + (again.length ? '\nWe’ll keep trying for a day.' : ''), 'Website', 'email_not_sent');
+        if (again.length) await CARE.mailAgain(saved.id, again);
       }).catch(e => console.error('[mail]', e.message));
       const to = lead.type === 'EVENT' ? `/events/${lead.event_slug}?sent=1` : ({ CONTACT: '/contact?sent=1', CAREERS: '/careers?sent=1', PROFILE: '/company-profile?sent=1' }[lead.type] || '/thank-you');
       return wantsJson ? send(req, res, 200, JSON.stringify({ ok: true, redirect: to }), 'application/json') : redirect(res, to);
@@ -698,7 +719,7 @@ async function handle(req, res) {
       const person = T.useLoginLink(str(b.t, 2000));
       if (!person) return sendHtml(req, res, A.welcome({ expired: true }), 410);
       if (storeReady) store.updateUser(person.id, { last_login_at: new Date().toISOString() }).then(T.refresh).catch(() => {});
-      const token = sec.sign({ email: person.email, v: T.pwv(person), exp: Date.now() + SESSION_MS });
+      const token = sec.sign({ email: person.email, v: T.pwv(person), l: 1, exp: Date.now() + SESSION_MS }); // l: came in by an emailed link, not a password
       return redirect(res, '/admin?hello=1', 303, { 'Set-Cookie': `${COOKIE}=${token}; ${cookieAttrs}; Max-Age=${SESSION_MS / 1000}` });
     }
     if (p === '/admin/welcome') {
@@ -710,7 +731,9 @@ async function handle(req, res) {
       const err = pw.length < 10 ? 'Use at least 10 characters.' : pw !== str(b.password2, 200) ? 'The two passwords don’t match.' : '';
       if (err) return sendHtml(req, res, A.welcome({ person, token: t, error: err }), 422);
       const hash = sec.hashPassword(pw);
+      const gone = await SG.passwordSetByOther(person, from(req)); // a reset link can go to any address, so a saved signature doesn't survive one
       await store.updateUser(person.id, { hash, must_change: false, last_login_at: new Date().toISOString() }); await T.refresh();
+      if (gone === 'cleared' || (gone && !person.must_change)) await signatureNews(person, gone);
       await notify(ownerAnd().filter(e => e !== person.email), { kind: 'joined', link: '/admin/team', title: `${person.name} joined the portal`, body: 'Their password is set and they’re signed in.' });
       const token = sec.sign({ email: person.email, v: T.pwv({ hash }), exp: Date.now() + SESSION_MS });
       return redirect(res, '/admin/settings?hello=1&flash=' + encodeURIComponent('Password set. Welcome aboard! Check your name, title and signature here.'), 303, { 'Set-Cookie': `${COOKIE}=${token}; ${cookieAttrs}; Max-Age=${SESSION_MS / 1000}` });
@@ -780,6 +803,12 @@ async function handle(req, res) {
           return json(200, { text: await AI.chat({ history, user }) });
         } catch (e) { return json(e.code === 'NOT_CONFIGURED' ? 503 : e.code === 'EMPTY' ? 400 : 502, { error: e.message }); }
       }
+      const ap = p.match(/^\/admin\/apps\/([a-f0-9]{24})$/);
+      if (ap) {
+        if (!storeReady || !APPS.canOpen(user)) return sendHtml(req, res, P.notFound(), 404);
+        const what = str((await readBody(req, 1024)).do, 10), r = await APPS.act(user, ap[1], what);
+        return redirect(res, '/admin/apps?flash=' + encodeURIComponent(!r ? 'Someone got there first. Here is where it stands now.' : what === 'take' ? 'It’s yours. The others won’t be reminded about it.' : what === 'free' ? 'It’s back for the others to take.' : 'Done.'));
+      }
       if (p === '/admin/notifications/read-all') { if (storeReady) await store.markRead(user.email, 'all'); return redirect(res, '/admin/notifications'); }
       if (p === '/admin/email-test') {
         if (!sec.rateLimit('mailtest:' + user.email, 5, 60 * 60e3)) return redirect(res, '/admin?flash=' + encodeURIComponent('Too many test emails. Try again in an hour.'));
@@ -817,14 +846,14 @@ async function handle(req, res) {
         if (!d || !T.canSee(user, d.lead)) return sendHtml(req, res, P.notFound(), 404);
         const st = T.settings(), QQ = require('./lib/quotes');
         const cur = QQ.CURRENCIES.includes(String(d.lead.currency || '').toUpperCase()) ? String(d.lead.currency).toUpperCase() : (st.currency || 'GHS');
-        const qt = await store.createQuote({ kind: 'proposal', lead_id: d.lead.id, status: 'draft', title: (d.lead.needs || []).slice(0, 2).join(' + '), intro: '', items: [], currency: cur, discount: 0, tax_pct: 0, deposit_pct: st.deposit_pct ?? 50, valid_until: new Date(Date.now() + (+st.valid_days || 14) * 864e5).toISOString().slice(0, 10), terms: st.terms || '', pay_info: st.pay_info || '', created_by: user.email });
+        const qt = await store.createQuote({ kind: 'proposal', lead_id: d.lead.id, status: 'draft', title: (d.lead.needs || []).slice(0, 2).join(' + '), intro: '', items: [], currency: cur, discount: 0, tax_pct: 0, ...QQ.withPlan(QQ.defaultPlan(st)), valid_until: new Date(Date.now() + (+st.valid_days || 14) * 864e5).toISOString().slice(0, 10), terms: st.terms || '', pay_info: st.pay_info || '', created_by: user.email });
         return redirect(res, '/admin/quotes/' + qt.id);
       }
       if (p === '/admin/billing' && own) {
         const b = await readBody(req, 16 * 1024); const QQ = require('./lib/quotes');
         await store.setSetting('pay_info', str(b.pay_info, 2000)); await store.setSetting('terms', str(b.terms, 3000));
         if (QQ.CURRENCIES.includes(b.currency)) await store.setSetting('currency', b.currency);
-        await store.setSetting('deposit_pct', Math.max(0, Math.min(100, +b.deposit_pct || 0)));
+        await store.setSetting('deposit_pct', Math.round(Math.max(0, Math.min(100, +b.deposit_pct || 0))));
         await store.setSetting('valid_days', Math.max(1, Math.min(365, +b.valid_days || 14)));
         if (T.byEmail(b.pricer)) await store.setSetting('pricer', String(b.pricer).toLowerCase());
         await T.refresh();
@@ -858,8 +887,9 @@ async function handle(req, res) {
         const to = T.routeFor(d.lead.type) || user.email;
         await store.setLeadFields(d.lead.id, { spam: false, assigned_to: to });
         await store.addNote(d.lead.id, `Not spam: moved back to the queue by ${user.name}.`, user.name, 'status_change');
-        if (to !== user.email) await notify([to], { kind: 'lead_new', link: `/admin/leads/${d.lead.id}`, title: `New enquiry: ${d.lead.name}`, body: `${d.lead.ref ? d.lead.ref + ' · ' : ''}Released from the spam filter by ${firstName(user.name)}.` });
-        return redirect(res, `/admin/leads/${d.lead.id}?flash=` + encodeURIComponent('Back in the queue. ' + (to !== user.email ? 'The assignee has been alerted.' : '')), 303);
+        await shareLead({ ...d.lead, assigned_to: to }).catch(() => {});
+        await notify([to, ...MAILS.people().map(u => u.email)].filter(e => e !== user.email), { kind: 'lead_new', link: `/admin/leads/${d.lead.id}`, title: `New enquiry: ${d.lead.name}`, body: `${d.lead.ref ? d.lead.ref + ' · ' : ''}Released from the spam filter by ${firstName(user.name)}.` });
+        return redirect(res, `/admin/leads/${d.lead.id}?flash=` + encodeURIComponent('Back in the queue. ' + 'The other directors have been alerted.'), 303);
       }
       const m = p.match(/^\/admin\/leads\/([a-f0-9]{24})\/(status|notes|reply|assign)$/);
       if (m) {
@@ -907,6 +937,16 @@ async function handle(req, res) {
         return redirect(res, `/admin/leads/${lid}?flash=${encodeURIComponent(flash)}`);
       }
 
+      // My signature: only ever the signed-in person's own.
+      if (p === '/admin/signature') return signaturePost({ req, res, user });
+      if (p === '/admin/signature/open') { // signed in by an emailed link: the password opens this page
+        const pw = str((await readBody(req, 8 * 1024)).password, 200);
+        if (!SG.canSign(user)) return redirect(res, '/admin/settings');
+        const knows = SG.knows(user, pw); if (knows === 'wait') return back(p.slice(0, -5), SG.WAIT, true);
+        if (!knows) return back(p.slice(0, -5), 'That password isn’t right.', true);
+        return redirect(res, '/admin/signature', 303, { 'Set-Cookie': `${COOKIE}=${sec.sign({ email: user.email, v: T.pwv(user), exp: Date.now() + SESSION_MS })}; ${cookieAttrs}; Max-Age=${SESSION_MS / 1000}` });
+      }
+
       // My settings
       if (p === '/admin/settings/profile' || p === '/admin/settings/password') {
         const b = await readBody(req, 16 * 1024);
@@ -918,7 +958,8 @@ async function handle(req, res) {
           await store.updateUser(user.id, { name, title: str(b.title, 120), phone: str(b.phone, 40), sig_style: style, signature: str(b.signature, 600) }); await T.refresh();
           return back('/admin/settings', 'Profile saved.');
         }
-        if (!sec.verifyPassword(str(b.current, 200), user.hash)) return back('/admin/settings', 'Your current password is not right.', true);
+        const knows = SG.knows(user, str(b.current, 200)); if (knows === 'wait') return back('/admin/settings', SG.WAIT, true);
+        if (!knows) return back('/admin/settings', 'Your current password is not right.', true);
         const pw = str(b.password, 200);
         if (pw.length < 10) return back('/admin/settings', 'Use at least 10 characters.', true);
         if (pw !== str(b.password2, 200)) return back('/admin/settings', 'The new passwords don’t match.', true);
@@ -967,7 +1008,17 @@ async function handle(req, res) {
           fields.active = str(b.active) === 'yes';
           if (person.email === user.email && (fields.role !== 'owner' || !fields.active)) return back(p, 'You can’t remove your own owner access. Make someone else owner first.', true);
           if (pw) { if (pw.length < 10) return back(p, 'Passwords need at least 10 characters.', true); fields.hash = sec.hashPassword(pw); fields.must_change = true; }
+          if (pw && person.id === user.id) return back(p, 'Please change your own password in My settings. It asks for your current one first.', true);
+          let gone = ''; const was = T.inbox(person), signs = SG.canSign(person), sign = 'signs_shown' in b ? str(b.signs) === 'yes' : signs;
+          if (pw) { try { gone = await SG.passwordSetByOther(person, from(req)); } catch (e) { console.error('[signature]', e.message); return back(p, 'Nothing was changed. Please try again in a minute.', true); } }
           await store.updateUser(person.id, fields); await T.refresh();
+          if (gone) await signatureNews(person, gone, firstName(user.name));
+          if (sign !== signs) {
+            await SG.setSigner(person, sign, from(req));
+            await notify([...SG.signers().map(u => u.email), person.email], { kind: 'signature', tag: 'signers-' + person.id, link: '/admin/signature', title: sign ? `${firstName(fields.name)} can now sign for the company` : `${firstName(fields.name)} no longer signs for the company`, body: `${firstName(user.name)} changed this on the Team page.` });
+          }
+          // A director's alerts are about to go somewhere else: tell the old address too.
+          if (signs && person.id !== user.id && T.inbox(T.byEmail(person.email)) !== was) { await signatureNews(person, 'moved', firstName(user.name)); }
           return back('/admin/team', `${fields.name} saved.${pw ? ' Their new password is set and they’ve been signed out.' : ''}`);
         }
       }
@@ -1089,7 +1140,8 @@ const CALLS = require('./lib/calls').attach(server, {
     await store.addCall({ ...logRow, lead_id: saved.id, note: summary || f.need || '' });
     const a = T.byEmail(saved.assigned_to);
     if (outcome === 'answered' && saved.assigned_to !== c.agent.email) saved.assigned_to = c.agent.email;
-    await notify([saved.assigned_to, T.settings().cc_owner ? (T.owner() || {}).email : null], { kind: 'lead_new', link: `/admin/leads/${saved.id}`, title: `${back ? 'Returning caller' : 'Website call'}: ${saved.name}`, body: `${saved.ref ? saved.ref + ' · ' : ''}${line}.${f.phone || f.email ? ' Contact: ' + [f.phone, f.email].filter(Boolean).join(', ') : ''}` });
+    await shareLead(saved).catch(() => {});
+    await notify([saved.assigned_to, ...MAILS.people().map(p => p.email)], { kind: 'lead_new', link: `/admin/leads/${saved.id}`, title: `${saved.promo ? saved.promo + ', ' : ''}${back ? 'Returning caller' : 'Website call'}: ${saved.name}`, body: `${saved.ref ? saved.ref + ' · ' : ''}${line}.${f.phone || f.email ? ' Contact: ' + [f.phone, f.email].filter(Boolean).join(', ') : ''}` });
     if (outcome === 'assistant' && a) { const M = require('./lib/mail'); M.send({ to: T.inbox(a), ...M.teamAlert(saved, a) }).catch(() => {}); }
   }
 });
@@ -1122,8 +1174,9 @@ async function quoteAction({ req, res, user, qt, lead, b }) {
     const descs = arr(b.desc), qtys = arr(b.qty), prices = arr(b.price);
     const items = QQ.cleanItems(descs.map((desc, i) => ({ desc, qty: qtys[i], price: prices[i] })));
     const dep = b.deposit_pct === 'own' ? +b.deposit_own : +b.deposit_pct;
+    const pay = 'plan' in b && qt.kind === 'proposal' ? QQ.withPlan(QQ.planFor(String(b.plan), b.plan_own)) : qt.plan ? {} : { deposit_pct: Math.max(0, Math.min(100, dep || 0)) }; // an invoice keeps the plan its client accepted
     const okDate = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? v : null;
-    const f = { title: str(b.title, 140), intro: str(b.intro, 2000), items, currency: QQ.CURRENCIES.includes(b.currency) ? b.currency : qt.currency, discount: Math.max(0, +b.discount || 0), tax_pct: Math.max(0, Math.min(100, +b.tax_pct || 0)), deposit_pct: Math.max(0, Math.min(100, dep || 0)), terms: str(b.terms, 3000) };
+    const f = { title: str(b.title, 140), intro: str(b.intro, 2000), items, currency: QQ.CURRENCIES.includes(b.currency) ? b.currency : qt.currency, discount: Math.max(0, +b.discount || 0), tax_pct: Math.max(0, Math.min(100, +b.tax_pct || 0)), ...pay, terms: str(b.terms, 3000) };
     if (qt.kind === 'invoice') { f.pay_info = str(b.pay_info, 2000); f.pay_link = /^https:\/\/\S+$/.test(String(b.pay_link || '').trim()) ? String(b.pay_link).trim().slice(0, 500) : ''; f.due_date = okDate(b.due_date); }
     else f.valid_until = okDate(b.valid_until);
     let cur = await store.updateQuote(qt.id, f);
@@ -1153,9 +1206,14 @@ async function quoteAction({ req, res, user, qt, lead, b }) {
     await store.addNote(lead.id, `✕ ${qt.kind === 'invoice' ? 'Invoice' : 'Proposal'} ${qt.number} cancelled`, user.name, 'status_change');
     return go('Cancelled. The client’s link now shows it as cancelled.');
   }
-  if (act === 'invoice') {
-    const st = T.settings();
-    const inv = await store.createQuote({ kind: 'invoice', lead_id: lead.id, status: 'draft', title: qt.title, intro: '', items: qt.items, currency: qt.currency, discount: qt.discount, tax_pct: qt.tax_pct, deposit_pct: qt.deposit_pct, due_date: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10), terms: qt.terms, pay_info: st.pay_info || '', from_quote: qt.id, created_by: user.email });
+  if (act === 'invoice' || act === 'next') {
+    // 'invoice': the first one for an accepted proposal. 'next': the following part of the plan, once this part is paid.
+    const st = T.settings(), root = act === 'next' ? qt.from_quote : qt.id, part = act === 'next' ? (+qt.part || 0) + 1 : 0;
+    if (act === 'next' && (qt.kind !== 'invoice' || qt.status !== 'paid' || !QQ.nextPart(QQ.totals(qt)))) return go('The next invoice is made after this one is paid.', true);
+    if (act === 'invoice' && qt.kind !== 'proposal') return go('That’s already an invoice.', true);
+    const same = root && (await store.listQuotes({ lead_id: lead.id })).find(x => x.kind === 'invoice' && x.from_quote === root && (+x.part || 0) === part && x.status !== 'void');
+    if (same) return redirect(res, '/admin/quotes/' + same.id, 303); // never two invoices for the same part
+    const inv = await store.createQuote({ kind: 'invoice', lead_id: lead.id, status: 'draft', title: qt.title, intro: '', items: qt.items, currency: qt.currency, discount: qt.discount, tax_pct: qt.tax_pct, deposit_pct: qt.deposit_pct, ...(qt.plan ? QQ.withPlan(qt.plan, part) : {}), due_date: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10), terms: qt.terms, pay_info: st.pay_info || '', from_quote: root || null, created_by: user.email });
     return redirect(res, '/admin/quotes/' + inv.id, 303);
   }
   if (act === 'paid') {
@@ -1163,9 +1221,11 @@ async function quoteAction({ req, res, user, qt, lead, b }) {
     const amount = Math.max(0, +b.paid_amount || QQ.amountDue(qt));
     const cur = await store.updateQuote(qt.id, { status: 'paid', paid_at: new Date().toISOString(), paid_amount: amount, paid_by: user.email });
     if (lead.status !== 'WON') await store.updateStatus(lead.id, 'WON', user.name);
-    await store.addNote(lead.id, `🎉 Payment received for ${qt.number}: ${QQ.money(amount, qt.currency)}. Project starts.`, user.name, 'status_change');
+    const t = QQ.totals(qt), later = t.part && t.part.n > 1, nx = QQ.nextPart(t);
+    const then = !later ? 'The project starts.' : nx ? `Still to come: ${QQ.money(nx.amount, qt.currency)} ${nx.when}.` : 'Paid in full.';
+    await store.addNote(lead.id, `🎉 Payment received for ${qt.number}${t.part ? ` (${t.part.n} of ${t.parts.length})` : ''}: ${QQ.money(amount, qt.currency)}. ${then}`, user.name, 'status_change');
     if (lead.email) M.sendAsPerson(user, { to: lead.email, ...M.receiptEmail({ q: cur, lead, link, sender: user }) }).then(r => r.sent && store.addNote(lead.id, `🧾 Receipt emailed to ${lead.email}`, user.name, 'email')).catch(() => {});
-    await notify(T.active().map(u => u.email).filter(e => e !== user.email), { kind: 'lead_new', link: '/admin/leads/' + lead.id, title: `🎉 Paid: ${lead.name}`, body: `${qt.number} · ${QQ.money(amount, qt.currency)} received. The project starts.` });
+    await notify(T.active().map(u => u.email).filter(e => e !== user.email), { kind: 'lead_new', link: '/admin/leads/' + lead.id, title: `🎉 Paid: ${lead.name}`, body: `${qt.number} · ${QQ.money(amount, qt.currency)} received${t.part ? `, payment ${t.part.n} of ${t.parts.length}` : ''}. ${then}` });
     return go(`Marked as paid. ${lead.email ? 'A receipt is on its way to ' + firstName(lead.name) + '. ' : ''}The lead is now Won.`);
   }
   return go('Unknown action.', true);
@@ -1234,6 +1294,7 @@ async function saveVoicemail(c, logRow, back) {
   if (lead) await store.addNote(lead.id, `Left a voice message.\n${details}`.slice(0, 5000), 'Phone', 'call');
   else {
     lead = await store.createLead({ type: 'CALL', name: c.name || 'Website caller', email, phone, consent: true, description: [details, c.page && 'Called from: ' + c.page].filter(Boolean).join('\n\n').slice(0, 5000), ...(c.attr || {}), landing_page: (c.attr && c.attr.landing_page) || c.page || '', user_agent: c.ua, ip_hash: sec.ipHash(c.ip), assigned_to: (back && back.owner) || T.routeFor('CALL') || undefined });
+    await shareLead(lead).catch(() => {});
     await store.addNote(lead.id, `Left a voice message${seconds ? ' (' + mmss(seconds) + ')' : ''}`, 'Phone', 'call');
   }
   const saved = await store.addVoicemail({ call_id: c.id, lead_id: lead.id, name: c.name || '', phone, email, topic: c.topic || '', duration_s: seconds, audio: hasAudio ? vm.audio : null, transcript, transcript_src: src, summary });
@@ -1252,7 +1313,8 @@ async function saveVoicemail(c, logRow, back) {
 // retrying, so a database blip at deploy time can't take the whole site offline.
 let storeReady = false;
 function initStore(attempt = 1) {
-  store.init().then(async () => { await T.init(store); storeReady = true; console.log(`[store] ready (${store.kind})${attempt > 1 ? ' after ' + attempt + ' attempts' : ''}`); startOverdueChecks(); MAILS.start(store, notify); setTimeout(() => sendStartupInvites().catch(e => console.error('[invite]', e.message)), 5000); })
+  store.init().then(async () => { await T.init(store); await SG.init(store); storeReady = true; console.log(`[store] ready (${store.kind})${attempt > 1 ? ' after ' + attempt + ' attempts' : ''}`); startOverdueChecks(); MAILS.start(store, notify); CARE.start(store, { tell: notify, people: () => MAILS.people().map(p => p.email), share: shareLead, send: (l, kind) => leadEmails(l, { ...leadMailTo(l), only: kind }).then(r => (r[0] && r[0].value) || { sent: false }),
+      waitingEmail: list => { const M = require('./lib/mail'), to = MAILS.people().map(T.inbox).filter(Boolean); return to.length ? M.send({ to: to.join(','), ...M.waitingEmail(list) }) : null; } }); APPS.start(store, { tell: notify, people: MAILS.people, mail: (to, m) => require('./lib/mail').appsEmail(to.map(T.inbox).filter(Boolean), m) }); setTimeout(() => sendStartupInvites().catch(e => console.error('[invite]', e.message)), 5000); })
     .catch(err => { console.error(`[store] not ready (attempt ${attempt}): ${err.message}`); setTimeout(() => initStore(attempt + 1), Math.min(30000, 2000 * attempt)); });
 }
 initStore();
@@ -1260,19 +1322,55 @@ initStore();
 const firstName = n => String(n || '').trim().split(/\s+/)[0];
 
 // In-app notifications (the bell in the portal). One per person, never throws.
+// ---------- a director's own signature ----------
+const SG = require('./lib/signing');
+async function signaturePost({ req, res, user }) {
+  const out = (code, o) => send(req, res, code, JSON.stringify(o), 'application/json; charset=utf-8', { 'Cache-Control': 'no-store' });
+  if (!storeReady) return out(503, { error: 'The portal is catching up. Please try again in a minute.' });
+  if (!SG.canSign(user)) return out(403, { error: 'Only directors save a signature here.' });
+  if (user.by_link) return out(403, { error: 'Please open this page again and type your password first.' });
+  let b; try { b = JSON.parse(await readRaw(req, 256 * 1024)); } catch { return out(400, { error: 'That didn’t come through. Please try again.' }); }
+  if (b && b.do === 'remove') { const done = await SG.remove(user, from(req)); if (done) await signatureNews(user, 'removed'); return out(200, { ok: true }); }
+  if (!b || b.do !== 'save') return out(400, { error: 'Nothing to save.' });
+  const r = await SG.save(user, b.signature, b.password, from(req));
+  if (!r.ok) return out(r.code || 422, { error: r.error, field: r.field || '' });
+  await signatureNews(user, r.had ? 'changed' : 'saved');
+  return out(200, { ok: true });
+}
+const from = req => ({ ip: clientIp(req), ua: req.headers['user-agent'] || '' });
+// The person always hears about their own signature, by alert and by email, so a stranger can't do it quietly.
+async function signatureNews(person, what, by = '') {
+  const M = require('./lib/mail'), f = firstName(person.name);
+  const mine = { saved: 'Your signature is saved', changed: 'Your signature was changed', removed: 'Your signature was removed', cleared: 'Your signature was removed', password: 'Someone set your portal password', moved: 'Your portal emails now go somewhere else' }[what];
+  const who = by ? by + ' set your password' : 'Your password was set from an emailed link';
+  await notify([person.email], { kind: 'signature', tag: 'signature-' + what, link: '/admin/signature', title: mine, body: what === 'cleared' ? `${who}, so please add your signature again.` : what === 'password' ? `${who}. Not expected? Tell the other directors.` : what === 'moved' ? `${by} changed the address. Not expected? Tell the other directors.` : 'Not you? Change your password now and tell the other directors.' });
+  if (what === 'saved') await notify(SG.signers().map(u => u.email).filter(e => e !== person.email), { kind: 'signature', tag: 'ready-' + person.id, link: '/admin/signature', title: `${f} is ready to sign`, body: 'Their signature is saved in the portal.' });
+  M.send({ to: T.inbox(person), ...M.signatureEmail(person, what, by) }).catch(() => {});
+}
+
 async function notify(emails, n) {
   try {
     if (!storeReady) return;
-    const { tag: _tag, ...row } = n;
+    const { tag: _tag, urgent: _urgent, ...row } = n;
     const to = [...new Set([].concat(emails).filter(Boolean).map(e => String(e).toLowerCase()))].filter(e => { const u = T.byEmail(e); return u && u.active; });
     if (to.length) await store.addNotifications(to.map(user_email => ({ user_email, ...row })));
     // …and to their phones, even when the portal is closed.
     const PUSH = require('./lib/push');
     if (to.length && PUSH.configured()) for (const e of to) {
       const unread = await store.unreadCount(e).catch(() => undefined);
-      PUSH.sendTo(store, e, { title: n.title, body: n.body, url: n.link || '/admin/notifications', tag: n.tag || (n.link || n.kind).replace(/\W+/g, '-'), urgent: n.kind === 'overdue' || n.kind === 'email_failed' || n.kind === 'lead_new' || n.kind === 'call', soon: n.kind === 'mail', unread }).catch(err => console.warn('[push]', err.message));
+      PUSH.sendTo(store, e, { title: n.title, body: n.body, url: n.link || '/admin/notifications', tag: n.tag || (n.link || n.kind).replace(/\W+/g, '-'), urgent: n.urgent || n.kind === 'overdue' || n.kind === 'email_failed' || n.kind === 'lead_new' || n.kind === 'call', soon: n.kind === 'mail', unread }).catch(err => console.warn('[push]', err.message));
     }
   } catch (e) { console.error('[notify]', e.message); }
+}
+// Every website request goes to every director: they all see it and all get the alert and the email.
+async function shareLead(l) {
+  const to = l.assigned_to || T.routeFor(l.type), others = MAILS.people().map(p => p.email).filter(e => e !== to);
+  await store.setLeadFields(l.id, { ...(to && to !== l.assigned_to ? { assigned_to: to } : {}), watchers: [...new Set([...(l.watchers || []), ...others])] });
+}
+const MAIL_KINDS = ['Team alert', 'Confirmation to visitor'];
+function leadMailTo(l) {
+  const assignee = T.byEmail(l.assigned_to), main = assignee ? T.inbox(assignee) : '';
+  return { assignee, to: main ? [main] : [], cc: [...new Set(MAILS.people().map(T.inbox).filter(e => e && e !== main))] };
 }
 const ownerAnd = (...emails) => [(T.owner() || {}).email, ...emails];
 
@@ -1309,9 +1407,9 @@ function startOverdueChecks() {
       for (const l of (await store.overdueCandidates(24)).filter(T.isOverdue)) {
         const o = T.owner(); const a = T.byEmail(l.assigned_to);
         await store.setLeadFields(l.id, { overdue_notified_at: new Date().toISOString() });
-        await store.addNote(l.id, `Flagged overdue: no reply after one business day.${o ? ' ' + o.name + ' was emailed.' : ''}`, 'Website', 'overdue');
-        if (o) { const e = M.overdueEmail(l, a); await M.send({ to: T.inbox(o), cc: a && a.email !== o.email ? T.inbox(a) : undefined, ...e }); }
-        await notify([o && o.email, a && a.email], { kind: 'overdue', link: `/admin/leads/${l.id}`, title: `Overdue: ${l.name} is waiting for a reply`, body: `${l.ref ? l.ref + ' · ' : ''}No reply after one business day${a ? '. Assigned to ' + a.name.split(' ')[0] : ''}.` });
+        await store.addNote(l.id, `Flagged overdue: no reply after one business day.${o ? ' The directors were emailed.' : ''}`, 'Website', 'overdue');
+        const to = [...new Set([o, a, ...MAILS.people()].filter(Boolean).map(T.inbox).filter(Boolean))]; if (to.length) await M.send({ to: to.join(','), ...M.overdueEmail(l, a) });
+        await notify([o && o.email, a && a.email, ...MAILS.people().map(p => p.email)], { kind: 'overdue', link: `/admin/leads/${l.id}`, title: `Overdue: ${l.name} is waiting for a reply`, body: `${l.ref ? l.ref + ' · ' : ''}No reply after one business day${a ? '. Assigned to ' + a.name.split(' ')[0] : ''}.` });
       }
     } catch (e) { console.error('[overdue]', e.message); }
   };
@@ -1340,12 +1438,11 @@ server.maxHeadersCount = 100;
     console.log(`Maple Journey site on :${PORT} (store: ${store.kind}${PROD ? ', production' : ''})`);
     const pool = require('./lib/smtp-pool');
     pool.verifyAll().then(async () => {
-      // Optional: MAIL_TEST_TO=someone@example.com sends one test email after each start-up.
+      // Optional: MAIL_TEST_TO=someone@example.com sends one test email when the email settings have changed, not at every release.
       const to = (process.env.MAIL_TEST_TO || '').trim();
       if (!to || !pool.configured()) return;
-      const t = require('./lib/mail').testEmail('');
-      const r = await pool.sendWithFallback({ to, subject: t.subject, text: t.text, html: t.htmlBody }, 'Maple Journey Technologies');
-      console.log(`[mail:test] to=${to} ${r.sent ? 'SENT via ' + r.via : 'FAILED'}`);
+      for (let i = 0; !storeReady && i < 60; i++) await new Promise(r => setTimeout(r, 1000).unref());
+      if (storeReady) await require('./lib/mail-check').check({ store, pool, to });
     }).catch(e => console.warn('[mail:verify] error', e.message));
   });
 }

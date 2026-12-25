@@ -1401,6 +1401,7 @@ textarea.q-in{resize:vertical}
 .q-depo>input:checked+span{border-color:#006B3F;background:#F0FAF5;box-shadow:0 0 0 3px rgba(0,107,63,.12)}
 .q-depo>input:focus-visible+span{outline:2px solid #1D1F26;outline-offset:2px}
 .q-depo-own input[type=number]{width:56px;height:30px;border:1px solid #D8DBE0;border-radius:8px;padding:0 6px;font:14px var(--body)}
+.q-plans .q-depo>span{flex-wrap:wrap;gap:0 6px;padding:8px 14px}.q-plans small{font:400 13px var(--body);color:#5B6270}.q-part{margin:0;background:#F0FAF5;border-radius:12px;padding:10px 14px}.q-part b{display:block;font-size:15px}.q-part span{font-size:14px;color:#4A505C}
 .q-tot{margin:16px 0 6px;background:#14161A;color:#fff;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
 .q-tot div{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:rgba(255,255,255,.78)}.q-tot b{color:#fff;font-variant-numeric:tabular-nums}
 .q-tot .big{font-size:18px;color:#fff;padding-top:6px;border-top:1px solid rgba(255,255,255,.15)}.q-tot .big b{font:800 22px var(--head)}

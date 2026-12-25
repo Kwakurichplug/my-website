@@ -11,6 +11,7 @@ const firstName = n => String(n || '').trim().split(/\s+/)[0];
 const nameOf = e => { const u = T.byEmail(e); return u ? u.name : (e || ''); };
 const date = d => { if (!d) return ''; try { return new Date(String(d).length === 10 ? d + 'T12:00:00Z' : d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Accra' }); } catch { return d; } };
 const when = iso => { try { return new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Accra' }); } catch { return iso; } };
+const theirs = s => String(s).replace(/\byour\b/g, 'their'); // the plan's words are written to the client
 const KIND = q => q.kind === 'invoice' ? 'Invoice' : 'Proposal';
 const pill = s => { const m = Q.STATUS[s] || Q.STATUS.draft; return html`<span class="qs-pill ${m.tone}">${m.label}</span>`; };
 const flash = f => f ? html`<p class="notice" role="status" style="margin-bottom:16px">${f}</p>` : '';
@@ -51,7 +52,8 @@ ${!quotes.length && !needs.length ? K.none('money', 'Nothing here yet.', html`Op
 function edit({ user, q, lead, settings, error, flash: f }) {
   const inv = q.kind === 'invoice';
   const items = q.items && q.items.length ? q.items : [{ desc: '', qty: 1, price: '' }];
-  const t = Q.totals(q);
+  const t = Q.totals(q), plan = inv && t.parts ? t.parts : null;
+  const choice = q.plan ? Q.choiceOf(q.plan) : +q.deposit_pct ? 'own' : 'one', ownPct = choice === 'own' ? (q.plan ? q.plan[0].pct : +q.deposit_pct) : '';
   const itemRow = i => html`<div class="qi"><textarea name="desc" rows="1" placeholder="What you’ll deliver, e.g. Website design and build (5 pages)" aria-label="Description">${i.desc}</textarea>
 <label class="qi-n"><span>Qty</span><input name="qty" type="number" inputmode="decimal" min="0" step="any" value="${i.qty}" aria-label="Quantity"></label>
 <label class="qi-n"><span>Price</span><input name="price" type="number" inputmode="decimal" min="0" step="any" value="${i.price}" placeholder="0.00" aria-label="Price"></label>
@@ -74,9 +76,11 @@ ${err(error)}${flash(f)}
 <div class="q-grid"><label><span class="q-l">Currency</span><select name="currency" class="q-in">${Q.CURRENCIES.map(c => html`<option ${c === q.currency ? raw('selected') : ''}>${c}</option>`)}</select></label>
 <label><span class="q-l">Discount (amount)</span><input name="discount" type="number" inputmode="decimal" min="0" step="any" class="q-in" value="${q.discount || ''}" placeholder="0"></label>
 <label><span class="q-l">Tax / VAT %</span><input name="tax_pct" type="number" inputmode="decimal" min="0" max="100" step="any" class="q-in" value="${q.tax_pct || ''}" placeholder="0"></label></div>
-<p class="q-l" style="margin-top:12px">${inv ? 'This invoice asks for' : 'Deposit to start'}</p>
-<div class="q-dep">${[[0, inv ? 'Full amount' : 'No deposit'], [30, '30%'], [50, '50%'], [70, '70%']].map(([v, l]) => html`<label class="q-depo"><input type="radio" name="deposit_pct" value="${v}" ${+q.deposit_pct === v ? raw('checked') : ''}><span>${l}</span></label>`)}
-<label class="q-depo q-depo-own"><input type="radio" name="deposit_pct" value="own" ${[0, 30, 50, 70].includes(+q.deposit_pct) ? '' : raw('checked')}><span>Other <input name="deposit_own" type="number" min="1" max="100" value="${[0, 30, 50, 70].includes(+q.deposit_pct) ? '' : q.deposit_pct}" aria-label="Deposit percent">%</span></label></div>
+${plan ? html`<p class="q-l" style="margin-top:12px">This invoice asks for</p><p class="q-part"><b>${Q.partName(t)}</b><span>${plan.map(x => `${x.pct}% ${x.when}`).join(' · ')}. The client accepted these parts.</span></p>` : !inv ? html`<p class="q-l" style="margin-top:12px">How they pay</p>
+<div class="q-dep q-plans">${[['two', Q.PLANS.two.label, Q.PLANS.two.hint], ['three', Q.PLANS.three.label, Q.PLANS.three.hint], ['one', 'All at once', '']].map(([v, l, h]) => html`<label class="q-depo"><input type="radio" name="plan" value="${v}" ${choice === v ? raw('checked') : ''}><span>${l}${h ? html`<small>${h}</small>` : ''}</span></label>`)}
+<label class="q-depo q-depo-own"><input type="radio" name="plan" value="own" ${choice === 'own' ? raw('checked') : ''}><span>Other: <input name="plan_own" type="number" min="1" max="99" value="${ownPct}" aria-label="Percent to start">% to start</span></label></div>` : html`<p class="q-l" style="margin-top:12px">This invoice asks for</p>
+<div class="q-dep">${[[0, 'Full amount'], [30, '30%'], [50, '50%'], [70, '70%']].map(([v, l]) => html`<label class="q-depo"><input type="radio" name="deposit_pct" value="${v}" ${+q.deposit_pct === v ? raw('checked') : ''}><span>${l}</span></label>`)}
+<label class="q-depo q-depo-own"><input type="radio" name="deposit_pct" value="own" ${[0, 30, 50, 70].includes(+q.deposit_pct) ? '' : raw('checked')}><span>Other <input name="deposit_own" type="number" min="1" max="100" value="${[0, 30, 50, 70].includes(+q.deposit_pct) ? '' : q.deposit_pct}" aria-label="Deposit percent">%</span></label></div>`}
 <div class="q-tot" id="q-tot" aria-live="polite"></div>
 <div class="q-grid"><label><span class="q-l">${inv ? 'Pay by' : 'Valid until'}</span><input name="${inv ? 'due_date' : 'valid_until'}" type="date" class="q-in" value="${(inv ? q.due_date : q.valid_until) || ''}"></label></div></div>
 
@@ -93,10 +97,14 @@ ${q.status !== 'draft' ? html`<p class="hint" style="text-align:center">Already 
 </form>
 <script>(function(){var f=document.getElementById('q-form'),list=document.getElementById('qi-list'),tpl=document.getElementById('qi-tpl'),tot=document.getElementById('q-tot'),cur=f.currency;
 function fmt(n){try{return new Intl.NumberFormat('en-GB',{style:'currency',currency:cur.value,currencyDisplay:cur.value==='GHS'?'code':'symbol'}).format(n).replace(/^GHS\\s?/,'GH₵')}catch(e){return cur.value+' '+n.toFixed(2)}}
+var PLANS=${raw(JSON.stringify(Object.fromEntries(Object.entries(Q.PLANS).map(([k, v]) => [k, v.parts]))))},PART=${raw(JSON.stringify(plan ? { parts: plan.map(x => ({ pct: x.pct, when: x.when })), at: t.part.n - 1 } : null).replace(/</g, '\\u003c'))};
+function own(n){n=Math.round(n);return n>0&&n<100?[{pct:n,when:'to start'},{pct:100-n,when:'later'}]:null}
 function grow(t){t.style.height='auto';t.style.height=t.scrollHeight+'px'}
 function calc(){var sub=0;list.querySelectorAll('.qi').forEach(function(r){var a=(+r.querySelector('[name=qty]').value||0)*(+r.querySelector('[name=price]').value||0);sub+=a;r.querySelector('.qi-amt').textContent=a?fmt(a):''});
 var d=Math.min(sub,+f.discount.value||0),tax=(sub-d)*(+f.tax_pct.value||0)/100,total=sub-d+tax,dp=f.querySelector('[name=deposit_pct]:checked');dp=dp?(dp.value==='own'?+f.deposit_own.value||0:+dp.value):0;
-var h='<div><span>Subtotal</span><b>'+fmt(sub)+'</b></div>'+(d?'<div><span>Discount</span><b>−'+fmt(d)+'</b></div>':'')+(tax?'<div><span>Tax</span><b>'+fmt(tax)+'</b></div>':'')+'<div class="big"><span>Total</span><b>'+fmt(total)+'</b></div>'+(dp?'<div class="dep"><span>${inv ? 'Due now' : 'Deposit to start'} ('+dp+'%)</span><b>'+fmt(total*dp/100)+'</b></div>':'');tot.innerHTML=h;}
+var pc=f.querySelector('[name=plan]:checked'),list2=PART?PART.parts:pc?(pc.value==='own'?own(+f.plan_own.value):PLANS[pc.value]||null):null,left=Math.round(total*100)/100,rows='';
+if(list2)list2.forEach(function(x,i){var a=i===list2.length-1?left:Math.round(total*x.pct)/100;left=Math.round((left-a)*100)/100;if(!PART||PART.at===i)rows+='<div class="dep"><span>'+(PART?'Due now, ':'')+x.pct+'% '+x.when+'</span><b>'+fmt(a)+'</b></div>'});
+var h='<div><span>Subtotal</span><b>'+fmt(sub)+'</b></div>'+(d?'<div><span>Discount</span><b>−'+fmt(d)+'</b></div>':'')+(tax?'<div><span>Tax</span><b>'+fmt(tax)+'</b></div>':'')+'<div class="big"><span>Total</span><b>'+fmt(total)+'</b></div>'+(dp?'<div class="dep"><span>${inv ? 'Due now' : 'Deposit to start'} ('+dp+'%)</span><b>'+fmt(total*dp/100)+'</b></div>':'')+rows;tot.innerHTML=h;}
 function wire(r){r.querySelectorAll('input,textarea').forEach(function(i){i.addEventListener('input',function(){if(i.tagName==='TEXTAREA')grow(i);calc()})});r.querySelector('.qi-x').onclick=function(){if(list.children.length>1)r.remove();else r.querySelectorAll('input,textarea').forEach(function(i){i.value=i.name==='qty'?1:''});calc()};var t=r.querySelector('textarea');grow(t);}
 function add(desc){var n=tpl.content.firstElementChild.cloneNode(true);list.appendChild(n);wire(n);if(desc){n.querySelector('textarea').value=desc;grow(n.querySelector('textarea'));n.querySelector('[name=price]').focus()}else n.querySelector('textarea').focus();calc()}
 list.querySelectorAll('.qi').forEach(wire);document.getElementById('qi-add').onclick=function(){add('')};
@@ -114,21 +122,24 @@ function view({ user, q, lead, related, flash: f, error }) {
     ? [['Sent', q.sent_at], ['Opened', q.viewed_at], ['Client says paid', q.reported_at], ['Paid', q.paid_at]]
     : [['Sent', q.sent_at], ['Opened', q.viewed_at], ['Accepted', q.accepted_at]];
   const meta = Q.STATUS[q.status] || Q.STATUS.draft;
+  const nx = inv && q.status === 'paid' ? Q.nextPart(t) : null, nextOne = nx && !related.some(r => r.kind === 'invoice' && r.status !== 'void' && (+r.part || 0) === nx.n - 1) ? nx : null;
   const wa = String(lead.phone || '').replace(/\D/g, '');
   const waText = encodeURIComponent(`Hi ${firstName(lead.name)}, here’s your ${inv ? 'invoice' : 'proposal'} from Maple Journey: ${link}`);
   return A().shell({ title: `${KIND(q)} ${q.number}`, user, active: 'quotes', page: 'quote-view', body: html`
 ${back('/admin/quotes', 'Money', html`<a href="/admin/leads/${lead.id}">${lead.name}</a>`)}
 ${err(error)}${flash(f)}
 <div class="card q-hero"><p class="muted" style="margin:0 0 6px;font-weight:600">${KIND(q)} ${q.number}${q.title ? ' · ' + q.title : ''}</p>
-<h1 class="adm-h1" style="margin:0 0 6px">${Q.money(due, q.currency)}${inv && t.depositPct ? html`<small> deposit (${t.depositPct}% of ${Q.money(t.total, q.currency)})</small>` : ''}</h1>
-<p style="margin:0 0 14px">${pill(q.status)} <span class="muted">· ${meta.next}</span></p>
+<h1 class="adm-h1" style="margin:0 0 6px">${Q.money(due, q.currency)}${inv && t.part ? html`<small> of ${Q.money(t.total, q.currency)}</small>` : inv && t.depositPct ? html`<small> deposit (${t.depositPct}% of ${Q.money(t.total, q.currency)})</small>` : ''}</h1>
+${t.parts ? html`<p class="muted" style="margin:0 0 10px">${inv ? Q.partName(t) : 'Paid in parts: ' + t.parts.map(x => `${Q.money(x.amount, q.currency)} ${x.when}`).join(', ')}</p>` : ''}
+<p style="margin:0 0 14px">${pill(q.status)} <span class="muted">· ${nx ? `Next: ${Q.money(nx.amount, q.currency)} ${theirs(nx.when)}` : inv && q.status === 'paid' && t.part && t.part.n > 1 ? 'Paid in full' : meta.next}</span></p>
 <ol class="q-track">${steps.map(([s, at]) => html`<li class="${at ? 'done' : ''}"><span></span><b>${s}</b><em>${at ? when(at) : '—'}</em></li>`)}</ol>
 ${q.status === 'reported' ? html`<p class="q-alert">${lead.name} says they paid${q.reported_ref ? html` (reference: <b>${q.reported_ref}</b>)` : ''}. Check your account, then confirm below.</p>` : ''}
 ${q.accepted_name ? html`<p class="muted" style="margin:10px 0 0">Accepted by <b>${q.accepted_name}</b> on ${when(q.accepted_at)}</p>` : ''}
 </div>
 
 <div class="q-btns">
-${inv && ['sent', 'viewed', 'reported', 'accepted'].includes(q.status) ? html`<form method="post" action="/admin/quotes/${q.id}" class="q-paid"><input type="hidden" name="do" value="paid"><label class="q-l" for="paid-amt">Amount received (${q.currency})</label><input id="paid-amt" name="paid_amount" type="number" step="any" min="0" class="q-in" value="${due}"><button class="btn btn-primary btn-lg">Mark as paid & start the project</button></form>` : ''}
+${inv && ['sent', 'viewed', 'reported', 'accepted'].includes(q.status) ? html`<form method="post" action="/admin/quotes/${q.id}" class="q-paid"><input type="hidden" name="do" value="paid"><label class="q-l" for="paid-amt">Amount received (${q.currency})</label><input id="paid-amt" name="paid_amount" type="number" step="any" min="0" class="q-in" value="${due}"><button class="btn btn-primary btn-lg">Mark as paid${t.part && t.part.n > 1 ? '' : ' & start the project'}</button></form>` : ''}
+${nextOne ? html`<form method="post" action="/admin/quotes/${q.id}"><button class="btn btn-primary btn-lg" name="do" value="next">Next invoice: ${Q.money(nextOne.amount, q.currency)}</button><p class="hint">Due ${theirs(nextOne.when)}. You check it before it’s sent.</p></form>` : ''}
 ${!inv && q.status === 'accepted' && !related.some(r => r.kind === 'invoice' && r.status !== 'void') ? html`<form method="post" action="/admin/quotes/${q.id}"><button class="btn btn-primary btn-lg" name="do" value="invoice">Create the invoice</button></form>` : ''}
 <a class="btn btn-outline" href="${link}" target="_blank" rel="noopener">View as client</a>
 <button type="button" class="btn btn-outline" data-copy="${link}">Copy link</button>
@@ -165,7 +176,7 @@ ${back('/admin/quotes', 'Money')}${flash(f)}
 <label class="q-l" for="b-pay">How clients pay you</label><textarea id="b-pay" name="pay_info" class="q-in" rows="6" maxlength="2000" placeholder="Bank: …&#10;Account name: Maple Journey Technologies&#10;Account number: …&#10;Mobile Money (MTN): …">${settings.pay_info || ''}</textarea>
 <label class="q-l" for="b-terms">Standard terms</label><textarea id="b-terms" name="terms" class="q-in" rows="5" maxlength="3000">${settings.terms || ''}</textarea>
 <div class="q-grid"><label><span class="q-l">Default currency</span><select name="currency" class="q-in">${Q.CURRENCIES.map(c => html`<option ${c === (settings.currency || 'GHS') ? raw('selected') : ''}>${c}</option>`)}</select></label>
-<label><span class="q-l">Default deposit %</span><input name="deposit_pct" type="number" min="0" max="100" class="q-in" value="${settings.deposit_pct ?? 50}"></label>
+<label><span class="q-l">First payment on a new proposal, %</span><input name="deposit_pct" type="number" min="0" max="100" class="q-in" value="${settings.deposit_pct ?? Q.PLANS.two.parts[0].pct}"></label>
 <label><span class="q-l">Proposals valid for (days)</span><input name="valid_days" type="number" min="1" max="365" class="q-in" value="${settings.valid_days || 14}"></label></div>
 <label class="q-l" for="b-pricer">Who writes the prices</label><select id="b-pricer" name="pricer" class="q-in">${T.active().map(u => html`<option value="${u.email}" ${u.email === settings.pricer ? raw('selected') : ''}>${u.name}${u.title ? ' · ' + u.title : ''}</option>`)}</select>
 <button class="btn btn-primary" style="margin-top:12px">Save</button></form>` });
@@ -184,7 +195,7 @@ function client({ q, lead, preview = false, justAccepted = false, reported = fal
 <link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="${require('../lib/assets').asset('css/site.css')}"><link rel="stylesheet" href="/css/quote.css"></head>
 <body class="qd-body">${preview ? '<p class="qd-preview">Preview: this is exactly what the client sees. Nothing has been sent.</p>' : ''}
 <main class="qd">
-${justAccepted ? `<div class="qd-banner ok"><b>Thank you, ${esc(firstName(q.accepted_name || lead.name))}! 🎉</b><span>${next ? `Your invoice is below. Pay the ${Q.totals(next).depositPct ? 'deposit' : 'amount'} to get started.` : 'We’ll be in touch shortly with the next step.'}</span></div>` : ''}
+${justAccepted ? `<div class="qd-banner ok"><b>Thank you, ${esc(firstName(q.accepted_name || lead.name))}! 🎉</b><span>${next ? `Your invoice is below. Pay ${Q.totals(next).depositPct ? 'the first part' : 'it'} to get started.` : 'We’ll be in touch shortly with the next step.'}</span></div>` : ''}
 ${reported ? `<div class="qd-banner ok"><b>Thanks! We’ll confirm your payment shortly.</b><span>You’ll get a receipt by email once it’s confirmed.</span></div>` : ''}
 ${error ? `<div class="qd-banner bad"><b>${esc(error)}</b></div>` : ''}
 ${voided ? '<div class="qd-banner bad"><b>This ' + (inv ? 'invoice' : 'proposal') + ' has been cancelled.</b><span>Please contact us if you have questions.</span></div>' : ''}
@@ -201,12 +212,12 @@ ${t.lines.map(l => `<tr><td data-l="Item">${esc(l.desc)}</td><td data-l="Qty">${
 </tbody></table>
 <div class="qd-sum"><div><span>Subtotal</span><b>${esc(m(t.subtotal))}</b></div>${t.discount ? `<div><span>Discount</span><b>−${esc(m(t.discount))}</b></div>` : ''}${t.tax ? `<div><span>Tax (${esc(String(q.tax_pct))}%)</span><b>${esc(m(t.tax))}</b></div>` : ''}
 <div class="big"><span>Total</span><b>${esc(m(t.total))}</b></div>
-${t.depositPct ? `<div class="dep"><span>${inv ? 'Amount due now' : 'Deposit to start'} (${t.depositPct}%)</span><b>${esc(m(t.deposit))}</b></div>` : ''}
+${t.parts && !inv ? t.parts.map(x => `<div class="${x.n === 1 ? 'dep' : 'qd-left'}"><span>${x.pct}% ${esc(x.when)}</span><b>${esc(m(x.amount))}</b></div>`).join('') : t.parts ? `<div class="dep"><span>${esc(Q.partName(t))}</span><b>${esc(m(t.deposit))}</b></div>${Q.leftAfter(t) ? `<div class="qd-left"><span>Still to pay after this</span><b>${esc(m(Q.leftAfter(t)))}</b></div>` : ''}` : t.depositPct ? `<div class="dep"><span>${inv ? 'Amount due now' : 'Deposit to start'} (${t.depositPct}%)</span><b>${esc(m(t.deposit))}</b></div>` : ''}
 ${inv && done ? `<div class="dep paid"><span>Paid on ${esc(date(q.paid_at))}</span><b>${esc(m(q.paid_amount ?? due))}</b></div>` : ''}</div>
 ${q.terms ? `<section class="qd-terms"><h2>Terms</h2><p>${esc(q.terms)}</p></section>` : ''}
 </article>
 
-${canAccept && !preview ? `<form class="qd-act" method="post" action="/q/${esc(q.token)}/accept"><h2>Ready to go ahead?</h2><p>Type your name to accept this proposal. ${t.depositPct ? `We’ll send the invoice for the ${t.depositPct}% deposit (${esc(m(t.deposit))}) straight away.` : 'We’ll send your invoice straight away.'}</p>
+${canAccept && !preview ? `<form class="qd-act" method="post" action="/q/${esc(q.token)}/accept"><h2>Ready to go ahead?</h2><p>Type your name to accept this proposal. ${t.parts ? `Your first invoice, ${esc(m(t.deposit))} ${esc(t.part.when)}, comes next.` : t.depositPct ? `The invoice for the ${t.depositPct}% deposit (${esc(m(t.deposit))}) comes next.` : 'Your invoice comes next.'}</p>
 <label for="qd-name">Your full name</label><input id="qd-name" name="name" required maxlength="120" autocomplete="name" value="${esc(lead.name || '')}">
 <label class="qd-check"><input type="checkbox" name="agree" value="1" required> I accept this proposal and its terms</label>
 <button class="qd-btn">Accept proposal</button><p class="qd-small">Questions first? Just reply to our email${company.whatsappDisplay ? ` or WhatsApp us on ${esc(company.whatsappDisplay)}` : ''}.</p></form>` : ''}
@@ -217,7 +228,7 @@ ${q.pay_link ? `<a class="qd-btn" href="${esc(q.pay_link)}" rel="noopener" targe
 ${q.pay_info ? `<pre class="qd-payinfo">${esc(q.pay_info)}</pre><p class="qd-small">Please use <b>${esc(q.number)}</b> as the payment reference.</p>` : (q.pay_link ? '' : '<p>We’ll send you payment details shortly.</p>')}
 ${q.status === 'reported' ? `<p class="qd-small">✓ You told us you’ve paid${q.reported_ref ? ' (reference ' + esc(q.reported_ref) + ')' : ''}. We’ll confirm soon.</p>` : (preview ? '' : `<form method="post" action="/q/${esc(q.token)}/paid" class="qd-paid-form"><h3>Already paid?</h3><label for="qd-ref">Payment reference or transaction ID <span>(optional)</span></label><input id="qd-ref" name="ref" maxlength="120"><button class="qd-btn ghost">I’ve made the payment</button></form>`)}
 </section>` : ''}
-${done ? `<div class="qd-act"><h2>✓ Paid. Thank you!</h2><p>Your project is under way. We’ll keep you updated at every step.</p></div>` : ''}
+${done ? `<div class="qd-act"><h2>✓ Paid. Thank you!</h2><p>${!t.part || t.part.n === 1 ? 'Your project is under way. We’ll keep you updated at every step.' : Q.nextPart(t) ? `The last part, ${esc(m(Q.nextPart(t).amount))}, is due ${esc(Q.nextPart(t).when)}.` : 'You’ve now paid for everything. Thank you.'}</p></div>` : ''}
 <p class="qd-foot"><button type="button" onclick="print()" class="qd-print">Download / print as PDF</button> · ${esc(company.name)} · <a href="${esc(company.siteUrl)}">${esc(company.siteUrl.replace(/^https?:\/\//, ''))}</a></p>
 </main></body></html>`;
 }

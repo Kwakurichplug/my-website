@@ -67,6 +67,7 @@ ${back('/admin/team', 'Team')}<h1 class="p-h">${u.name}</h1>${flashBox(flash)}${
 <div class="field"><label for="e-contact">Personal email <span class="muted">(alerts go here until their company mailbox is set)</span></label><input type="email" id="e-contact" name="contact_email" value="${u.contact_email || ''}" maxlength="200"></div>
 <div class="field"><label for="e-role">Role</label><select id="e-role" name="role"><option value="member" ${u.role !== 'owner' ? raw('selected') : ''}>Member</option><option value="owner" ${u.role === 'owner' ? raw('selected') : ''}>Owner</option></select></div>
 <label class="check"><input type="checkbox" name="active" value="yes" ${u.active ? raw('checked') : ''}><span>Active (can sign in and receive leads)</span></label>
+<input type="hidden" name="signs_shown" value="1"><label class="check"><input type="checkbox" name="signs" value="yes" ${require('../lib/signing').canSign(u) ? raw('checked') : ''}><span>Signs letters and agreements for the company (directors only)</span></label>
 <div class="field"><label for="e-pw">New password <span class="muted">(leave blank to keep)</span></label><input id="e-pw" name="password" type="text" minlength="10" autocomplete="off"><p class="hint">Setting a password signs them out everywhere.</p></div>
 <button class="btn btn-primary" type="submit">Save</button></form>
 <form class="card form" method="post" action="/admin/team/${u.id}/invite" style="max-width:640px;margin-top:24px"><h2>Send a set-password link</h2>
