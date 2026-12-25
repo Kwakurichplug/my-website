@@ -46,7 +46,7 @@ function webRow({ lead: l, at, overdue }) {
 <span class="mm-top"><b>${l.name}</b>${time(at)}</span>
 <span class="mm-sub">${T.TYPE_LABEL[l.type] || 'Message'}${l.company || l.agency_name ? ' · ' + (l.company || l.agency_name) : ''}</span>
 ${said ? html`<span class="mm-snip">${said.slice(0, 180)}</span>` : ''}
-<span class="mm-tags"><span class="mm-tag">${I.web}From the website</span>${overdue ? html`<span class="mm-tag mm-bad">${I.warn}Overdue</span>` : ''}${wait && !l.email ? html`<span class="mm-tag">No email, call them</span>` : ''}${wait ? '' : html`<span class="mm-tag mm-ok">${I.check}Answered</span>`}</span>
+<span class="mm-tags"><span class="mm-tag">${I.web}${l.promo || 'From the website'}</span>${overdue ? html`<span class="mm-tag mm-bad">${I.warn}Overdue</span>` : ''}${wait && !l.email ? html`<span class="mm-tag">No email, call them</span>` : ''}${wait ? '' : html`<span class="mm-tag mm-ok">${I.check}Answered</span>`}</span>
 </span></a></li>`;
 }
 function rows({ user, items, filter, find }) {

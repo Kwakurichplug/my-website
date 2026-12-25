@@ -20,6 +20,13 @@ const a1 = text(ART.bodyAt(before)), a2 = text(ART.bodyAt(after));
 ok(a1.includes(`${P.percent}% off`) && !/% off/.test(a2) && a2.includes(NY.money('ghs', P.packages[0].normal.ghs)), 'the article follows the same prices and date');
 const L = NY.toLead({ promo: P.id, package: 'full-house', country: 'Canada', shop: 'A Shop', price: '1' }, before);
 ok(L.company === 'A Shop' && L.description.includes(NY.money('cad', NY.priceOf(P.packages[2], 'cad', before))) && L.needs.length > 0, 'a request carries our price, not one from the browser');
+ok(inS.includes(`Ready in ${P.openDays} days`) && inS.includes(`The ${P.openDays} days start when we have your photos, your prices and your first payment.`), 'the page says how fast, and what starts the clock');
+ok(!/\b(14|21) days|in 30 days, dep/.test(inS + a1), 'no older dates are left');
+const { DESIGNS } = require('../content/designs'), DV = require('../views/designs');
+const SHOW = DV.ready();
+ok(SHOW.length >= 10 && SHOW.every(d => { const h = String(DV.designPage(d.id)); return h.includes(d.h) && !/undefined|\[object/.test(h); }) && DV.designPage('nope') === null, `all ${SHOW.length} finished designs open on their own page`);
+ok(DESIGNS.every(d => NY.byId(d.fits) && d.has.length && d.suits && d.groups.length), 'every design says what it suits, what is in it and which package it fits');
+ok(/Design: Sugar Lane Cakes/.test(NY.toLead({ promo: P.id, package: 'open-door', country: 'Ghana', design: 'cake' }, before).description), 'a request carries the design they liked');
 ok(NY.toLead({ type: 'CONTACT', description: 'x' }).description === 'x', 'other forms are left alone');
 if (!P.live) ok(NY.barOffers().length === 0, 'no offer bar while it is off');
 
@@ -41,11 +48,13 @@ if (!P.live) ok(NY.barOffers().length === 0, 'no offer bar while it is off');
     ok(lead.type === 'PROJECT' && !lead.spam && lead.company === 'Efua Fabrics' && /Warm Welcome, GH₵/.test(lead.description), 'it lands in Leads with the package and price');
     const w = await post({ promo: P.id, promo_form: 'partner', name: 'Kofi', email: 'kofi@example.com', idea: 'We deliver around Tema every day.', consent: 'yes', form_started: String(Date.now() - 60000) }, true);
     ok(w.status === 200, 'a partnership idea is accepted');
+    ok(JSON.parse(fs.readFileSync(data, 'utf8')).leads.every(l => l.promo === P.name), 'both carry the promo’s name');
+    ok((await fetch(B + P.path + '/designs/cake')).status === 200 && (await fetch(B + P.path + '/designs/nope')).status === 404, 'design pages open, and only real ones');
   });
   if (!P.live) await run({ NODE_ENV: 'production', SITE_URL: 'https://example.com' }, async B => {
     const get = u => new Promise((r, j) => require('http').get(B + u, { headers: { Host: 'example.com', 'X-Forwarded-Proto': 'https' } }, x => { let d = ''; x.on('data', c => d += c); x.on('end', () => r({ status: x.statusCode, body: d })); }).on('error', j));
     ok((await get('/')).status === 200, 'the live home page still opens');
-    ok((await get(P.path)).status === 404, 'on the live site the page is not there until it is switched on');
+    ok((await get(P.path)).status === 404 && (await get(P.path + '/designs/cake')).status === 404, 'on the live site the page and the designs are not there until it is switched on');
     ok(!(await get('/sitemap.xml')).body.includes(P.path), 'and it is not in the sitemap');
     if (!P.blog) ok((await get('/blog/' + ART.slug)).status === 404, 'and the article is not on the blog');
   });

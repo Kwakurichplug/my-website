@@ -8,7 +8,7 @@ const { URL } = require('url');
 
 const S = require('./content/site');
 const PROMO = require('./content/promos');
-const NY = require('./content/newyear'); const NYV = require('./views/newyear');
+const NY = require('./content/newyear'); const NYV = require('./views/newyear'); const DV = require('./views/designs');
 const P = require('./views/pages');
 const F = require('./views/forms');
 const A = require('./views/admin');
@@ -382,7 +382,9 @@ async function handle(req, res) {
     if (p === '/process') return pageHtml(req, res, p, () => P.processPage());
     if (p === '/agencies') return pageHtml(req, res, p, () => P.agenciesPage());
     // Season promo for stores. Answers only when content/newyear.js says live (or on a developer's machine).
-    if (p === NY.PROMO.path && (NY.PROMO.live || !PROD)) return sendHtml(req, res, NYV.newYearPage({ values: { utm_source: q.utm_source, utm_medium: q.utm_medium, utm_campaign: q.utm_campaign, package: NY.byId(q.package) ? q.package : '' } }));
+    if (p === NY.PROMO.path && (NY.PROMO.live || !PROD)) return sendHtml(req, res, NYV.newYearPage({ values: { utm_source: q.utm_source, utm_medium: q.utm_medium, utm_campaign: q.utm_campaign, package: NY.byId(q.package) ? q.package : '', design: NY.design(q.design) ? q.design : '' } }));
+    // The ready-made designs, each on a page of its own (content/designs.js).
+    if (p.startsWith(NY.PROMO.path + '/designs/') && (NY.PROMO.live || !PROD)) { const d = DV.designPage(p.slice((NY.PROMO.path + '/designs/').length)); if (d) return sendHtml(req, res, d); }
     if (p === '/about') return pageHtml(req, res, p, () => P.aboutPage());
     if (['/privacy', '/terms', '/cookies'].includes(p)) return pageHtml(req, res, p, () => P.legal(p.slice(1)));
     if (p === '/events' && PROMO.upcomingEvents().length) return sendHtml(req, res, F.eventsIndex());
@@ -483,7 +485,7 @@ async function handle(req, res) {
       if (tm && own) { const person = T.all().find(u => u.id === tm[1]); if (person) return sendHtml(req, res, A.teamEdit({ user, person, flash: str(q.flash, 300), error: str(q.error, 300) }), 200, nc); }
       if (p === '/admin/leads.csv' && own) {
         const rows = await store.listLeads({});
-        const cols = ['created_at', 'status', 'type', 'name', 'email', 'phone', 'company', 'agency_name', 'country', 'needs', 'budget', 'currency', 'timeline', 'heard_from', 'existing_url', 'files_link', 'utm_source', 'utm_medium', 'utm_campaign', 'description'];
+        const cols = ['created_at', 'status', 'type', 'promo', 'name', 'email', 'phone', 'company', 'agency_name', 'country', 'needs', 'budget', 'currency', 'timeline', 'heard_from', 'existing_url', 'files_link', 'utm_source', 'utm_medium', 'utm_campaign', 'description'];
         const cell = v => { let s = Array.isArray(v) ? v.join('; ') : String(v ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
         const csv = [cols.join(','), ...rows.map(r => cols.map(c => cell(r[c])).join(','))].join('\r\n');
         return send(req, res, 200, '﻿' + csv, 'text/csv; charset=utf-8', { ...nc, 'Content-Disposition': 'attachment; filename="leads.csv"' });
@@ -600,6 +602,7 @@ async function handle(req, res) {
       const thanks = () => wantsJson ? send(req, res, 200, JSON.stringify({ ok: true, redirect: '/thank-you' }), 'application/json') : redirect(res, '/thank-you');
       const promo = str(b.promo) === NY.PROMO.id;
       const { lead, errors } = validateLead(promo ? NY.toLead(b) : b);
+      if (promo) lead.promo = NY.PROMO.name; // the promo's name, as the team reads it in Mails and Leads
       if (robot && (errors || !storeReady || !sec.rateLimit('robot:' + ip, 5, 3600e3))) return thanks();
       if (errors) {
         if (wantsJson) return send(req, res, 422, JSON.stringify({ ok: false, errors }), 'application/json');
@@ -609,7 +612,7 @@ async function handle(req, res) {
       // Rate limit counts only submissions that would be saved (validation errors don't use
       // up the allowance). 10/hour per IP leaves room for offices and mobile carriers that
       // share one public address.
-      if (!sec.rateLimit('lead:' + ip, 10, 3600e3)) {
+      if (!sec.rateLimit('lead:' + ip, promo ? 60 : 10, 3600e3)) { // a promo brings many phones behind one mobile network address
         const msg = 'Too many submissions from your connection. Please try again later, or WhatsApp us.';
         return wantsJson ? send(req, res, 429, JSON.stringify({ ok: false, message: msg }), 'application/json') : sendHtml(req, res, F.tooMany(), 429);
       }
@@ -629,7 +632,12 @@ async function handle(req, res) {
         return wantsJson ? send(req, res, 200, JSON.stringify({ ok: true, redirect: to0 }), 'application/json') : redirect(res, to0);
       }
       let saved;
-      try { saved = await store.createLead(lead); }
+      // A promo request is for every director: each one sees it under Mails, To answer, and gets the alert.
+      const all = promo ? MAILS.people().map(p => p.email) : [];
+      try {
+        saved = await store.createLead(lead);
+        if (all.length) await store.setLeadFields(saved.id, { watchers: all.filter(e => e !== saved.assigned_to) }).catch(e => console.error('[promo] could not share the request with every director:', e.message));
+      }
       catch (e) {
         saved = { ...lead, id: 'unsaved-' + Date.now().toString(36), status: 'NEW', created_at: new Date().toISOString() };
         console.error(`[lead:UNSAVED] database error: ${e.message} :: ${JSON.stringify(saved)}`);
@@ -642,9 +650,9 @@ async function handle(req, res) {
         const failed = r.map(x => x.status === 'fulfilled' ? x.value : { sent: false, kind: 'Email', errors: [x.reason && x.reason.message] }).filter(v => v && !v.sent);
         const conf = r.map(x => x.status === 'fulfilled' && x.value).find(v => v && v.kind === 'Confirmation to visitor');
         const label = ({ PROJECT: 'New project', AGENCY: 'Agency enquiry', CONTACT: 'New message', CAREERS: 'Job application', PROFILE: 'Profile request', EVENT: 'Event sign-up' })[saved.type] || 'New enquiry';
-        if (!String(saved.id).startsWith('unsaved-')) await notify([saved.assigned_to, T.settings().cc_owner ? (T.owner() || {}).email : null], {
+        if (!String(saved.id).startsWith('unsaved-')) await notify([...new Set([saved.assigned_to, T.settings().cc_owner ? (T.owner() || {}).email : null, ...all])], {
           kind: failed.length ? 'email_failed' : 'lead_new', link: `/admin/leads/${saved.id}`,
-          title: `${label}: ${saved.name}${saved.company ? ' (' + saved.company + ')' : ''}`,
+          title: `${saved.promo ? saved.promo + ': ' : label + ': '}${saved.name}${saved.company ? ' (' + saved.company + ')' : ''}`,
           body: `${saved.ref ? saved.ref + ' · ' : ''}${assignee ? 'Assigned to ' + assignee.name.split(' ')[0] + '. ' : ''}${conf && conf.sent ? 'Confirmation emailed to ' + saved.email + '.' : 'The confirmation email to ' + saved.email + ' was NOT sent.'}${failed.some(f => f.kind === 'Team alert') ? ' The team alert email failed.' : ''}` });
         if (!failed.length || String(saved.id).startsWith('unsaved-') || !storeReady) return;
         const why = require('./lib/smtp-pool').configured() ? 'the mail server refused or could not be reached' : 'email (SMTP) is not set up';
