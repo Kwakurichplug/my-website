@@ -197,14 +197,6 @@
   }
   paint(); next.addEventListener('click', function () { at = at === 4 ? 1 : at + 1; paint(); });
 
-  // ---- before and after ----
-  $$('.cmp').forEach(function (c) { var r = $('input', c); r.addEventListener('input', function () { c.style.setProperty('--at', r.value + '%'); }); });
-  $$('[data-cmp]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      $$('[data-cmp]').forEach(function (y) { var me = y === b; y.setAttribute('aria-pressed', me ? 'true' : 'false'); $('#cmp-' + y.getAttribute('data-cmp')).hidden = !me; });
-    });
-  });
-
   // ---- choose a package, then the form ----
   $$('[data-pick]').forEach(function (a) { a.addEventListener('click', function () { var r = $('input[name=package][value="' + a.getAttribute('data-pick') + '"]'); if (r) r.checked = true; }); });
 

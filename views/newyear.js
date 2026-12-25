@@ -60,7 +60,7 @@ function packageCard(p, now) {
 }
 
 function demo() {
-  return html`<section class="band ny-demo" id="see-it" aria-labelledby="demo-h">
+  return html`<section class="band soft ny-demo" id="see-it" aria-labelledby="demo-h">
   <div class="wrap demo-grid">
     <div class="demo-text">
       <h2 id="demo-h">What each package feels like</h2>
@@ -197,14 +197,13 @@ function newYearPage({ now = Date.now(), values = {}, errors = null } = {}) {
     [`How can it be ready in ${P.openDays} days?`, html`Because we start from a design that’s already built and tested, and put your business in it. What usually takes time is the photos and the prices, so the ${P.openDays} days start when we have those and your first payment.${early ? ` Book before ${starts} and your ${P.openDays} days start that day, once we have everything.` : ''} If many businesses book at once, we tell you your start day before you pay.`],
     ['Is it only for shops?', html`No. Builders, salons, schools, clinics, churches and consultants all need the same thing: one place that says who you are, what you do and how to reach you. If you have no products, your services, prices and past work go there instead.`],
     ['When do I pay?', html`You pay ${P.depositPercent}% when you book and the other ${100 - P.depositPercent}% before your site goes live. We send you a short agreement and an invoice first, so you see everything in writing.${season ? ` You keep the ${P.percent}% off if you’ve agreed and paid the first part by ${last}.` : ''}`],
-    ['What do you need from me?', html`Your logo if you have one, your opening hours, your prices, and photos from your phone. We’ll tell you which photos to take.`],
+    ['What do you need from me?', html`Your logo if you have one, your opening hours, your prices, and photos from your phone. We’ll tell you which photos to take. We make them ready for your site and your posts, and the product stays as it is.`],
     ['Can my customers pay online?', html`Yes, with Full House. The money goes straight to your own Paystack account in Ghana, or your own card account in Canada. We help you open it. Those companies approve each account themselves and take a small fee on each sale.`],
     ['What isn’t in the price?', html`Paid adverts, printing, delivery to your customers, and the fees that payment companies charge on each sale.`],
     ['What counts as a small change?', html`A new price, a new picture, a line of text, your opening hours. You get ${P.smallChanges} in the year, whenever you need them. With Warm Welcome and Full House you can also change your products and prices yourself, as often as you like.`],
     ['What if I don’t want a second year?', html`Then the site closes at the end of your year. The web address, the pictures and the words are yours, and we hand them over at no charge.`],
     ['Can you promise me more sales?', html`No, and be careful of anyone who does. We promise the work: the website, the pictures and the posts, on the days we agreed.`]
   ];
-  const real = [['real-1', 'Forearm', 'A tattooed forearm'], ['real-2', 'Dice and script', 'A tattooed upper arm']];
   const body = html`
 <div class="ny" data-season="${season ? 'yes' : 'no'}">
 <section class="ny-hero" aria-labelledby="ny-h">
@@ -269,25 +268,7 @@ ${wall()}
   </div>
 </section>
 
-<section class="band ny-pics" aria-labelledby="pics-h">
-  <div class="wrap pics-grid">
-    <div>
-      ${real.map(([k, , alt], i) => html`<div class="cmp" id="cmp-${k}" style="--at:50%"${raw(i ? ' hidden' : '')}>
-        ${pic(`${k}-after`, { alt: `${alt} after our work: clean dark background, even light`, w: 864, h: 1080, sizes: '(min-width:1000px) 460px, 100vw' })}
-        <div class="cmp-before">${pic(`${k}-before`, { alt: `${alt} as filmed on a phone, with the room behind it`, w: 864, h: 1080, sizes: '(min-width:1000px) 460px, 100vw' })}</div>
-        <span class="cmp-l">From his phone</span><span class="cmp-r">On his website</span><i class="cmp-bar" aria-hidden="true"></i>
-        <input type="range" min="0" max="100" value="50" aria-label="Slide to compare the phone picture with the finished one">
-      </div>`)}
-      <div class="cmp-tabs" role="group" aria-label="Which picture">${real.map(([k, t], i) => html`<button type="button" data-cmp="${k}" aria-pressed="${i ? 'false' : 'true'}">${t}</button>`)}</div>
-    </div>
-    <div class="stack"><h2 id="pics-h">Real phone, real client, better light</h2>
-    <p class="lead">Flocker is a tattoo artist and our client. He sent us clips from his phone. We took the room out, set the light and left the tattoo exactly as he made it.</p>
-    <p>For your business it’s the same. You take the photo, we make it ready for your site and your posts. The product stays as it is.</p>
-    <p class="meta">Real work for Flocker.</p></div>
-  </div>
-</section>
-
-<section class="band soft ny-posts" aria-labelledby="posts-h">
+<section class="band ny-posts" aria-labelledby="posts-h">
   <div class="wrap">
     <div class="stack"><h2 id="posts-h">Your posts, done for you</h2>
     <p class="lead">${P.postsPerMonth} a month in Warm Welcome and Full House. We write them, design them and post them on your pages. You just say yes.</p></div>
@@ -297,7 +278,7 @@ ${wall()}
 
 ${demo()}
 
-<section class="band soft ny-year" id="the-year" aria-labelledby="year-h">
+<section class="band ny-year" id="the-year" aria-labelledby="year-h">
   <div class="wrap">
     <div class="stack"><h2 id="year-h">How your year works</h2>
     <p class="lead">It’s a one-year package. You agree to the year when you book, and your year starts the day your site goes live.</p></div>
@@ -315,7 +296,7 @@ ${demo()}
   </div>
 </section>
 
-<section class="band ny-work" aria-labelledby="work-h">
+<section class="band soft ny-work" aria-labelledby="work-h">
   <div class="wrap">
     <div class="stack"><h2 id="work-h">Why you can trust us with it</h2></div>
     <ul class="grid g4 trust">
@@ -326,7 +307,7 @@ ${demo()}
   </div>
 </section>
 
-<section class="band soft ny-faq" aria-labelledby="faq-h">
+<section class="band ny-faq" aria-labelledby="faq-h">
   <div class="wrap faq-grid"><h2 id="faq-h">Good to know</h2>
   <div class="faq">${faqs.map(([q, a]) => html`<details><summary>${q}</summary><p>${a}</p></details>`)}</div></div>
 </section>
