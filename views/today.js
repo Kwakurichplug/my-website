@@ -53,6 +53,7 @@ function alsoToday(user, a) {
   for (const q of by('late').slice(0, 2)) add('hot', '/admin/quotes/' + q.id, 'money', `${q.name}’s payment is late`, `${q.sum}, due ${days(q.due)} ago.`);
   if (a.price) add('hot', '/admin/quotes', 'pen', many(a.price, 'price to write', 'prices to write'), 'A client waits for a proposal.');
   const m = user.mails, n = m ? m.unread + m.web : 0; if (n) add('', '/admin/mails', 'mails', many(n, 'new message in Mails', 'new messages in Mails'), 'Email to info@ and from the website.');
+  const j = user.journey; if (j && j.waiting) add(j.late ? 'hot' : '', '/admin/journey', 'plane', j.late ? many(j.late, 'Journey client is late', 'Journey clients are late') : `${many(j.waiting, 'Journey client waits', 'Journey clients wait')} for the team`, j.late ? `${j.waiting} waiting for the team in all. Opens the Journey portal.` : 'Opens the Journey portal.');
   for (const q of by('seen').slice(0, 2)) add('', '/admin/quotes/' + q.id, 'eye', `${q.name} opened the proposal`, `${q.sum}. A short follow-up helps.`, q.at ? span(mins(q.at)) : '');
   return l.length ? sec('Also today', l.slice(0, 7)) : '';
 }

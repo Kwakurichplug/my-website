@@ -39,12 +39,17 @@ const part = name => { try { return require('../lib/' + name); } catch (e) { if 
 const apps = u => { const m = part('apps'); return !!(u && m && m.canOpen && m.canOpen(u)); };
 const signs = u => { const m = part('signing'); return !!(u && m && m.canSign && m.canSign(u)); };
 
+// Journey Visa Hub's own team portal (lib/journey.js). It opens there; its clients' files never come here.
+const journey = u => require('../lib/journey').canOpen(u);
+const journeyN = u => (u && u.journey && u.journey.late) || 0;
+
 // Everything a person can open. Each line: key, address, icon, name, what it's for, how many wait.
 const daily = u => [
   ['mine', '/admin', 'today', 'Today'],
   ['all', T.isOwner(u) ? '/admin?view=all' : '/admin?q=', 'leads', 'Leads', 'Everyone who wrote or called'],
   ...(mails(u) ? [['mails', '/admin/mails', 'mails', 'Mails', 'Email and website messages', mailN(u)]] : []),
   ...(apps(u) ? [['apps', '/admin/apps', 'grid', 'Our apps', u.apps ? 'Waiting for a person' : 'What our other sites and apps need', u.apps || 0]] : []),
+  ...(journey(u) ? [['journey', '/admin/journey', 'plane', 'Journey', 'Visa clients, in their own portal', journeyN(u)]] : []),
   ['phone', '/admin/phone', 'phone', 'Phone', 'Calls and voice messages'],
   ['quotes', '/admin/quotes', 'money', 'Money', 'Proposals and invoices']
 ];

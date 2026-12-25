@@ -18,6 +18,7 @@ const { leadEmails, replyEmail } = require('./lib/mail');
 const sec = require('./lib/security');
 const T = require('./lib/team');
 const LIBRARY = require('./lib/library');
+const JOURNEY = require('./lib/journey');
 const MAILS = require('./lib/mails');
 const APPS = require('./lib/apps');
 const CARE = require('./lib/lead-care');
@@ -443,6 +444,7 @@ async function handle(req, res) {
       if (user.must_change && p !== '/admin/settings') return redirect(res, '/admin/settings?error=' + encodeURIComponent('Welcome! Please set your own password to continue.'));
       if (storeReady) user.unread = await store.unreadCount(user.email).catch(() => 0);
       if (storeReady) user.mails = await MAILS.counts(user);
+      user.journey = JOURNEY.counts(user);
       if (storeReady && APPS.canOpen(user)) user.apps = await APPS.count().catch(() => 0);
       user.hello = q.hello === '1';
       if (p === '/admin/mails' || p === '/admin/mails.json' || p.startsWith('/admin/mails/')) return mailsGet(req, res, { p, q, user, nc });
@@ -501,6 +503,7 @@ async function handle(req, res) {
       }
       const m = p.match(/^\/admin\/leads\/([a-f0-9]{24})$/);
       if (m) { const d = await store.getLead(m[1]); if (d && T.canSee(user, d.lead)) return sendHtml(req, res, A.leadDetail({ ...d, user, fromMails: q.from === 'mails' && MAILS.canOpen(user), flash: str(q.flash, 300), quotes: await store.listQuotes({ lead_id: d.lead.id }), pricer: T.pricer() }), 200, nc); }
+      if (p === '/admin/journey' && JOURNEY.canOpen(user)) return redirect(res, JOURNEY.address(), 303, { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
       if (p === '/admin/more') return sendHtml(req, res, A.more({ user }), 200, nc);
       if ((p === '/admin/visitors' || p === '/admin/visitors.json') && own) {
         const st = storeReady ? await store.visitStats() : null;
