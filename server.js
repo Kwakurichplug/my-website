@@ -118,7 +118,7 @@ function serveStatic(req, res, pathname) {
     e = { ...packBody(fs.readFileSync(file), type), mtime: st.mtimeMs }; e.size = e.buf.length + (e.br ? e.br.length : 0) + (e.gz ? e.gz.length : 0);
     fileCache.set(file, e); fileCacheBytes += e.size;
   }
-  if (e) { sendPacked(req, res, e, { 'Cache-Control': cc }); return true; }
+  if (e) { sendPacked(req, res, e, { 'Cache-Control': cc, ...(pathname === '/docs/picture-guide.pdf' ? { 'X-Robots-Tag': 'noindex' } : {}) }); return true; }
   // Big files (PDFs, videos) stream from disk instead of filling memory.
   const etag = '"' + st.size.toString(36) + '-' + Math.round(st.mtimeMs).toString(36) + '"';
   const headers = baseHeaders({ 'Content-Type': type, 'Cache-Control': cc, ETag: etag, 'Content-Length': st.size });
@@ -383,6 +383,8 @@ async function handle(req, res) {
     if (p === '/agencies') return pageHtml(req, res, p, () => P.agenciesPage());
     // Season promo for stores. Answers only when content/newyear.js says live (or on a developer's machine).
     if (p === NY.PROMO.path && (NY.PROMO.live || !PROD)) return sendHtml(req, res, NYV.newYearPage({ values: { utm_source: q.utm_source, utm_medium: q.utm_medium, utm_campaign: q.utm_campaign, package: NY.byId(q.package) ? q.package : '', design: NY.design(q.design) ? q.design : '' } }));
+    // The guide for the pictures clients make themselves. Clients get the link; search engines leave it out.
+    if (p === '/picture-guide') return sendHtml(req, res, require('./views/picture-guide').pictureGuide(), 200, { 'X-Robots-Tag': 'noindex' });
     // The ready-made designs, each on a page of its own (content/designs.js).
     if (p.startsWith(NY.PROMO.path + '/designs/') && (NY.PROMO.live || !PROD)) { const d = DV.designPage(p.slice((NY.PROMO.path + '/designs/').length)); if (d) return sendHtml(req, res, d); }
     if (p === '/about') return pageHtml(req, res, p, () => P.aboutPage());
