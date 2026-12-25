@@ -68,7 +68,7 @@ const industries = [
 ];
 
 const whys = [
-  { t: 'We build fintech ourselves.', d: "Mobile money, escrow and payment APIs aren't theory to us. Our own product runs on them." },
+  { t: 'Payments are our home ground.', d: 'Mobile money, cards, escrow and payment APIs are a core part of what we build.' },
   { t: 'One team, start to finish.', d: 'Strategy, design, development, launch and marketing under one roof. One point of contact.' },
   { t: 'Your hours, agreed upfront.', d: 'We agree overlap hours with you at the start, so calls, updates and fixes happen during your working day.' },
   { t: 'You own everything.', d: 'Your code, your accounts, your data. We hand over cleanly, every time.' }
