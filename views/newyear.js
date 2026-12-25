@@ -193,10 +193,11 @@ function newYearPage({ now = Date.now(), values = {}, errors = null } = {}) {
   const wa = waLink('Hi Maple Journey, I have a business and I’d like to know more about your one-year package.');
   const sites = ['flocker', 'phaseline-global'].map(s => work.find(w => w.slug === s)).filter(Boolean);
   const clock = html`The ${P.openDays} days start when we have your photos, your prices and your first payment.${early ? ` Building starts ${starts}.` : ''}`;
+  const atOpen = 100 - P.depositPercent - P.webAppPercent; // Full House: the middle payment
   const faqs = [
     [`How can it be ready in ${P.openDays} days?`, html`Because we start from a design that’s already built and tested, and put your business in it. What usually takes time is the photos and the prices, so the ${P.openDays} days start when we have those and your first payment.${early ? ` Book before ${starts} and your ${P.openDays} days start that day, once we have everything.` : ''} If many businesses book at once, we tell you your start day before you pay.`],
     ['Is it only for shops?', html`No. Builders, salons, schools, clinics, churches and consultants all need the same thing: one place that says who you are, what you do and how to reach you. If you have no products, your services, prices and past work go there instead.`],
-    ['When do I pay?', html`You pay ${P.depositPercent}% when you book and the other ${100 - P.depositPercent}% before your site goes live. We send you a short agreement and an invoice first, so you see everything in writing.${season ? ` You keep the ${P.percent}% off if you’ve agreed and paid the first part by ${last}.` : ''}`],
+    ['When do I pay?', html`You pay ${P.depositPercent}% when you book and the other ${100 - P.depositPercent}% just before your site goes live. Full House is in three parts: ${P.depositPercent}% when you book, ${atOpen}% just before your site goes live, and the last ${P.webAppPercent}% when your web app is ready. We send you a short agreement and an invoice first, so you see everything in writing.${season ? ` You keep the ${P.percent}% off if you’ve agreed and paid the first part by ${last}.` : ''}`],
     ['What do you need from me?', html`Your logo if you have one, your opening hours, your prices, and photos from your phone. We’ll tell you which photos to take. We make them ready for your site and your posts, and the product stays as it is.`],
     ['Can my customers pay online?', html`Yes, with Full House. The money goes straight to your own Paystack account in Ghana, or your own card account in Canada. We help you open it. Those companies approve each account themselves and take a small fee on each sale.`],
     ['What isn’t in the price?', html`Paid adverts, printing, delivery to your customers, and the fees that payment companies charge on each sale.`],
@@ -286,7 +287,7 @@ ${demo()}
       ${[
     ['clipboard', 'You book', html`You pick a design, read a short agreement, say yes, and pay ${P.depositPercent}%.`],
     ['image', 'You send your photos', html`And your prices. That starts the ${P.openDays} days.${early ? ` Building starts ${starts}.` : ''}`],
-    ['rocket', 'You open', html`Within ${P.openDays} days. You pay the last ${100 - P.depositPercent}% just before, and your year starts.`],
+    ['rocket', 'You open', html`Within ${P.openDays} days. You pay the last ${100 - P.depositPercent}% just before, and your year starts. With Full House you pay ${atOpen}% then, and the last ${P.webAppPercent}% when your web app is ready.`],
     ['shield', 'We look after it', html`Web address, hosting, security, fixes and small changes, all year. Nothing to add.`],
     ['repeat', 'You decide', html`A month before the end, we ask if you want another year. It’s ${both(od.renew)}, or ${both(fh.renew)} for Full House. Nothing renews by itself.`]
   ].map(([ic, h, t], i) => html`<li class="stop"><i class="crest" aria-hidden="true">${icon(ic, { badge: false, size: 22 })}<b>${i + 1}</b></i><div><h3>${h}</h3><p>${t}</p></div></li>`)}

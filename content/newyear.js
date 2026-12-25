@@ -21,7 +21,8 @@ const PROMO = {
   percent: 30,
   lastDay: '2027-01-15',
   buildStarts: '2027-01-04',
-  depositPercent: 60,
+  depositPercent: 60,      // to book, in every package. The rest is paid just before the site opens,
+  webAppPercent: 20,       // except in Full House, where this much waits until the web app is ready
   openDays: 3,
   picturesDays: 7,
   webAppDays: 30,          // Full House: sign-ins, order tracking and online payment
