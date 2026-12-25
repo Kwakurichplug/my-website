@@ -156,7 +156,7 @@ function templates(L) {
     ['Not a fit', `Hi ${f},\n\nThank you for thinking of us. Having looked at your request, we don’t think we’re the right team for this one, and we’d rather tell you now than waste your time. We wish you every success with it.\n\n`]
   ];
   if (L.type === 'CAREERS') return [['Invite to call', `Hi ${f},\n\nThanks for applying to Maple Journey. We’d like to get to know you on a short call. Which days and times work for you this week?\n\n`], ['Not this time', `Hi ${f},\n\nThank you for applying to Maple Journey. We won’t be moving forward with your application this time, but we’ll keep your details on file and get in touch if a better match comes up.\n\n`]];
-  if (L.type === 'PROFILE') return [['Follow up on profile', `Hi ${f},\n\nI hope you found our company profile useful. If you have a project in mind, I’d be glad to talk it through. What are you working on?\n\n`], base[0]];
+  if (L.type === 'PROFILE') return [['Follow up on profile', `Hi ${f},\n\nThanks for asking for our company profile. We’re updating it, and I’ll send you the new one as soon as it’s ready. If you have a project in mind, I’d be glad to talk it through. What are you working on?\n\n`], base[0]];
   return base;
 }
 

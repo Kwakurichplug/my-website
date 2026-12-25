@@ -375,7 +375,7 @@ async function handle(req, res) {
     if (p.startsWith('/locations/')) { const l = X.locations.find(x => x.slug === p.slice(11)); if (l) return pageHtml(req, res, p, () => X.locationPage(l)); }
     if (p === '/blog') { const cat = typeof q.category === 'string' ? q.category.slice(0, 60) : ''; return pageHtml(req, res, p + '?' + cat, () => X.blogIndex(cat)); }
     // Retired posts point to their replacements so old links keep working
-    const MOVED = { '/work/surepay': '/work', '/blog/what-is-an-escrow-payment-app': '/blog/accept-mobile-money-and-card-payments-online', '/blog/accept-mobile-money-on-your-website-ghana': '/blog/accept-mobile-money-and-card-payments-online', '/blog/telegram-whatsapp-bots-for-small-business': '/blog/sell-on-whatsapp-and-telegram' };
+    const MOVED = { '/work/surepay': '/work', '/company-profile.pdf': '/company-profile', '/blog/what-is-an-escrow-payment-app': '/blog/accept-mobile-money-and-card-payments-online', '/blog/accept-mobile-money-on-your-website-ghana': '/blog/accept-mobile-money-and-card-payments-online', '/blog/telegram-whatsapp-bots-for-small-business': '/blog/sell-on-whatsapp-and-telegram' };
     if (MOVED[p]) return redirect(res, MOVED[p], 301);
     if (p.startsWith('/blog/')) { const b = X.posts.find(x => x.slug === p.slice(6)); if (b) return pageHtml(req, res, p, () => X.blogPost(b)); }
     if (p === '/industries') return pageHtml(req, res, p, () => P.industriesPage());

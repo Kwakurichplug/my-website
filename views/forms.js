@@ -204,7 +204,7 @@ function profile({ values = {}, errors = null, sent = false } = {}) {
     <ul class="checklist" style="grid-template-columns:1fr"><li>Who we are and how we work</li><li>Everything we build, grow and run</li><li>Our own products</li><li>Our six-step delivery process</li><li>Industries we serve</li></ul>
   </div>
   <div>
-    ${sent ? html`<div class="notice" role="status"><p style="margin:0 0 12px">Thanks, ${url ? 'your copy is ready.' : "we'll email your copy shortly."}</p>${url ? html`<a class="btn btn-primary" href="${url}" target="_blank" rel="noopener" data-ev="profile_download">Download the company profile</a>` : ''}</div>` : html`
+    ${sent ? html`<div class="notice" role="status"><p style="margin:0 0 12px">Thanks, ${url ? 'your copy is ready.' : "we're updating our company profile, and we'll email you the new one as soon as it's ready."}</p>${url ? html`<a class="btn btn-primary" href="${url}" target="_blank" rel="noopener" data-ev="profile_download">Download the company profile</a>` : ''}</div>` : html`
     ${errors ? html`<p class="notice bad" role="alert" style="margin-bottom:20px">Please check the highlighted fields.</p>` : ''}
     <form class="form" method="post" action="/api/leads" novalidate>
       <input type="hidden" name="type" value="PROFILE">${hidden(v)}
