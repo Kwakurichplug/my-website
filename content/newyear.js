@@ -26,6 +26,7 @@ const PROMO = {
   openDays: 3,
   picturesDays: 7,
   webAppDays: 30,          // Full House: sign-ins, order tracking and online payment
+  ownPictures: 15,         // in every package: pictures the client makes, on top of the ones we make for them
   smallChanges: 12,        // small changes included in the year
   postsPerMonth: 12,
   packages: [
@@ -67,4 +68,7 @@ function toLead(b, now = Date.now()) {
 // The offer bar for the other pages. Empty until live and bar are both true.
 const barOffers = () => PROMO.live && PROMO.bar ? [{ id: PROMO.id, text: `${PROMO.percent}% off store websites until ${day(PROMO.lastDay, { month: 'long', day: 'numeric' })}`, cta: 'See the packages', href: PROMO.path, ends: PROMO.lastDay }] : [];
 
-module.exports = { PROMO, PARTNER, design, CUR, money, inSeason, seasonPrice, priceOf, endsAt, day, dayAfter, byId, toLead, barOffers };
+// The same line on the page, in the article and in the agreement.
+const ownLine = () => `Make ${PROMO.ownPictures} pictures of your own, from your phone photos.`;
+
+module.exports = { ownLine, PROMO, PARTNER, design, CUR, money, inSeason, seasonPrice, priceOf, endsAt, day, dayAfter, byId, toLead, barOffers };

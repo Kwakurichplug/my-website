@@ -14,6 +14,7 @@ function offer(now) {
 <li><strong>Open Door, ${m(od, pr)}:</strong> your own website with up to ${od.products} products, a WhatsApp order button, an icon on your customers' phones and a QR code for your counter.</li>
 <li><strong>Warm Welcome, ${m(ww, pr)}:</strong> all of that, plus a private page to change your prices, ${ww.pictures} quality pictures and a month of marketing.</li>
 <li><strong>Full House, ${m(fh, pr)}:</strong> your own web app, where customers sign in, pay and follow their order, with ${fh.pictures} pictures and ${fh.marketingMonths} months of marketing.</li>
+<li><strong>In all three:</strong> ${NY.ownLine()[0].toLowerCase() + NY.ownLine().slice(1)}</li>
 </ul>
 <div class="callout"><p>${season ? `<strong>These prices are ${P.percent}% off until ${NY.day(P.lastDay)}.</strong> From ${NY.day(NY.dayAfter(P.lastDay), { month: 'long', day: 'numeric' })} they go back to the normal price.` : '<strong>One price, one full year.</strong> Nothing renews by itself.'} You can type your shop's name on <a href="${P.path}">the packages page</a> and see how it would look on a phone.</p></div>
 <p>Not sure which one fits? <a href="${P.path}#book">Tell us about your shop</a> and we'll say honestly, even if the answer is that you don't need one yet.</p>

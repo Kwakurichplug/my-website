@@ -39,6 +39,8 @@ if (!P.live) ok(NY.barOffers().length === 0, 'no offer bar while it is off');
   };
   await run({ NODE_ENV: 'development' }, async (B, data) => {
     ok((await fetch(B + P.path)).status === 200, 'the page opens for the team');
+    const own = 'Make 15 pictures of your own, from your phone photos.', ownPage = await (await fetch(B + P.path)).text();
+    ok(NY.ownLine() === own && ownPage.split(own).length === 4 && ART.bodyAt(Date.now()).includes('<strong>In all three:</strong> m' + own.slice(1)), 'the 15 pictures of their own are in all three packages and in the article');
     const pay = (await (await fetch(B + P.path)).text()).replace(/<[^>]+>/g, '');
     ok(P.depositPercent + P.webAppPercent < 100 && /60% when you book and the other 40% just before/.test(pay) && /60% when you book, 20% just before your site goes live, and the last 20% when your web app is ready/.test(pay) && /With Full House you pay 20% then, and the last 20% when your web app is ready/.test(pay), 'the page says how each package is paid, 60/40 and 60/20/20');
     const post = (o, json) => fetch(B + '/api/leads', { method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...(json ? { Accept: 'application/json' } : {}) }, body: new URLSearchParams(o) });

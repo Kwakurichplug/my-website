@@ -52,6 +52,7 @@ function packageCard(p, now) {
     <p class="pk-price"><b>${both({ ghs: NY.priceOf(p, 'ghs', now), cad: NY.priceOf(p, 'cad', now) })}</b> <span>for one full year</span></p>
     ${season ? html`<p class="pk-then">${NY.PROMO.percent}% off. From ${NY.day(NY.dayAfter(NY.PROMO.lastDay), { month: 'long', day: 'numeric' })} it’s ${both(p.normal)}.</p>` : ''}
     <a class="btn ${p.pick ? 'btn-primary' : 'btn-outline'}" href="#book" data-pick="${p.id}">Choose ${p.name}</a>
+    <p class="pk-own">${icon('image', { badge: false, size: 20 })}<span>${NY.ownLine()}</span></p>
     ${LEAD[p.id] ? html`<p class="pk-lead">${LEAD[p.id]}</p>` : ''}
     <ul>${gets(p).map(g => html`<li>${tick}<span>${g}</span></li>`)}</ul>
     <p class="pk-days"><b>Website live in ${NY.PROMO.openDays} days.</b> ${p.id === 'full-house' ? `Pictures within ${NY.PROMO.picturesDays} days, the web app within ${NY.PROMO.webAppDays}.` : p.pictures ? `Pictures within ${NY.PROMO.picturesDays} days.` : ''}</p>

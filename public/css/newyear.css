@@ -161,6 +161,7 @@
 html:not(.js) .pk-price b{font-size:20px}
 .pk-then{margin-top:5px;font-size:14px;font-weight:600;color:var(--red-dark)}
 .pk .btn{margin:14px 0 2px;min-height:44px}
+.pk-own{display:flex;gap:10px;align-items:center;margin-top:12px;padding:10px 13px;border-radius:12px;background:#FFF4D6;color:var(--ink);font-weight:600;font-size:14px;line-height:1.4}.pk-own svg{flex:none;color:var(--red)}
 .pk-lead{font-weight:600;font-size:14px;margin-top:12px}
 .pk ul{display:grid;gap:8px;margin-top:12px}
 .pk li{display:flex;gap:9px;font-size:14px;line-height:1.5}
