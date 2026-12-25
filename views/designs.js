@@ -33,7 +33,7 @@ const SCENE = {
   bowl: (d, o) => html`<div class="x-sun"></div>${dpic('bowl-0', { cls: 'x-obj', sizes: o.sizes, eager: o.live })}<div class="x-steam"><i></i><i></i><i></i></div><div class="x-tick"><p>${[...d.ticker, ...d.ticker].map(t => html`<span>${t}</span>`)}</p></div>`,
   phones: (d, o) => html`<div class="x-glow"></div>${swap(d, o.sizes, o.live)}<div class="x-eq">${Array.from({ length: 26 }, (_, i) => html`<i style="--i:${i}"></i>`)}</div>`,
   pole: (d, o) => html`<p class="x-word" aria-hidden="true">Fade</p><div class="x-pole"></div><ul class="x-times" aria-hidden="true"><li>10:00</li><li>10:40</li><li>11:20</li><li>12:00</li></ul>`,
-  chair: (d, o) => html`<div class="x-disc"></div><div class="x-turn"${raw(o.live ? ' data-turn role="img" aria-label="A wooden armchair you can turn"' : '')}></div>${o.live ? html`<p class="x-hint">Drag to turn it</p>` : ''}`,
+  chair: (d, o) => html`<div class="x-disc"></div>${o.live ? html`<div class="x-turn" data-turn role="img" aria-label="A wooden armchair you can turn"></div><p class="x-hint">Drag to turn it</p>` : dpic('chair-0', { cls: 'x-obj', sizes: o.sizes })}`,
   plant: (d, o) => html`<div class="x-win"></div>${swap(d, o.sizes, o.live)}`,
   wheel: (d, o) => html`<div class="x-road"></div>${dpic('wheel-0', { cls: 'x-obj', sizes: o.sizes, eager: o.live })}<div class="x-tape"></div>`,
   house: (d, o) => html`<div class="x-grid"></div>${swap(d, o.sizes, o.live)}`,
