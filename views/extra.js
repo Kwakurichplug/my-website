@@ -111,7 +111,7 @@ function blogPost(p) {
   const bc = [['Home', '/'], ['Blog', '/blog'], [p.title, path]];
   const related = posts.filter(x => x.slug !== p.slug).sort((a, b) => (b.category === p.category) - (a.category === p.category)).slice(0, 3);
   const body = html`
-<article>
+<article${raw(p.compact ? ' class="post-sm"' : '')}>
 <section class="page-hero"><div class="wrap" style="max-width:860px">
   ${P.crumbs(bc)}
   <p class="label" style="margin-bottom:10px">${p.category}</p>

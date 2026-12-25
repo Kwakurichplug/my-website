@@ -83,6 +83,7 @@ module.exports = {
   author: 'Maple Journey Technologies',
   excerpt: 'How much, and what do I have to do? Straight answers for shop owners, with the costs people forget and a checklist to have ready.',
   cover: '/img/blog/shop-evening.jpg',
+  compact: true, // smaller reading size, this article only
   get body() { return body(Date.now()); },
   bodyAt: body
 };
