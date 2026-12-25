@@ -145,7 +145,7 @@ const allWork = [
     stack: []
   },
   {
-    slug: 'flocker', hidden: true, name: 'Flocker', url: 'https://web-production-74543cf0.up.railway.app', kind: 'Client project', cover: '/img/work/flocker-desktop.jpg', shots: { desktop: '/img/work/flocker-desktop.jpg', mobile: '/img/work/flocker-mobile.jpg' }, cursor: { x: 41, y: 59 }, status: { bg: '#0E0D0D', ink: '#FFFFFF' },
+    slug: 'flocker', name: 'Flocker', url: 'https://www.ogflocker.art', domain: 'ogflocker.art', kind: 'Client project', cover: '/img/work/flocker-desktop.jpg', shots: { desktop: '/img/work/flocker-desktop.jpg', mobile: '/img/work/flocker-mobile.jpg' }, cursor: { x: 41, y: 59 }, status: { bg: '#0E0D0D', ink: '#FFFFFF' },
     summary: 'A portfolio and booking site for black-and-grey tattoo artist Flocker, with a turning wall of his work, short tattoo clips and a three-step booking form.',
     tags: ['Client project', 'Creative & portfolio', 'Website & booking'],
     industry: 'Tattoo art', platform: 'Portfolio website with booking',

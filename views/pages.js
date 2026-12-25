@@ -240,7 +240,7 @@ function workIndex() {
   const body = html`
 <section class="page-hero"><div class="wrap">${crumbs([['Home', '/'], ['Work', '/work']])}<h1>Work we've built</h1><p class="lead">Our own products and the websites we've built for clients, from across ${parent.name}.</p></div></section>
 <section class="band" aria-labelledby="work-h"><h2 id="work-h" class="sr-only">Case studies</h2><div class="wrap grid g2">${work.map(caseCard)}</div></section>`;
-  return page({ title: 'Our Work | Case Studies | Maple Journey Technologies', description: 'Products and websites built by Maple Journey Technologies: SurePay, Ultra Blaze, Phaseline Global, and Journey Visa Hub coming soon.', path: '/work', body });
+  return page({ title: 'Our Work | Case Studies | Maple Journey Technologies', description: 'Products and websites built by Maple Journey Technologies: SurePay, Ultra Blaze, Phaseline Global, Flocker, and Journey Visa Hub coming soon.', path: '/work', body });
 }
 
 function caseStudy(w) {
