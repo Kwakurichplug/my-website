@@ -28,11 +28,11 @@
   });
   // The chair: 24 pictures around it, six in a row
   $$('.x-turn').forEach(t => {
-    let f = 0, x0 = null, f0 = 0, held = false, way = 1;
-    const show = () => { f = Math.max(-7, Math.min(2, f)); const k = ((Math.round(f) % 24) + 24) % 24; t.style.setProperty('--c', k % 6); t.style.setProperty('--r', Math.floor(k / 6)); };
+    let f = 0, x0 = null, f0 = 0, held = false;
+    const show = () => { const k = ((Math.round(f) % 24) + 24) % 24; t.style.setProperty('--c', k % 6); t.style.setProperty('--r', Math.floor(k / 6)); };
     show();
     const z = t.closest('.dz');
-    if (!still) setInterval(() => { if (!held && x0 === null && live.has(z) && !document.hidden) { if (f >= 2) way = -1; if (f <= -5) way = 1; f += way; show(); } }, 170);
+    if (!still) setInterval(() => { if (!held && x0 === null && live.has(z) && !document.hidden) { f += 1; show(); } }, 170);
     if (!t.hasAttribute('data-turn')) return;
     t.addEventListener('pointerdown', e => { x0 = e.clientX; f0 = f; held = true; t.setPointerCapture(e.pointerId); });
     t.addEventListener('pointermove', e => { if (x0 === null) return; f = f0 + (e.clientX - x0) / 12; show(); });
