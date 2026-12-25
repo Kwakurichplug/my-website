@@ -156,11 +156,12 @@ function newYearPage({ now = Date.now(), values = {}, errors = null } = {}) {
   const sites = ['flocker', 'phaseline-global'].map(s => work.find(w => w.slug === s)).filter(Boolean);
   const days = [...new Set(P.packages.map(p => p.readyDays))];
   const faqs = [
-    ['When do I pay?', html`You pay ${P.depositPercent}% when you book and the other ${100 - P.depositPercent}% before your site goes live. We send you a short agreement and an invoice first, so you see everything in writing.`],
+    ['When do I pay?', html`You pay ${P.depositPercent}% when you book and the other ${100 - P.depositPercent}% before your site goes live. We send you a short agreement and an invoice first, so you see everything in writing.${season ? ` You keep the ${P.percent}% off if you’ve agreed and paid the first part by ${last}.` : ''}`],
     ['What do you need from me?', html`Your logo if you have one, your opening hours, your prices, and photos of your products from your phone. We’ll tell you which photos to take.`],
     ['Can my customers pay online?', html`Yes, with Full House. The money goes straight to your own Paystack account in Ghana, or your own card account in Canada. We help you open it, and those companies take a small fee on each sale.`],
     ['What isn’t in the price?', html`Paid adverts, printing, delivery to your customers, and the fees that payment companies charge on each sale.`],
-    ['Who owns the website?', html`You do. The web address, pictures and words are yours, and you can take them with you.`],
+    ['What counts as a small change?', html`A new price, a new picture, a line of text, your opening hours. You get ${P.smallChanges} in the year, whenever you need them. With Warm Welcome and Full House you can also change your products and prices yourself, as often as you like.`],
+    ['What if I don’t want a second year?', html`Then the site closes at the end of your year. The web address, the pictures and the words are yours, and we hand them over at no charge.`],
     ['Can you promise me more sales?', html`No, and be careful of anyone who does. We promise the work: the website, the pictures and the posts, on the days we agreed.`]
   ];
   const body = html`
@@ -171,7 +172,7 @@ function newYearPage({ now = Date.now(), values = {}, errors = null } = {}) {
     <picture class="dusk"><source media="(max-width:759px)" type="image/webp" srcset="${I}hero-tall-dusk-640.webp"><source type="image/webp" srcset="${I}hero-wide-dusk-960.webp"><img src="${I}hero-wide-dusk.jpg" alt="" width="1000" height="600"></picture>
   </div>
   <div class="ny-wrap hero-text">
-    <h1 id="ny-h">Rest well. Your shop has a team now.</h1>
+    <h1 id="ny-h">Rest well.<br>Your shop has a team now.</h1>
     <p class="hero-sub">A website or web app, quality pictures and marketing for your store. One price, for one full year.</p>
     <div class="hero-btns"><a class="ny-btn ny-btn-big" href="#packages">See the packages</a>${wa ? html`<a class="ny-link" href="${wa}" data-ev="whatsapp_click">${waIcon(20)}<span>WhatsApp us</span></a>` : ''}</div>
     <p class="hero-price">${season ? html`<b>${P.percent}% off</b> until ${last}. ` : ''}From ${both({ ghs: NY.priceOf(od, 'ghs', now), cad: NY.priceOf(od, 'cad', now) })}.</p>

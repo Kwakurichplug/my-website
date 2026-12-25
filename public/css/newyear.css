@@ -265,3 +265,4 @@ html:not(.js) .pk-price b{font-size:26px}
 }
 @media(prefers-reduced-motion:reduce){.hero-pic .dusk{display:none!important}.ny *,.ny-bar{animation:none!important;transition:none!important}}
 @media(forced-colors:active){.pick input:checked+span,.demo-tabs [aria-selected=true],.cur-switch [aria-pressed=true]{outline:3px solid Highlight}}
+.ny-top~* .scroll-progress,body:has(.ny) .scroll-progress{background:var(--lamp,#f4ab3c)}
