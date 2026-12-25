@@ -8,6 +8,7 @@ const { URL } = require('url');
 
 const S = require('./content/site');
 const PROMO = require('./content/promos');
+const NY = require('./content/newyear'); const NYV = require('./views/newyear');
 const P = require('./views/pages');
 const F = require('./views/forms');
 const A = require('./views/admin');
@@ -217,7 +218,7 @@ const cookieAttrs = `Path=/admin; HttpOnly; SameSite=Strict${PROD ? '; Secure' :
 const DEPLOYED_ON = new Date().toISOString().slice(0, 10);
 function sitemap() {
   const base = S.company.siteUrl;
-  const urls = ['/', '/services', ...S.services.map(s => '/services/' + s.slug), '/work', ...S.work.map(w => '/work/' + w.slug), '/industries', '/process', '/agencies', '/about', '/group', '/contact', '/start-a-project', '/careers', '/company-profile', ...(LIBRARY.configured() ? ['/library'] : []), '/locations', ...X.locations.map(l => '/locations/' + l.slug), '/blog', ...X.posts.map(b => '/blog/' + b.slug), ...(PROMO.upcomingEvents().length ? ['/events', ...PROMO.upcomingEvents().map(e => '/events/' + e.slug)] : []), '/privacy', '/terms', '/cookies'];
+  const urls = ['/', '/services', ...S.services.map(s => '/services/' + s.slug), '/work', ...S.work.map(w => '/work/' + w.slug), '/industries', '/process', '/agencies', '/about', '/group', '/contact', ...(NY.PROMO.live ? [NY.PROMO.path] : []), '/start-a-project', '/careers', '/company-profile', ...(LIBRARY.configured() ? ['/library'] : []), '/locations', ...X.locations.map(l => '/locations/' + l.slug), '/blog', ...X.posts.map(b => '/blog/' + b.slug), ...(PROMO.upcomingEvents().length ? ['/events', ...PROMO.upcomingEvents().map(e => '/events/' + e.slug)] : []), '/privacy', '/terms', '/cookies'];
   // Real change dates, not today's date on every request.
   // Pages change when we deploy, so use this release's start date (blog posts use their own dates).
   const SITE_UPDATED = DEPLOYED_ON;
@@ -380,6 +381,8 @@ async function handle(req, res) {
     if (p === '/industries') return pageHtml(req, res, p, () => P.industriesPage());
     if (p === '/process') return pageHtml(req, res, p, () => P.processPage());
     if (p === '/agencies') return pageHtml(req, res, p, () => P.agenciesPage());
+    // Season promo for stores. Answers only when content/newyear.js says live (or on a developer's machine).
+    if (p === NY.PROMO.path && (NY.PROMO.live || !PROD)) return sendHtml(req, res, NYV.newYearPage({ values: { utm_source: q.utm_source, utm_medium: q.utm_medium, utm_campaign: q.utm_campaign, package: NY.byId(q.package) ? q.package : '' } }));
     if (p === '/about') return pageHtml(req, res, p, () => P.aboutPage());
     if (['/privacy', '/terms', '/cookies'].includes(p)) return pageHtml(req, res, p, () => P.legal(p.slice(1)));
     if (p === '/events' && PROMO.upcomingEvents().length) return sendHtml(req, res, F.eventsIndex());
@@ -595,11 +598,12 @@ async function handle(req, res) {
       const started = Number(str(b.form_started));
       const robot = str(b.website_url) ? 'filled in the hidden box' : started && Date.now() - started < 2500 ? 'sent within three seconds' : '';
       const thanks = () => wantsJson ? send(req, res, 200, JSON.stringify({ ok: true, redirect: '/thank-you' }), 'application/json') : redirect(res, '/thank-you');
-      const { lead, errors } = validateLead(b);
+      const promo = str(b.promo) === NY.PROMO.id;
+      const { lead, errors } = validateLead(promo ? NY.toLead(b) : b);
       if (robot && (errors || !storeReady || !sec.rateLimit('robot:' + ip, 5, 3600e3))) return thanks();
       if (errors) {
         if (wantsJson) return send(req, res, 422, JSON.stringify({ ok: false, errors }), 'application/json');
-        const view = lead.type === 'CAREERS' ? F.careers({ values: { ...b, consent: lead.consent }, errors }) : lead.type === 'PROFILE' ? F.profile({ values: { ...b, consent: lead.consent }, errors }) : lead.type === 'EVENT' && lead.event_slug ? F.eventPage(PROMO.upcomingEvents().find(x => x.slug === lead.event_slug), { values: { ...b, consent: lead.consent }, errors }) : lead.type === 'CONTACT' ? F.contact({ values: { ...b, consent: lead.consent }, errors }) : F.startProject({ values: { ...b, needs: lead.needs, consent: lead.consent, type: lead.type === 'AGENCY' ? 'agency' : '' }, errors });
+        const view = promo ? NYV.newYearPage({ values: { ...b, consent: lead.consent }, errors }) : lead.type === 'CAREERS' ? F.careers({ values: { ...b, consent: lead.consent }, errors }) : lead.type === 'PROFILE' ? F.profile({ values: { ...b, consent: lead.consent }, errors }) : lead.type === 'EVENT' && lead.event_slug ? F.eventPage(PROMO.upcomingEvents().find(x => x.slug === lead.event_slug), { values: { ...b, consent: lead.consent }, errors }) : lead.type === 'CONTACT' ? F.contact({ values: { ...b, consent: lead.consent }, errors }) : F.startProject({ values: { ...b, needs: lead.needs, consent: lead.consent, type: lead.type === 'AGENCY' ? 'agency' : '' }, errors });
         return sendHtml(req, res, view, 422);
       }
       // Rate limit counts only submissions that would be saved (validation errors don't use

@@ -14,7 +14,8 @@
 //     where: 'Online (link sent after sign-up)', summary: 'One sentence about the event.',
 //     agenda: ['What a business website needs', 'Taking payments online', 'Live Q&A'] }
 
-const offers = [];
+// The store promo (content/newyear.js) adds its own bar here, only while it is live and in season.
+const offers = [...require('./newyear').barOffers()];
 const events = [];
 
 const today = () => new Date().toISOString().slice(0, 10);

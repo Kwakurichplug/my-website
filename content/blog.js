@@ -415,6 +415,10 @@ Decision maker:
   }
 ];
 
+// The article for shop owners is kept beside the store promo, so its prices always match the promo page.
+const NY = require('./newyear');
+if (NY.PROMO.blog || process.env.PREVIEW_SHOP_ARTICLE) posts.push(require('./newyear-article'));
+
 posts.sort((a, b) => b.date.localeCompare(a.date));
 const readingTime = body => Math.max(1, Math.round(body.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length / 220));
 posts.forEach(p => { p.minutes = readingTime(p.body); });
