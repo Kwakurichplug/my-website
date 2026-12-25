@@ -1640,6 +1640,7 @@ textarea.q-in{resize:vertical}
 /* An article at a smaller reading size (content: compact: true) */
 .post-sm .page-hero{padding:32px 0 30px}.post-sm h1{font-size:clamp(24px,3vw,38px);line-height:1.16}
 .post-sm .crumbs{font-size:13px;margin-bottom:12px}
+.post-sm .band h2,.post-sm+.band h2{font-size:clamp(20px,2.1vw,27px);line-height:1.2}
 .post-sm .band h2{font-size:clamp(20px,2.1vw,27px);line-height:1.2;margin:28px 0 8px}
 .post-sm .post-body{font-size:15px;line-height:1.65}
 @media (min-width:861px){.post-sm .page-hero{padding:44px 0 40px}.post-sm .post-body{font-size:16px}}

@@ -57,6 +57,6 @@ function toLead(b, now = Date.now()) {
 }
 
 // The offer bar for the other pages. Empty until live and bar are both true.
-const barOffers = () => PROMO.live && PROMO.bar ? [{ id: PROMO.id, text: `A website, quality pictures and marketing for your store: ${PROMO.percent}% off until ${day(PROMO.lastDay, { month: 'long', day: 'numeric' })}.`, cta: 'See the packages', href: PROMO.path, ends: PROMO.lastDay }] : [];
+const barOffers = () => PROMO.live && PROMO.bar ? [{ id: PROMO.id, text: `${PROMO.percent}% off store websites until ${day(PROMO.lastDay, { month: 'long', day: 'numeric' })}`, cta: 'See the packages', href: PROMO.path, ends: PROMO.lastDay }] : [];
 
 module.exports = { PROMO, PARTNER, CUR, money, inSeason, seasonPrice, priceOf, endsAt, day, dayAfter, byId, toLead, barOffers };
