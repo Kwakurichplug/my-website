@@ -197,11 +197,11 @@ function profile({ values = {}, errors = null, sent = false } = {}) {
   const v = values;
   const url = brochureUrl();
   const body = html`
-<section class="page-hero"><div class="wrap"><h1>Company profile</h1><p class="lead">A short PDF with everything about Maple Journey Technologies, useful for sharing with your team or procurement.</p></div></section>
+<section class="page-hero"><div class="wrap"><h1>Company profile</h1><p class="lead">${url ? 'A short PDF with everything about Maple Journey Technologies, useful for sharing with your team or procurement.' : 'We’re updating our company profile. Leave your details and we’ll email you the new one as soon as it’s ready.'}</p></div></section>
 <section class="band"><div class="wrap form-layout">
   <div class="stack" style="gap:16px">
-    <h2 style="font-size:20px">What's inside</h2>
-    <ul class="checklist" style="grid-template-columns:1fr"><li>Who we are and how we work</li><li>Everything we build, grow and run</li><li>Our own products</li><li>Our six-step delivery process</li><li>Industries we serve</li></ul>
+    <h2 style="font-size:20px">${url ? "What's inside" : "What the new profile covers"}</h2>
+    <ul class="checklist" style="grid-template-columns:1fr"><li>Who we are and how we work</li><li>Everything we build, grow and run</li><li>Our work</li><li>Our six-step delivery process</li><li>Industries we serve</li></ul>
   </div>
   <div>
     ${sent ? html`<div class="notice" role="status"><p style="margin:0 0 12px">Thanks, ${url ? 'your copy is ready.' : "we're updating our company profile, and we'll email you the new one as soon as it's ready."}</p>${url ? html`<a class="btn btn-primary" href="${url}" target="_blank" rel="noopener" data-ev="profile_download">Download the company profile</a>` : ''}</div>` : html`
@@ -211,12 +211,12 @@ function profile({ values = {}, errors = null, sent = false } = {}) {
       <div class="${fcls(errors, 'name')}"><label for="p-name">Name *</label><input type="text" id="p-name" name="name" value="${v.name || ''}" required autocomplete="name">${errFor(errors, 'name')}</div>
       <div class="${fcls(errors, 'email')}"><label for="p-email">Work email *</label><input type="email" id="p-email" name="email" value="${v.email || ''}" required autocomplete="email">${errFor(errors, 'email')}</div>
       <div class="field"><label for="p-co">Company</label><input type="text" id="p-co" name="company" value="${v.company || ''}" autocomplete="organization"></div>
-      <div class="${fcls(errors, 'consent')}"><label class="check"><input type="checkbox" name="consent" value="yes" required ${v.consent ? html`checked` : ''}><span>Send me the company profile, and I agree to being contacted about it. See our <a href="/privacy">Privacy Policy</a>. *</span></label>${errFor(errors, 'consent')}</div>
-      <div><button class="btn btn-primary btn-lg" type="submit">Get the company profile</button></div>
+      <div class="${fcls(errors, 'consent')}"><label class="check"><input type="checkbox" name="consent" value="yes" required ${v.consent ? html`checked` : ''}><span>Send me the company profile${url ? '' : ' when it’s ready'}, and I agree to being contacted about it. See our <a href="/privacy">Privacy Policy</a>. *</span></label>${errFor(errors, 'consent')}</div>
+      <div><button class="btn btn-primary btn-lg" type="submit">${url ? 'Get the company profile' : 'Email me the new profile'}</button></div>
     </form>`}
   </div>
 </div></section>`;
-  return page({ title: 'Company Profile | Maple Journey Technologies', description: 'Download the Maple Journey Technologies company profile: services, products, process and industries.', path: '/company-profile', body, noindex: sent });
+  return page({ title: 'Company Profile | Maple Journey Technologies', description: url ? 'Download the Maple Journey Technologies company profile: services, products, process and industries.' : 'Ask for the Maple Journey Technologies company profile: services, products, process and industries. We’ll email the new edition when it’s ready.', path: '/company-profile', body, noindex: sent });
 }
 
 function eventsIndex() {
