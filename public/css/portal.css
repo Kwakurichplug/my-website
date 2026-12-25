@@ -26,7 +26,7 @@
 .mjp main#main{animation:none!important;padding:0!important;max-width:none}
 .mjp main#main.p-page{padding:16px 20px 0!important}
 .p-tabs{position:fixed;z-index:50;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-top:1px solid var(--line);padding:6px 6px max(6px,env(safe-area-inset-bottom))}
-.p-tabs a{position:relative;min-height:50px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0 5px;font-size:11px;font-weight:500;color:var(--dim);border-radius:12px}.p-tabs [aria-current],.p-tabs [aria-current]:hover{color:var(--red)}.p-tabs .p-n{position:absolute;top:2px;left:calc(50% + 6px)}
+.p-tabs a{position:relative;min-height:50px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0 5px;font-size:11px;font-weight:500;color:var(--dim);border-radius:12px}.p-tabs [aria-current],.p-tabs [aria-current]:hover{color:var(--red)}.p-tabs.six{grid-template-columns:repeat(6,1fr)}.p-tabs .p-n{position:absolute;top:2px;left:calc(50% + 6px)}
 .mjp .tour-help{bottom:calc(76px + env(safe-area-inset-bottom));right:14px;width:36px;height:36px;font:600 15px/1 var(--head);background:#fff;color:var(--soft);border:1px solid var(--line);box-shadow:0 8px 20px -12px rgba(20,22,26,.4);opacity:1}
 
 /* ---------- buttons, notices, fields ---------- */

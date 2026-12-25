@@ -58,11 +58,11 @@ function alsoToday(user, a) {
   return l.length ? sec('Also today', l.slice(0, 7)) : '';
 }
 
-function today({ rows, stats, user, storeKind, flash, spamN, also }) {
+function today({ rows, stats, user, storeKind, flash, spamN, also, guide }) {
   const own = T.isOwner(user), day = new Date().toISOString().slice(0, 10), w = rows.filter(waiting).sort((a, b) => a.created_at < b.created_at ? -1 : 1), n = w.length;
   const done = rows.filter(l => String(l.first_reply_at || '').slice(0, 10) === day).length, moving = rows.filter(l => ['CONTACTED', 'CALL_BOOKED', 'PROPOSAL_SENT'].includes(l.status)), extra = alsoToday(user, also || { voice: [], quotes: [], price: 0 });
   const mineAll = html`<a href="/admin?q=">All ${rows.length ? 'of mine' : ''}</a>`, seg = own ? html`<div class="p-seg" role="group" aria-label="Whose messages"><span aria-current="true">Mine ${String(n)}</span><a href="/admin?view=all&status=NEW">Everyone’s</a></div>` : '';
-  const notes = html`<div class="p-notes">${S.callBanner}${notice(flash)}${nudge}${mailBanner(user)}${dev(storeKind)}</div>`;
+  const notes = html`<div class="p-notes">${S.callBanner}${guide || ''}${notice(flash)}${nudge}${mailBanner(user)}${dev(storeKind)}</div>`;
   const next = w.slice(1, 5), more = n - 1 - next.length, inProgress = moving.length ? sec('In progress', html`${moving.slice(0, 5).map(l => row(l))}${moving.length > 5 ? html`<li><a class="p-extra" href="/admin?q=">${String(moving.length - 5)} more ${ic('go')}</a></li>` : ''}`, next.length ? '' : mineAll) : '';
   const month = new Date(Date.now() - 30 * 864e5).toISOString(), wonL = rows.filter(l => l.status === 'WON' && String(l.updated_at || l.created_at) > month).sort((x, y) => String(y.updated_at || y.created_at) < String(x.updated_at || x.created_at) ? -1 : 1), won = wonL.length ? sec('Won this month', wonL.slice(0, 3).map(l => row(l))) : '';
   const hello = html`<span id="adm-greet">Hello</span>, ${first(user.name)}`;

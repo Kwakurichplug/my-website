@@ -143,7 +143,7 @@ ${pwField('w-pw2', 'password2', 'New password again', 'new-password')}
 }
 
 // Each kind of alert: its icon, and whether it is good news or needs someone.
-const NKIND = { call: ['phone', 'hot'], lead_new: ['leads', ''], assigned: ['hand', ''], handover: ['pen', 'hot'], overdue: ['warn', 'hot'], email_failed: ['warn', 'hot'], won: ['tick', 'ok'], reply_sent: ['mails', ''], invite: ['team', ''], joined: ['team', 'ok'], book_sold: ['book', 'ok'], mail: ['mails', ''] };
+const NKIND = { call: ['phone', 'hot'], lead_new: ['leads', ''], assigned: ['hand', ''], handover: ['pen', 'hot'], overdue: ['warn', 'hot'], email_failed: ['warn', 'hot'], won: ['tick', 'ok'], reply_sent: ['mails', ''], invite: ['team', ''], joined: ['team', 'ok'], book_sold: ['book', 'ok'], mail: ['mails', ''], guide: ['guide', ''] };
 const pushCard = () => html`<div class="card push-card" id="push-card" data-tour="push"><div class="push-row"><span class="p-ic" aria-hidden="true">${ic('bell')}</span>
 <div class="push-txt"><h2>Phone notifications <span class="push-pill" data-push-state>Checking…</span></h2><p data-push-help>Checking this device…</p></div></div>
 <div class="btns"><button type="button" class="btn btn-primary" data-push-on hidden>Turn on notifications</button><button type="button" class="btn btn-outline btn-sm" data-push-test hidden>Send a test</button><button type="button" class="btn btn-outline btn-sm" data-push-off hidden>Turn off on this device</button></div></div>`;

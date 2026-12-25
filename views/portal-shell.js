@@ -37,6 +37,7 @@ const mailN = u => u && u.mails ? u.mails.unread + u.mails.web : 0;
 // Two pages that come in releases of their own. Their menu lines show as soon as their files are there.
 const part = name => { try { return require('../lib/' + name); } catch (e) { if (e.code === 'MODULE_NOT_FOUND') return null; throw e; } };
 const apps = u => { const m = part('apps'); return !!(u && m && m.canOpen && m.canOpen(u)); };
+const guides = u => { const m = part('guide'); return !!(u && m && m.canOpen(u)); };
 const signs = u => { const m = part('signing'); return !!(u && m && m.canSign && m.canSign(u)); };
 
 // Journey Visa Hub's own team portal (lib/journey.js). It opens there; its clients' files never come here.
@@ -46,6 +47,7 @@ const journeyN = u => (u && u.journey && u.journey.late) || 0;
 // Everything a person can open. Each line: key, address, icon, name, what it's for, how many wait.
 const daily = u => [
   ['mine', '/admin', 'today', 'Today'],
+  ...(guides(u) ? [['guide', '/admin/guide', 'guide', 'Claude', 'Your role, your day and answers']] : []),
   ['all', T.isOwner(u) ? '/admin?view=all' : '/admin?q=', 'leads', 'Leads', 'Everyone who wrote or called'],
   ...(mails(u) ? [['mails', '/admin/mails', 'mails', 'Mails', 'Email and website messages', mailN(u)]] : []),
   ...(apps(u) ? [['apps', '/admin/apps', 'grid', 'Our apps', u.apps ? 'Waiting for a person' : 'What our other sites and apps need', u.apps || 0]] : []),
@@ -86,7 +88,7 @@ if(window.Notification&&Notification.permission==='granted'){fetch('/admin/notif
 setInterval(tick,30000);document.addEventListener('visibilitychange',function(){if(!document.hidden)tick();});})();</script>
 <meta name="mj-rt" content="${require('../lib/security').sign({ rt: user.email, v: T.pwv(user), exp: Date.now() + 12 * 3600e3 })}">
 <script src="${asset('js/portal-look.js')}" defer></script><script src="${asset('js/portal-push.js')}" defer></script><script src="${asset('js/portal-tour.js')}" defer></script><script src="${asset('js/call-quality.js')}" defer></script><script src="${asset('js/portal-phone.js')}" defer></script>
-<nav class="p-tabs" aria-label="Portal shortcuts">${tab('mine', '/admin', 'today', 'Today', 0, active === 'mine' || active === 'notes')}${mails(user) ? tab('mails', '/admin/mails', 'mails', 'Mails', mailN(user), active === 'mails') : tab('all', '/admin?q=', 'leads', 'Leads', 0, active === 'all')}${tab('phone', '/admin/phone', 'phone', 'Phone', 0, active === 'phone')}${tab('quotes', '/admin/quotes', 'money', 'Money', 0, active === 'quotes')}${tab('more', '/admin/more', 'more', 'More', apps(user) ? +user.apps || 0 : 0, !['mine', 'notes', 'phone', 'quotes', 'mails', ...(mails(user) ? [] : ['all'])].includes(active))}</nav>` : ''}
+<nav class="p-tabs ${guides(user) ? 'six' : ''}" aria-label="Portal shortcuts">${tab('mine', '/admin', 'today', 'Today', 0, active === 'mine' || active === 'notes')}${guides(user) ? tab('guide', '/admin/guide', 'guide', 'Claude', 0, active === 'guide') : ''}${mails(user) ? tab('mails', '/admin/mails', 'mails', 'Mails', mailN(user), active === 'mails') : tab('all', '/admin?q=', 'leads', 'Leads', 0, active === 'all')}${tab('phone', '/admin/phone', 'phone', 'Phone', 0, active === 'phone')}${tab('quotes', '/admin/quotes', 'money', 'Money', 0, active === 'quotes')}${tab('more', '/admin/more', 'more', 'More', apps(user) ? +user.apps || 0 : 0, !['mine', 'notes', 'phone', 'quotes', 'mails', 'guide', ...(mails(user) ? [] : ['all'])].includes(active))}</nav>` : ''}
 </body></html>`;
 }
 

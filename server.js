@@ -472,6 +472,7 @@ async function handle(req, res) {
       }
       if (p === '/admin/library') return sendHtml(req, res, A.library({ user }), 200, nc);
       if (p === '/admin/apps' && storeReady && APPS.canOpen(user)) return sendHtml(req, res, require('./views/apps').page({ user, ...await APPS.page(), flash: str(q.flash, 300) }), 200, nc);
+      if (p === '/admin/guide' || p.startsWith('/admin/guide/')) return require('./lib/guide-routes').get({ req, res, p, q, user, store: storeReady && store, sendHtml, redirect, nc });
       if (p === '/admin/setup') return sendHtml(req, res, A.setup({ user }), 200, nc);
       const lib = p.match(/^\/admin\/library\/([a-z0-9-]{2,40})$/);
       if (lib) { const page = A.libraryDoc({ user, slug: lib[1] }); if (page) return sendHtml(req, res, page, 200, nc); }
@@ -485,7 +486,8 @@ async function handle(req, res) {
         const who = view === 'all' ? str(q.who, 200) : view === 'spam' ? '' : user.email;
         const [rows, stats, spamN] = await Promise.all([store.listLeads({ status, q: str(q.q, 100), assigned: who, spam: view === 'spam' }), store.stats({ assigned: view === 'mine' ? user.email : '' }), own ? store.spamCount() : 0]);
         const also = view === 'mine' && !status && q.q === undefined && storeReady ? await require('./lib/today').extras(store, user, rows) : null;
-        return sendHtml(req, res, A.leads({ rows, stats, view, status, q: q.q, who, user, storeKind: store.kind, flash: str(q.flash, 300), spamN, also }), 200, nc);
+        const guide = also ? require('./views/guide').strip(user, await require('./lib/guide-routes').strip(store, user, require('./lib/guide-routes').zoneOf(req)).catch(() => null)) : '';
+        return sendHtml(req, res, A.leads({ rows, stats, view, status, q: q.q, who, user, storeKind: store.kind, flash: str(q.flash, 300), spamN, also, guide }), 200, nc);
       }
       if (p === '/admin/signature' && SG.canSign(user) && user.by_link) return sendHtml(req, res, require('./views/signature').locked({ user, error: str(q.error, 200) }), 200, nc);
       if (p === '/admin/signature') return SG.canSign(user) && storeReady ? sendHtml(req, res, require('./views/signature').page({ user, sig: await SG.mine(user), ready: await SG.ready(), history: await SG.history(user) }), 200, nc) : redirect(res, '/admin/settings');
@@ -749,6 +751,7 @@ async function handle(req, res) {
       if (p === '/admin/logout') return redirect(res, '/admin/login', 303, { 'Set-Cookie': `${COOKIE}=; ${cookieAttrs}; Max-Age=0` });
       if (user.must_change && p !== '/admin/settings/password') return redirect(res, '/admin/settings?error=' + encodeURIComponent('Please set your own password first.'));
       if (p.startsWith('/admin/mails/')) return mailsPost(req, res, { p, user });
+      if (p.startsWith('/admin/guide/')) return require('./lib/guide-routes').post({ req, res, p, user, store: storeReady && store, send, redirect, readBody, notify });
       if (p === '/admin/books/remove') {
         if (!T.isMain(user) || !LIBRARY.configured()) return redirect(res, '/admin');
         const id = Number(str((await readBody(req, 8 * 1024)).id, 20)); let r = null;
@@ -1316,7 +1319,7 @@ async function saveVoicemail(c, logRow, back) {
 // retrying, so a database blip at deploy time can't take the whole site offline.
 let storeReady = false;
 function initStore(attempt = 1) {
-  store.init().then(async () => { await T.init(store); await SG.init(store); storeReady = true; console.log(`[store] ready (${store.kind})${attempt > 1 ? ' after ' + attempt + ' attempts' : ''}`); startOverdueChecks(); MAILS.start(store, notify); CARE.start(store, { tell: notify, people: () => MAILS.people().map(p => p.email), share: shareLead, send: (l, kind) => leadEmails(l, { ...leadMailTo(l), only: kind }).then(r => (r[0] && r[0].value) || { sent: false }),
+  store.init().then(async () => { await T.init(store); await SG.init(store); storeReady = true; require('./lib/guide').draft(); console.log(`[store] ready (${store.kind})${attempt > 1 ? ' after ' + attempt + ' attempts' : ''}`); startOverdueChecks(); MAILS.start(store, notify); CARE.start(store, { tell: notify, people: () => MAILS.people().map(p => p.email), share: shareLead, send: (l, kind) => leadEmails(l, { ...leadMailTo(l), only: kind }).then(r => (r[0] && r[0].value) || { sent: false }),
       waitingEmail: list => { const M = require('./lib/mail'), to = MAILS.people().map(T.inbox).filter(Boolean); return to.length ? M.send({ to: to.join(','), ...M.waitingEmail(list) }) : null; } }); APPS.start(store, { tell: notify, people: MAILS.people, mail: (to, m) => require('./lib/mail').appsEmail(to.map(T.inbox).filter(Boolean), m) }); setTimeout(() => sendStartupInvites().catch(e => console.error('[invite]', e.message)), 5000); })
     .catch(err => { console.error(`[store] not ready (attempt ${attempt}): ${err.message}`); setTimeout(() => initStore(attempt + 1), Math.min(30000, 2000 * attempt)); });
 }
