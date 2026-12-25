@@ -106,14 +106,15 @@ const team = [
 const allWork = [
   {
     slug: 'surepay', name: 'SurePay', kind: 'Our product', url: 'https://www.surepayghana.com', domain: 'surepayghana.com', cover: '/img/work/surepay-og.jpg', shots: { desktop: '/img/work/surepay-desktop.jpg', mobile: '/img/work/surepay-mobile.jpg' }, cursor: { x: 19, y: 57 }, status: { bg: '#FFFFFF', ink: '#14161A' },
-    summary: 'Our mobile-money escrow platform, now live. It holds the buyer\'s payment until delivery is confirmed, so buyers and sellers can trade with confidence.',
-    tags: ['Fintech & payments', 'Payments integration', 'Ghana'],
+    pilot: 'Pilot · Launching December 2026', linkLabel: 'Preview the pilot',
+    summary: 'Our mobile-money escrow platform, now in its pilot phase and launching in December 2026. It holds the buyer\'s payment until delivery is confirmed, so buyers and sellers can trade with confidence.',
+    tags: ['Pilot project', 'Fintech & payments', 'Payments integration', 'Ghana'],
     industry: 'Fintech & payments', platform: 'Web app', country: 'Ghana',
     services: ['fintech-payment-integration', 'custom-software-development', 'web-development'],
-    metaTitle: 'SurePay | Mobile Money Escrow for Ghana | Maple Journey',
-    metaDesc: "SurePay is our mobile-money escrow platform, now live in Ghana. It holds a buyer's payment until delivery is confirmed.",
+    metaTitle: 'SurePay Pilot | Mobile Money Escrow, Launching December 2026 | Maple Journey',
+    metaDesc: "SurePay is our mobile-money escrow platform, in pilot now and launching in December 2026. It holds a buyer's payment until delivery is confirmed.",
     challenge: 'Online buying and selling between strangers is risky. Buyers fear paying and receiving nothing; sellers fear sending goods and not being paid. Mobile money is the most common way to pay, but it offers no protection on its own.',
-    built: 'A trusted middle step. The buyer pays into SurePay with mobile money, the money is held safely, and it is released to the seller only when the buyer confirms delivery. SurePay is live and open for sign-ups.',
+    built: 'A trusted middle step. The buyer pays into SurePay with mobile money, the money is held safely, and it is released to the seller only when the buyer confirms delivery. SurePay is running as a pilot now, and the public launch is planned for December 2026.',
     features: ['Transaction creation and sharing', 'Mobile-money payments in and out', 'Held-funds status for both sides', 'Delivery confirmation and release', 'Dispute handling', 'Notifications', 'Admin dashboard'],
     stack: (env.STACK_SUREPAY || '').split(',').map(s => s.trim()).filter(Boolean)
   },
