@@ -478,7 +478,8 @@ async function handle(req, res) {
         const view = own && q.view === 'spam' ? 'spam' : own && q.view === 'all' ? 'all' : 'mine';
         const who = view === 'all' ? str(q.who, 200) : view === 'spam' ? '' : user.email;
         const [rows, stats, spamN] = await Promise.all([store.listLeads({ status, q: str(q.q, 100), assigned: who, spam: view === 'spam' }), store.stats({ assigned: view === 'mine' ? user.email : '' }), own ? store.spamCount() : 0]);
-        return sendHtml(req, res, A.leads({ rows, stats, view, status, q: q.q, who, user, storeKind: store.kind, flash: str(q.flash, 300), spamN }), 200, nc);
+        const also = view === 'mine' && !status && q.q === undefined && storeReady ? await require('./lib/today').extras(store, user, rows) : null;
+        return sendHtml(req, res, A.leads({ rows, stats, view, status, q: q.q, who, user, storeKind: store.kind, flash: str(q.flash, 300), spamN, also }), 200, nc);
       }
       if (p === '/admin/settings/signature') return send(req, res, 200, A.signaturePage({ user }), 'text/html; charset=utf-8', nc);
       if (p === '/admin/settings') return sendHtml(req, res, A.settings({ user, flash: str(q.flash, 300), error: str(q.error, 300) }), 200, nc);

@@ -7,6 +7,7 @@ const TX = require('../lib/mail-text');
 const { LABEL } = require('../lib/mail-sort');
 const M = require('../lib/mails');
 const T = require('../lib/team');
+const { back } = require('./portal-kit');
 const A = () => require('./admin');
 
 const first = n => String(n || '').trim().split(/\s+/)[0];
@@ -110,7 +111,7 @@ function show({ user, c, a, nonce, draft = {}, writers = [], flash, error, newer
   const NAME = { me: `${M.senderName(user, 'me')}, with your signature`, company: 'Maple Journey, without your name', library: `${M.LIB_FROM}, without your name` };
   const as = a && (a.names.includes(draft.as) ? draft.as : a.as);
   return page({ title: s.subject, user, data: `data-thread="${id}" data-last="${ms[ms.length - 1].id}"`, body: html`
-<p class="mm-back"><a href="/admin/mails">← Maple Journey Mails</a></p>
+${back('/admin/mails', 'Mails')}
 ${notice(flash, error)}
 <div class="mm-title"><h1>${s.subject}</h1><p class="muted">${s.answered ? html`<span class="mm-tag mm-ok">${I.reply}${s.answered.by_name ? first(s.answered.by_name) + ' replied' : 'Replied'}</span>` : s.done ? html`<span class="mm-tag mm-ok">${I.check}Done${s.doneBy ? ' · ' + s.doneBy : ''}</span>` : s.needs ? html`<span class="mm-tag mm-hot">To answer</span>` : ''}${lead ? html` <a href="/admin/leads/${lead.id}">See their enquiry ${lead.ref}</a>` : ''}</p></div>
 ${spam ? html`<div class="mm-bar bad"><div>${I.warn}<span><b>This looks like spam</b>Nobody was alerted. Don’t answer it, and don’t type its links anywhere.</span></div>${post('notspam', 'Not spam')}</div>` : ''}
@@ -139,7 +140,7 @@ ${a.check ? html`<label class="mm-sure"><input type="checkbox" name="sure" value
 // ---------- the owner's settings ----------
 function settings({ user, flash, error }) {
   const T = require('../lib/team'), SIG = require('../lib/signature'), h = M.status(), can = new Set(M.people().map(p => p.email));
-  return page({ title: 'Mail settings', user, body: html`<p class="mm-back"><a href="/admin/mails">← Maple Journey Mails</a></p><h1 class="adm-h1" style="margin-bottom:14px">Mail settings</h1>${notice(flash, error)}
+  return page({ title: 'Mail settings', user, body: html`${back('/admin/mails', 'Mails')}<h1 class="adm-h1" style="margin-bottom:14px">Mail settings</h1>${notice(flash, error)}
 <form method="post" action="/admin/mails/settings" class="card mm-set"><h2>Who can open Maple Journey Mails</h2><div class="mm-people">${T.active().map(u => html`<label><input type="checkbox" name="who" value="${u.email}" ${can.has(u.email) ? raw('checked') : ''} ${u.email === user.email ? raw('checked disabled') : ''}><span><b>${u.name}${u.email === user.email ? ' (you)' : ''}</b><small>${SIG.isGeneric(u) ? 'A shared sign-in: nobody could tell who read or answered' : u.title || u.email}</small></span></label>`)}</div>
 <h2>Senders only you see</h2><label class="sr-only" for="mm-s">Senders kept private</label><textarea id="mm-s" name="senders" placeholder="name@example.com&#10;example.org">${(T.settings().mails_private || []).join('\n')}</textarea><p class="hint">One email address or website per line. Codes, password mail and ID papers already come to you only, so they don’t need adding.</p>
 <div class="mm-people"><label><input type="checkbox" name="library" value="1" ${M.libraryPrivate() ? raw('checked') : ''}><span><b>Keep new library mail to me</b><small>Off: every director sees letters about the books</small></span></label></div>

@@ -5,8 +5,9 @@
   if (page === 'mine' || page === 'all') page = 'queue';
   var TOURS = {
     queue: [
-      ['greet', 'This is your home page', 'It shows the people who contacted us and are waiting for your answer.'],
-      ['list', 'Your people', 'Each line is one person. Tap a name to open it and reply. A red edge means they have waited too long.'],
+      ['greet', 'This is your home page', 'It shows how many people are waiting for your answer. Each dark part of the leaf is one person, and it lights up when they have one.'],
+      ['next', 'Who to answer first', 'The person who has waited longest is on top. Answer by email, WhatsApp or a call. If you already spoke to them, tap “I’ve answered them” and the next person comes up.'],
+      ['list', 'Everyone else', 'Each line is one person. Tap a name to open it and reply. A red time means they have waited too long.'],
       ['chips', 'Show only some', 'Tap “New” to see only people nobody has answered yet. Tap “All” to see everyone again.'],
       ['alerts', 'Alerts', 'New messages and reminders for you appear here. You can also turn on phone notifications there.'],
       ['library', 'Help and ready-made messages', 'Guides, checklists and email templates. Open it any time you are not sure what to do.'],
@@ -24,11 +25,11 @@
     notes: [['push', 'Get alerts on your phone', 'Tap “Turn on notifications” and then “Allow”. You will get a ping the moment someone new contacts us.'], ['help', 'Need help again?', 'Tap ? any time.']],
     library: [['libgrid', 'Your help corner', 'Start with “Your quick-start guide”. Templates have a Copy button, and every page can be printed.'], ['help', 'Need help again?', 'Tap ? any time.']],
     assistant: [['asinput', 'Ask for any text', 'Type what you need in normal words, like “write a thank-you message to a new client”, then tap Send.'], ['help', 'Need help again?', 'Tap ? any time.']],
-    phone: [['phstatus', 'You are on the phone line', 'While this says “online”, website calls ring on this device. Keep the portal open, or turn on phone notifications.'], ['phlog', 'Your call log', 'Every call is listed here: green = answered, red = missed, 🎙 = voice message. Open “Voice messages” to listen, read what they said, call back, then tap “Mark as heard” so nobody calls twice.'], ['help', 'Need help again?', 'Tap ? any time.']],
+    phone: [['phstatus', 'You are on the phone line', 'While this says “online”, website calls ring on this device. Keep the portal open, or turn on phone notifications.'], ['phlog', 'Your call log', 'Every call is listed here: green = answered, red = missed or a voice message. Open “Voice messages” to listen, read what they said, call back, then tap “Mark as heard” so nobody calls twice.'], ['help', 'Need help again?', 'Tap ? any time.']],
     settings: [['push', 'Phone notifications', 'Turn them on so you never miss a new message.'], ['sig', 'Your signature', 'This is added under every email you send. You can copy it into your phone’s mail app too.'], ['help', 'Need help again?', 'Tap ? any time.']]
   };
   var steps = TOURS[page]; if (!steps) return;
-  var KEY = 'mj-tour-' + page;
+  var KEY = 'mj-tour-2-' + page;
   function seen() { try { return !!localStorage.getItem(KEY); } catch (e) { return true; } }
   function done() { try { localStorage.setItem(KEY, '1'); } catch (e) {} }
   function find(name) { var els = document.querySelectorAll('[data-tour="' + name + '"]'); for (var i = 0; i < els.length; i++) { var r = els[i].getBoundingClientRect(); if (r.width && r.height) return els[i]; } return null; }
@@ -47,7 +48,7 @@
   function show() {
     var s = list[idx];
     s.el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    pop.innerHTML = '<p class="tour-n">Tip ' + (idx + 1) + ' of ' + list.length + '</p><h3>' + s.t + '</h3><p>' + s.x + '</p><div class="tour-b">' + (idx ? '<button type="button" data-go="-1" class="tour-back">Back</button>' : '<button type="button" data-skip class="tour-back">Skip</button>') + '<button type="button" data-go="1" class="tour-next">' + (idx === list.length - 1 ? 'Got it 👍' : 'Next') + '</button></div>';
+    pop.innerHTML = '<p class="tour-n">Tip ' + (idx + 1) + ' of ' + list.length + '</p><h3>' + s.t + '</h3><p>' + s.x + '</p><div class="tour-b">' + (idx ? '<button type="button" data-go="-1" class="tour-back">Back</button>' : '<button type="button" data-skip class="tour-back">Skip</button>') + '<button type="button" data-go="1" class="tour-next">' + (idx === list.length - 1 ? 'Got it' : 'Next') + '</button></div>';
     pop.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { go(+b.getAttribute('data-go')); }; });
     var sk = pop.querySelector('[data-skip]'); if (sk) sk.onclick = close;
     setTimeout(place, 320); place();

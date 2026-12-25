@@ -4,6 +4,7 @@ const { html, raw } = require('../lib/html');
 const { company } = require('../content/site');
 const T = require('../lib/team');
 const Q = require('../lib/quotes');
+const { back } = require('./portal-kit');
 
 const A = () => require('./admin');
 const firstName = n => String(n || '').trim().split(/\s+/)[0];
@@ -16,28 +17,34 @@ const flash = f => f ? html`<p class="notice" role="status" style="margin-bottom
 const err = e => e ? html`<p class="notice bad" role="alert" style="margin-bottom:16px">${e}</p>` : '';
 
 // ---------- the money page ----------
+// What clients owe on open invoices, one sum for each currency, the biggest pile first.
+function owing(quotes, day) {
+  const by = {};
+  for (const q of quotes) { if (q.kind !== 'invoice' || !['sent', 'viewed', 'reported', 'accepted'].includes(q.status)) continue; const c = by[q.currency] = by[q.currency] || { cur: q.currency, sum: 0, late: 0, n: 0 }, a = Q.amountDue(q); c.sum += a; c.n++; if (q.due_date && q.due_date < day && q.status !== 'reported') c.late += a; }
+  return Object.values(by).sort((a, b) => b.n - a.n || b.sum - a.sum);
+}
 function home({ user, needs, quotes, leads, flash: f }) {
-  const lead = id => leads[id] || {};
-  const row = q => { const t = Q.totals(q), L = lead(q.lead_id);
-    return html`<li><a class="qrow" href="/admin/quotes/${q.id}"><span class="qrow-k ${q.kind}">${q.kind === 'invoice' ? '🧾' : '📄'}</span>
-<span class="qrow-main"><b>${L.name || 'Client'}${L.company ? html`<small>, ${L.company}</small>` : ''}</b><span>${KIND(q)} ${q.number}${q.title ? ' · ' + q.title : ''}</span></span>
-<span class="qrow-side"><b>${Q.money(Q.amountDue(q), q.currency)}</b>${pill(q.status)}</span></a></li>`; };
-  const group = (title, hint, list, cls = '') => list.length ? html`<section class="q-group ${cls}"><h2>${title}<span>${list.length}</span></h2>${hint ? html`<p class="muted">${hint}</p>` : ''}<ul class="qlist">${list.map(row)}</ul></section>` : '';
-  const by = st => quotes.filter(q => [].concat(st).includes(q.status));
-  const own = T.isOwner(user);
-  return A().shell({ title: 'Proposals & invoices', user, active: 'quotes', page: 'quotes', body: html`
-<div class="sec-head" style="margin-bottom:18px"><div class="stack" style="gap:4px"><h1 class="adm-h1">Proposals & invoices</h1><p class="muted" style="margin:0">Price a lead, send it, get paid. Every step updates here and on the lead.</p></div>
-${own ? html`<a class="btn btn-outline btn-sm" href="/admin/billing">Payment details</a>` : ''}</div>
+  const K = require('./portal-kit'), lead = id => leads[id] || {}, own = T.isOwner(user), day = new Date().toISOString().slice(0, 10), late = q => q.kind === 'invoice' && ['sent', 'viewed'].includes(q.status) && q.due_date && q.due_date < day;
+  const row = q => { const L = lead(q.lead_id), note = late(q) ? `Was due ${date(q.due_date)}` : q.status === 'paid' ? `Paid ${date(q.paid_at)}` : q.kind === 'invoice' && q.due_date ? `Due ${date(q.due_date)}` : q.status === 'viewed' ? `Opened ${when(q.viewed_at)}` : q.sent_at ? `Sent ${when(q.sent_at)}` : 'Not sent yet';
+    return html`<li><a class="p-doc" href="/admin/quotes/${q.id}"><b>${L.name || 'Client'}${L.company ? html`<small>, ${L.company}</small>` : ''}</b><span class="am">${Q.money(Q.amountDue(q), q.currency)}</span><span class="s">${KIND(q)} ${q.number}${q.title ? ', ' + q.title : ''}. ${note}</span>${late(q) ? html`<span class="p-st OVERDUE">Late</span>` : pill(q.status)}</a></li>`; };
+  const group = (title, list, more = '') => list.length || more ? html`<section class="p-group"><h2 class="p-day">${title}</h2>${more}${list.length ? html`<ul class="p-docs">${list.map(row)}</ul>` : ''}</section>` : '';
+  const by = st => quotes.filter(q => [].concat(st).includes(q.status)), owe = owing(quotes, day), top = owe[0], ask = quotes.filter(q => q.kind !== 'invoice' && ['sent', 'viewed'].includes(q.status)), askSum = {};
+  for (const q of ask) askSum[q.currency] = (askSum[q.currency] || 0) + Q.amountDue(q);
+  const write = needs.length ? html`<ul class="p-docs">${needs.map(n => html`<li class="p-price"><b>${n.lead.name}${n.lead.company ? html`<small>, ${n.lead.company}</small>` : ''}</b><p>${n.note || 'See the lead for details'}</p><small>Asked by ${firstName(n.by)} · ${when(n.at)}</small><div><form method="post" action="/admin/leads/${n.lead.id}/quotes"><button class="btn p-main btn-sm">Write proposal</button></form><a class="btn p-line btn-sm" href="/admin/leads/${n.lead.id}">Open lead</a></div></li>`)}</ul>` : '';
+  const urgent = [...by('reported'), ...quotes.filter(late)];
+  return A().shell({ title: 'Money', user, active: 'quotes', page: 'quotes', body: html`
+<div class="p-ph"><div><h1 class="p-h">Money</h1><p class="p-sub">Proposals and invoices. Every step shows here and on the lead.</p></div>${own ? html`<a class="btn p-line" href="/admin/billing">${K.ic('bank')}Payment details</a>` : ''}</div>
 ${flash(f)}
-${!T.settings().pay_info ? html`<p class="q-warn" style="margin:0 0 14px">⚠️ Invoices don’t show how to pay yet. ${own ? html`<a href="/admin/billing"><b>Add your bank / Mobile Money details</b></a> once and every invoice will show them.` : 'Ask Elvis to add the bank / Mobile Money details in Payment details.'}</p>` : ''}
-<ol class="q-how"><li><b>1</b>Mishel asks for a price</li><li><b>2</b>Jeffery sends the proposal</li><li><b>3</b>Client accepts & pays</li><li><b>4</b>Mark paid → project starts</li></ol>
-${needs.length ? html`<section class="q-group hot"><h2>💰 Needs a price<span>${needs.length}</span></h2><p class="muted">The team spoke to these clients. Write the proposal.</p><ul class="qlist">${needs.map(n => html`<li class="qneed"><div class="qrow-main"><b>${n.lead.name}${n.lead.company ? html`<small>, ${n.lead.company}</small>` : ''}</b><span>${n.note || 'See the lead for details'}</span><em>Asked by ${firstName(n.by)} · ${when(n.at)}</em></div>
-<div class="qneed-btns"><a class="btn btn-outline btn-sm" href="/admin/leads/${n.lead.id}">Open lead</a><form method="post" action="/admin/leads/${n.lead.id}/quotes"><button class="btn btn-primary btn-sm">Write proposal</button></form></div></li>`)}</ul></section>` : ''}
-${group('✅ Client says they paid', 'Check your bank or mobile money, then open it and tap Mark as paid.', by('reported'), 'hot')}
-${group('⏳ Waiting for the client', 'Sent or opened. Follow up if it’s been a few days.', by(['sent', 'viewed', 'accepted']))}
-${group('✏️ Drafts', 'Not sent yet.', by('draft'))}
-${group('🎉 Paid', '', by('paid').slice(0, 20))}
-${!quotes.length && !needs.length ? html`<div class="card ph-empty"><span aria-hidden="true">📄</span><b>Nothing here yet</b><p>Open a lead and tap <b>New proposal</b>, or <b>Ask Jeffery to price this</b>. Everything you send shows up here.</p></div>` : ''}` });
+${!T.settings().pay_info ? html`<p class="p-warn">${K.ic('warn')}<span>Invoices don’t show how to pay yet. ${own ? html`<a href="/admin/billing">Add your bank or Mobile Money details</a> once and every invoice shows them.` : 'Ask Elvis to add the bank or Mobile Money details in Payment details.'}</span></p>` : ''}
+${top ? html`<section class="p-owed"><small>Clients owe you</small><strong>${Q.money(top.sum, top.cur)}</strong><div class="bar" aria-hidden="true">${top.late ? html`<i style="flex:${String(Math.round(top.late))};background:#F2B705"></i>` : ''}${top.sum - top.late > 0 ? html`<i style="flex:${String(Math.round(top.sum - top.late))};background:#fff"></i>` : ''}</div>
+<ul>${top.late ? html`<li style="--c:#F2B705">Late ${Q.money(top.late, top.cur)}</li>` : ''}${top.sum - top.late > 0 ? html`<li style="--c:#fff">Not late ${Q.money(top.sum - top.late, top.cur)}</li>` : ''}</ul>${owe.length > 1 ? html`<p>And ${owe.slice(1).map(c => Q.money(c.sum, c.cur)).join(', ')} in other currencies.</p>` : ''}${ask.length ? html`<p>${Object.entries(askSum).map(([c, n]) => Q.money(n, c)).join(' and ')} more is waiting for a client to say yes.</p>` : ''}</section>`
+    : quotes.length || needs.length ? html`<section class="p-owed none"><small>Clients owe you</small><strong>Nothing right now</strong>${ask.length ? html`<p>${Object.entries(askSum).map(([c, n]) => Q.money(n, c)).join(' and ')} is waiting for a client to say yes.</p>` : ''}</section>` : ''}
+${group('Needs you', urgent, write)}
+${group('Waiting for the client', by(['sent', 'viewed', 'accepted']).filter(q => !late(q)))}
+${group('Drafts, not sent yet', by('draft'))}
+${group('Paid', by('paid').slice(0, 20))}
+${!quotes.length && !needs.length ? K.none('money', 'Nothing here yet.', html`Open a lead and tap <b>New proposal</b>, or <b>Ask Jeffery to price this</b>. Everything you send shows up here.`) : ''}
+<details class="p-fold"><summary>How it works</summary><ol class="p-how"><li>Mishel asks for a price</li><li>Jeffery sends the proposal</li><li>The client accepts and pays</li><li>Mark it paid, and the project starts</li></ol></details>` });
 }
 
 // ---------- editor ----------
@@ -50,7 +57,7 @@ function edit({ user, q, lead, settings, error, flash: f }) {
 <label class="qi-n"><span>Price</span><input name="price" type="number" inputmode="decimal" min="0" step="any" value="${i.price}" placeholder="0.00" aria-label="Price"></label>
 <span class="qi-amt" aria-live="polite"></span><button type="button" class="qi-x" aria-label="Remove line">✕</button></div>`;
   return A().shell({ title: `${KIND(q)} ${q.number}`, user, active: 'quotes', page: 'quote-edit', body: html`
-<p style="margin-bottom:12px"><a href="/admin/leads/${lead.id}">← ${lead.name}</a></p>
+${back('/admin/leads/' + lead.id, lead.name)}
 ${err(error)}${flash(f)}
 <div class="sec-head" style="margin-bottom:16px"><div class="stack" style="gap:4px"><p class="muted" style="margin:0;font-weight:600">${KIND(q)} ${q.number} · ${pill(q.status)}</p><h1 class="adm-h1">${inv ? 'Invoice' : 'Proposal'} for ${lead.name}</h1><p class="muted" style="margin:0">Goes to <b>${lead.email || 'no email on this lead'}</b>${lead.company ? ' · ' + lead.company : ''}</p></div></div>
 <form method="post" action="/admin/quotes/${q.id}" class="q-form" id="q-form">
@@ -110,19 +117,19 @@ function view({ user, q, lead, related, flash: f, error }) {
   const wa = String(lead.phone || '').replace(/\D/g, '');
   const waText = encodeURIComponent(`Hi ${firstName(lead.name)}, here’s your ${inv ? 'invoice' : 'proposal'} from Maple Journey: ${link}`);
   return A().shell({ title: `${KIND(q)} ${q.number}`, user, active: 'quotes', page: 'quote-view', body: html`
-<p style="margin-bottom:12px"><a href="/admin/quotes">← Proposals & invoices</a> · <a href="/admin/leads/${lead.id}">${lead.name}</a></p>
+${back('/admin/quotes', 'Money', html`<a href="/admin/leads/${lead.id}">${lead.name}</a>`)}
 ${err(error)}${flash(f)}
 <div class="card q-hero"><p class="muted" style="margin:0 0 6px;font-weight:600">${KIND(q)} ${q.number}${q.title ? ' · ' + q.title : ''}</p>
 <h1 class="adm-h1" style="margin:0 0 6px">${Q.money(due, q.currency)}${inv && t.depositPct ? html`<small> deposit (${t.depositPct}% of ${Q.money(t.total, q.currency)})</small>` : ''}</h1>
 <p style="margin:0 0 14px">${pill(q.status)} <span class="muted">· ${meta.next}</span></p>
 <ol class="q-track">${steps.map(([s, at]) => html`<li class="${at ? 'done' : ''}"><span></span><b>${s}</b><em>${at ? when(at) : '—'}</em></li>`)}</ol>
-${q.status === 'reported' ? html`<p class="q-alert">💬 ${lead.name} says they paid${q.reported_ref ? html` (reference: <b>${q.reported_ref}</b>)` : ''}. Check your account, then confirm below.</p>` : ''}
+${q.status === 'reported' ? html`<p class="q-alert">${lead.name} says they paid${q.reported_ref ? html` (reference: <b>${q.reported_ref}</b>)` : ''}. Check your account, then confirm below.</p>` : ''}
 ${q.accepted_name ? html`<p class="muted" style="margin:10px 0 0">Accepted by <b>${q.accepted_name}</b> on ${when(q.accepted_at)}</p>` : ''}
 </div>
 
 <div class="q-btns">
-${inv && ['sent', 'viewed', 'reported', 'accepted'].includes(q.status) ? html`<form method="post" action="/admin/quotes/${q.id}" class="q-paid"><input type="hidden" name="do" value="paid"><label class="q-l" for="paid-amt">Amount received (${q.currency})</label><input id="paid-amt" name="paid_amount" type="number" step="any" min="0" class="q-in" value="${due}"><button class="btn btn-primary btn-lg">✅ Mark as paid & start the project</button></form>` : ''}
-${!inv && q.status === 'accepted' && !related.some(r => r.kind === 'invoice' && r.status !== 'void') ? html`<form method="post" action="/admin/quotes/${q.id}"><button class="btn btn-primary btn-lg" name="do" value="invoice">🧾 Create the invoice</button></form>` : ''}
+${inv && ['sent', 'viewed', 'reported', 'accepted'].includes(q.status) ? html`<form method="post" action="/admin/quotes/${q.id}" class="q-paid"><input type="hidden" name="do" value="paid"><label class="q-l" for="paid-amt">Amount received (${q.currency})</label><input id="paid-amt" name="paid_amount" type="number" step="any" min="0" class="q-in" value="${due}"><button class="btn btn-primary btn-lg">Mark as paid & start the project</button></form>` : ''}
+${!inv && q.status === 'accepted' && !related.some(r => r.kind === 'invoice' && r.status !== 'void') ? html`<form method="post" action="/admin/quotes/${q.id}"><button class="btn btn-primary btn-lg" name="do" value="invoice">Create the invoice</button></form>` : ''}
 <a class="btn btn-outline" href="${link}" target="_blank" rel="noopener">View as client</a>
 <button type="button" class="btn btn-outline" data-copy="${link}">Copy link</button>
 ${wa.length >= 8 ? html`<a class="btn btn-outline" href="https://wa.me/${wa}?text=${waText}" rel="noopener">Send on WhatsApp</a>` : ''}
@@ -130,29 +137,29 @@ ${['sent', 'viewed'].includes(q.status) ? html`<form method="post" action="/admi
 ${!['paid', 'void', 'accepted'].includes(q.status) ? html`<a class="btn btn-outline" href="/admin/quotes/${q.id}?edit=1">Edit</a>` : ''}
 ${!['paid', 'void'].includes(q.status) ? html`<form method="post" action="/admin/quotes/${q.id}" onsubmit="return confirm('Cancel this ${inv ? 'invoice' : 'proposal'}? The client’s link will show it as cancelled.')"><button class="btn btn-ghost" name="do" value="void">Cancel it</button></form>` : ''}
 </div>
-${related.length ? html`<div class="card"><h2 class="q-h">Linked</h2><ul class="qlist">${related.map(r => html`<li><a class="qrow" href="/admin/quotes/${r.id}"><span class="qrow-k">${r.kind === 'invoice' ? '🧾' : '📄'}</span><span class="qrow-main"><b>${KIND(r)} ${r.number}</b><span>${r.title || ''}</span></span><span class="qrow-side"><b>${Q.money(Q.amountDue(r), r.currency)}</b>${pill(r.status)}</span></a></li>`)}</ul></div>` : ''}
-<script>document.querySelectorAll('[data-copy]').forEach(function(b){b.onclick=function(){(navigator.clipboard?navigator.clipboard.writeText(b.dataset.copy):Promise.reject()).then(function(){b.textContent='Copied ✓'},function(){prompt('Copy this link',b.dataset.copy)})}})</script>` });
+${related.length ? html`<div class="card"><h2 class="q-h">Linked</h2><ul class="qlist">${related.map(r => html`<li><a class="qrow" href="/admin/quotes/${r.id}"><span class="qrow-main"><b>${KIND(r)} ${r.number}</b><span>${r.title || ''}</span></span><span class="qrow-side"><b>${Q.money(Q.amountDue(r), r.currency)}</b>${pill(r.status)}</span></a></li>`)}</ul></div>` : ''}
+<script>document.querySelectorAll('[data-copy]').forEach(function(b){b.onclick=function(){(navigator.clipboard?navigator.clipboard.writeText(b.dataset.copy):Promise.reject()).then(function(){b.textContent='Copied'},function(){prompt('Copy this link',b.dataset.copy)})}})</script>` });
 }
 
 // ---------- card on the lead page ----------
 function leadCard({ user, lead, quotes, pricer }) {
   const isPricer = pricer && pricer.email === user.email;
   const asked = lead.price_requested_at && !quotes.some(q => q.status !== 'void');
-  return html`<div class="card q-leadcard" id="money"><h2 style="font-size:20px">💰 Proposals & invoices</h2>
-${quotes.length ? html`<ul class="qlist">${quotes.map(q => html`<li><a class="qrow" href="/admin/quotes/${q.id}"><span class="qrow-k">${q.kind === 'invoice' ? '🧾' : '📄'}</span><span class="qrow-main"><b>${KIND(q)} ${q.number}</b><span>${q.title || ''}</span></span><span class="qrow-side"><b>${Q.money(Q.amountDue(q), q.currency)}</b>${pill(q.status)}</span></a></li>`)}</ul>` : html`<p class="muted" style="margin:0 0 12px">${asked ? `Waiting for ${pricer ? firstName(pricer.name) : 'a price'} to write the proposal.` : 'No proposal yet.'}</p>`}
-<form method="post" action="/admin/leads/${lead.id}/quotes" style="margin:0 0 10px"><button class="btn ${isPricer || !pricer || pricer.email === user.email ? 'btn-primary' : 'btn-outline'} q-wide">＋ New proposal</button></form>
+  return html`<div class="card q-leadcard" id="money"><h2>Proposals and invoices</h2>
+${quotes.length ? html`<ul class="qlist">${quotes.map(q => html`<li><a class="qrow" href="/admin/quotes/${q.id}"><span class="qrow-main"><b>${KIND(q)} ${q.number}</b><span>${q.title || ''}</span></span><span class="qrow-side"><b>${Q.money(Q.amountDue(q), q.currency)}</b>${pill(q.status)}</span></a></li>`)}</ul>` : html`<p class="muted" style="margin:0 0 12px">${asked ? `Waiting for ${pricer ? firstName(pricer.name) : 'a price'} to write the proposal.` : 'No proposal yet.'}</p>`}
+<form method="post" action="/admin/leads/${lead.id}/quotes" style="margin:0 0 10px"><button class="btn ${isPricer || !pricer || pricer.email === user.email ? 'btn-primary' : 'btn-outline'} q-wide">New proposal</button></form>
 ${pricer && !isPricer && !asked ? html`<details class="q-ask" ${quotes.length ? '' : raw('open')}><summary>Ask ${firstName(pricer.name)} to price this</summary>
 <form method="post" action="/admin/leads/${lead.id}/price"><label class="q-l" for="ask-note">What did you agree with ${firstName(lead.name)}? What do they need?</label>
 <textarea id="ask-note" name="note" class="q-in" rows="4" required maxlength="3000" placeholder="e.g. 5-page website with booking and Mobile Money payments. Budget about 8,000 GHS. Wants it live by March."></textarea>
-<button class="btn btn-primary q-wide">💰 Send to ${firstName(pricer.name)} for pricing</button><p class="hint">${firstName(pricer.name)} gets an alert. You still see this lead and get told when it’s sent and paid.</p></form></details>` : ''}
-${asked && !isPricer ? html`<p class="hint" style="margin:0">✓ Asked ${firstName(pricer.name)} for a price ${lead.price_requested_at ? '· ' + when(lead.price_requested_at) : ''}</p>` : ''}
+<button class="btn btn-primary q-wide">Send to ${firstName(pricer.name)} for pricing</button><p class="hint">${firstName(pricer.name)} gets an alert. You still see this lead and get told when it’s sent and paid.</p></form></details>` : ''}
+${asked && !isPricer ? html`<p class="hint" style="margin:0">Asked ${firstName(pricer.name)} for a price ${lead.price_requested_at ? '· ' + when(lead.price_requested_at) : ''}</p>` : ''}
 </div>`;
 }
 
 // ---------- billing settings (owner) ----------
 function billing({ user, settings, flash: f }) {
   return A().shell({ title: 'Payment details', user, active: 'quotes', body: html`
-<p style="margin-bottom:12px"><a href="/admin/quotes">← Proposals & invoices</a></p>${flash(f)}
+${back('/admin/quotes', 'Money')}${flash(f)}
 <h1 class="adm-h1">Payment details</h1><p class="muted">Shown on every invoice, so clients know exactly how to pay. Set it once.</p>
 <form method="post" action="/admin/billing" class="card q-card" style="max-width:640px">
 <label class="q-l" for="b-pay">How clients pay you</label><textarea id="b-pay" name="pay_info" class="q-in" rows="6" maxlength="2000" placeholder="Bank: …&#10;Account name: Maple Journey Technologies&#10;Account number: …&#10;Mobile Money (MTN): …">${settings.pay_info || ''}</textarea>
