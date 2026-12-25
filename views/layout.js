@@ -112,7 +112,7 @@ const pathMod = require('path');
 const ogFor = p => { const f = '/img/og/' + (p === '/' ? 'home' : p.replace(/^\//, '').replace(/\//g, '-')) + '.jpg'; return fs.existsSync(pathMod.join(__dirname, '..', 'public', f)) ? f : null; };
 const websiteSchema = () => ({ '@context': 'https://schema.org', '@type': 'WebSite', '@id': company.siteUrl + '/#website', name: company.name, alternateName: [company.short, 'Maple Journey Tech'], url: company.siteUrl + '/', publisher: { '@id': company.siteUrl + '/#org' }, inLanguage: 'en' });
 
-function page({ title, description, path, body, schema = [], noindex = false, bare = false, ogImage, head = '', headerHtml = '' }) {
+function page({ title, description, path, body, schema = [], noindex = false, bare = false, ogImage, head = '', cta = true }) {
   const url = company.siteUrl + (path === '/' ? '' : path);
   const og = company.siteUrl + (ogImage || ogFor(path) || '/img/og-image.png');
   if (path === '/') schema = [websiteSchema(), ...schema];
@@ -155,12 +155,12 @@ ${ga ? html`<script>window.MJ_GA=${jsonLd(ga)}</script>` : ''}
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-${headerHtml || (bare ? html`<header class="site-header"><div class="wrap hdr"><a class="brand" href="/"><img src="/img/logo.svg" alt="${company.name}" width="178" height="48"></a><a href="/" style="margin-left:auto;font-weight:600">← Back to site</a></div></header>` : header(path))}
-${(() => { const o = PROMO.activeOffer(); return o && !bare ? html`<div class="offer-bar" role="region" aria-label="Current offer"><div class="wrap"><span class="offer-tag">Offer</span><span class="offer-text">${o.text}</span>${o.href ? html`<a class="offer-cta" href="${o.href}" data-ev="offer_click">${o.cta || 'Find out more'} →</a>` : ''}</div></div>` : ''; })()}
+${bare ? html`<header class="site-header"><div class="wrap hdr"><a class="brand" href="/"><img src="/img/logo.svg" alt="${company.name}" width="178" height="48"></a><a href="/" style="margin-left:auto;font-weight:600">← Back to site</a></div></header>` : header(path)}
+${(() => { const o = PROMO.activeOffer(); return o && !bare && o.href !== path ? html`<div class="offer-bar" role="region" aria-label="Current offer"><div class="wrap"><span class="offer-tag">Offer</span><span class="offer-text">${o.text}</span>${o.href ? html`<a class="offer-cta" href="${o.href}" data-ev="offer_click">${o.cta || 'Find out more'} →</a>` : ''}</div></div>` : ''; })()}
 <main id="main">
 ${body}
 </main>
-${bare ? '' : ctaBand()}
+${bare || !cta ? '' : ctaBand()}
 ${footer()}
 ${wa && !bare ? html`<a class="wa-float" href="${wa}" aria-label="Chat on WhatsApp" data-ev="whatsapp_click">${waIcon(28, '#fff')}</a>` : ''}
 </body>

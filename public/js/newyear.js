@@ -135,14 +135,4 @@
     });
   });
 
-  // ---- the small bar on phones: shown between the first screen and the packages, and after them until the form ----
-  var bar = $('.ny-bar');
-  if (bar && 'IntersectionObserver' in window) {
-    var seen = {}, obs = new IntersectionObserver(function (es) {
-      es.forEach(function (x) { seen[x.target.className] = x.isIntersecting; });
-      bar.hidden = Object.keys(seen).some(function (k) { return seen[k]; });
-    });
-    ['.ny-hero', '.ny-demo', '.ny-pk', '.ny-book', '.ny-partner'].forEach(function (s) { var el = $(s); if (el) obs.observe(el); });
-    var foot = document.querySelector('.site-footer'); if (foot) obs.observe(foot);
-  }
 })();

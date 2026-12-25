@@ -3,6 +3,7 @@
 const NY = require('../content/newyear');
 const { html, raw } = require('../lib/html');
 const { asset } = require('../lib/assets');
+const { icon } = require('../lib/icons');
 const { page, waLink, waIcon } = require('./layout');
 const { COUNTRIES } = require('./forms');
 const { company, work } = require('../content/site');
@@ -18,7 +19,7 @@ function pic(name, { alt = '', sizes = '100vw', w, h, eager = false, cls = '' } 
 // Both prices are in the page; the switch shows one of them. Without JavaScript both show.
 const cur = (gh, ca) => html`<span class="c-ghs">${gh}</span><span class="c-sep"> or </span><span class="c-cad">${ca}</span>`;
 const both = (o, f = x => x) => cur(NY.money('ghs', f(o.ghs)), NY.money('cad', f(o.cad)));
-const tick = raw('<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10.5l3.6 3.6 7.4-8"/></svg>');
+const tick = raw('<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10.5l3.6 3.6 7.4-8"/></svg>');
 const months = n => n === 1 ? '1 month' : `${n} months`;
 
 const PRODUCTS = [
@@ -41,14 +42,14 @@ const FRONT = { 'open-door': 'A small shop at dusk with its door just open and l
 
 function packageCard(p, now) {
   const season = NY.inSeason(now);
-  return html`<article class="pk${p.pick ? ' pk-pick' : ''}" id="${p.id}">
-  <div class="pk-pic">${pic('front-' + p.id, { alt: FRONT[p.id], w: 960, h: 720, sizes: '(min-width:1000px) 380px, (min-width:700px) 60vw, 100vw' })}${p.pick ? html`<p class="pk-tag">Our pick</p>` : ''}</div>
+  return html`<article class="card pk" id="${p.id}">
+  <div class="pk-pic">${pic('front-' + p.id, { alt: FRONT[p.id], w: 960, h: 720, sizes: '(min-width:1000px) 380px, 100vw' })}${p.pick ? html`<p class="pk-tag">Our pick</p>` : ''}</div>
   <div class="pk-body">
     <h3>${p.name}</h3>
     <p class="pk-who">${WHO[p.id]}</p>
     <p class="pk-price"><b>${both({ ghs: NY.priceOf(p, 'ghs', now), cad: NY.priceOf(p, 'cad', now) })}</b> <span>for one full year</span></p>
     ${season ? html`<p class="pk-then">${NY.PROMO.percent}% off. From ${NY.day(NY.dayAfter(NY.PROMO.lastDay), { month: 'long', day: 'numeric' })} it’s ${both(p.normal)}.</p>` : ''}
-    <a class="ny-btn${p.pick ? '' : ' ny-btn-line'}" href="#book" data-pick="${p.id}">Choose ${p.name}</a>
+    <a class="btn ${p.pick ? 'btn-primary' : 'btn-outline'}" href="#book" data-pick="${p.id}">Choose ${p.name}</a>
     ${LEAD[p.id] ? html`<p class="pk-lead">${LEAD[p.id]}</p>` : ''}
     <ul>${gets(p).map(g => html`<li>${tick}<span>${g}</span></li>`)}</ul>
     <p class="pk-days">Ready in ${p.readyDays} days</p>
@@ -57,17 +58,17 @@ function packageCard(p, now) {
 }
 
 function demo() {
-  return html`<section class="ny-demo" id="see-it" aria-labelledby="demo-h">
-  <div class="ny-wrap demo-grid">
+  return html`<section class="band ny-demo" id="see-it" aria-labelledby="demo-h">
+  <div class="wrap demo-grid">
     <div class="demo-text">
       <h2 id="demo-h">See it with your shop’s name on it</h2>
-      <div class="demo-name"><label for="shop-name">Your shop’s name</label><input id="shop-name" type="text" maxlength="26" autocomplete="off" placeholder="Type it here"></div>
+      <div class="field demo-name"><label for="shop-name">Your shop’s name</label><input id="shop-name" type="text" maxlength="26" autocomplete="off" placeholder="Type it here"></div>
       <div class="demo-tabs" role="tablist" aria-label="Choose a package to try">
         ${NY.PROMO.packages.map((p, i) => html`<button type="button" role="tab" id="tab-${p.id}" aria-controls="scr-${p.id}" aria-selected="${i === 0 ? 'true' : 'false'}" tabindex="${i === 0 ? '0' : '-1'}" data-tab="${p.id}">${p.name}</button>`)}
       </div>
       <div class="demo-say">
         <p data-say="open-door">This is what your customers see. Tap a product to order it.</p>
-        <p data-say="warm-welcome" hidden>This page is only for you. Change a price here, then go back to Open Door and look at the shop.</p>
+        <p data-say="warm-welcome" hidden>Only you see this page. Change a price, then look at Open Door again.</p>
         <p data-say="full-house" hidden>Move the order along, the way you or your staff would. Your customer sees every step.</p>
       </div>
       <p class="demo-note">A sample shop. The products, prices and orders are made up.</p>
@@ -105,7 +106,7 @@ function demo() {
 </section>`;
 }
 
-const field = (id, label, input, errors, hint) => html`<div class="fl${errors && errors[id] ? ' err' : ''}"><label for="f-${id}">${label}</label>${input}${hint ? html`<p class="hint" id="f-${id}-hint">${hint}</p>` : ''}${errors && errors[id] ? html`<p class="error-msg" id="f-${id}-err">${errors[id]}</p>` : ''}</div>`;
+const field = (id, label, input, errors, hint) => html`<div class="field fl${errors && errors[id] ? ' err' : ''}"><label for="f-${id}">${label}</label>${input}${hint ? html`<p class="hint" id="f-${id}-hint">${hint}</p>` : ''}${errors && errors[id] ? html`<p class="error-msg" id="f-${id}-err">${errors[id]}</p>` : ''}</div>`;
 function hidden(kind, v) {
   const started = /^\d{13}$/.test(String(v.form_started || '')) ? v.form_started : Date.now();
   return html`<input type="hidden" name="promo" value="${NY.PROMO.id}"><input type="hidden" name="promo_form" value="${kind}"><input type="hidden" name="form_started" value="${started}">
@@ -115,9 +116,9 @@ ${['utm_source', 'utm_medium', 'utm_campaign', 'landing_page', 'referrer'].map(k
 
 function bookForm(now, v = {}, errors = null) {
   const country = v.country || '';
-  return html`<form class="ny-form" id="book-form" method="post" action="/api/leads" novalidate>
+  return html`<form class="form ny-form" id="book-form" method="post" action="/api/leads" novalidate>
   ${hidden('book', v)}
-  ${errors ? html`<p class="form-bad" role="alert">Please check the marked fields.</p>` : ''}
+  ${errors ? html`<p class="notice bad form-bad" role="alert">Please check the marked fields.</p>` : ''}
   <fieldset class="pick"><legend>Which package?</legend>
     ${NY.PROMO.packages.map(p => html`<label><input type="radio" name="package" value="${p.id}"${raw(v.package === p.id ? ' checked' : '')}><span><b>${p.name}</b><small>${both({ ghs: NY.priceOf(p, 'ghs', now), cad: NY.priceOf(p, 'cad', now) })}</small></span></label>`)}
     <label><input type="radio" name="package" value="not-sure"${raw(!v.package || v.package === 'not-sure' ? ' checked' : '')}><span><b>Not sure yet</b><small>Help me choose</small></span></label>
@@ -131,20 +132,20 @@ function bookForm(now, v = {}, errors = null) {
     ${field('note', 'What do you sell? (if you like)', html`<input id="f-note" name="note" type="text" maxlength="300" value="${v.note || ''}">`, errors)}
   </div>
   ${consent('f', v, errors)}
-  <button class="ny-btn ny-btn-big" type="submit">Send my request</button>
+  <button class="btn btn-primary btn-lg" type="submit">Send my request</button>
   <p class="form-status" role="status"></p>
 </form>`;
 }
-const consent = (pre, v, errors) => html`<div class="fl tickbox${errors && errors.consent ? ' err' : ''}"><label><input type="checkbox" name="consent" value="yes" required${raw(v.consent ? ' checked' : '')}><span>You can contact me about this. <a href="/privacy">Privacy</a></span></label>${errors && errors.consent ? html`<p class="error-msg" id="${pre}-consent-err">${errors.consent}</p>` : ''}</div>`;
+const consent = (pre, v, errors) => html`<div class="fl tickbox${errors && errors.consent ? ' err' : ''}"><label class="check"><input type="checkbox" name="consent" value="yes" required${raw(v.consent ? ' checked' : '')}><span>You can contact me about this. <a href="/privacy">Privacy</a></span></label>${errors && errors.consent ? html`<p class="error-msg" id="${pre}-consent-err">${errors.consent}</p>` : ''}</div>`;
 
 function partnerForm(v = {}, errors = null) {
-  const inp = (id, label, type, ac, req) => html`<div class="fl${errors && errors[id] ? ' err' : ''}"><label for="p-${id}">${label}</label><input id="p-${id}" name="${id}" type="${type}" autocomplete="${ac}"${raw(req ? ' required' : '')} value="${v[id] || ''}">${errors && errors[id] ? html`<p class="error-msg">${errors[id]}</p>` : ''}</div>`;
-  return html`<form class="ny-form" id="partner-form" method="post" action="/api/leads" novalidate>
+  const inp = (id, label, type, ac, req) => html`<div class="field fl${errors && errors[id] ? ' err' : ''}"><label for="p-${id}">${label}</label><input id="p-${id}" name="${id}" type="${type}" autocomplete="${ac}"${raw(req ? ' required' : '')} value="${v[id] || ''}">${errors && errors[id] ? html`<p class="error-msg">${errors[id]}</p>` : ''}</div>`;
+  return html`<form class="form ny-form" id="partner-form" method="post" action="/api/leads" novalidate>
   ${hidden(NY.PARTNER, v)}
   <div class="two">${inp('name', 'Your name', 'text', 'name', true)}${inp('shop', 'Your business or group', 'text', 'organization', false)}${inp('email', 'Email', 'email', 'email', true)}${inp('phone', 'WhatsApp number', 'tel', 'tel', false)}</div>
-  <div class="fl${errors && errors.description ? ' err' : ''}"><label for="p-idea">What do you have in mind?</label><textarea id="p-idea" name="idea" rows="4" required maxlength="2000">${v.idea || ''}</textarea>${errors && errors.description ? html`<p class="error-msg">Please tell us a little more.</p>` : ''}</div>
+  <div class="field fl${errors && errors.description ? ' err' : ''}"><label for="p-idea">What do you have in mind?</label><textarea id="p-idea" name="idea" rows="4" required maxlength="2000">${v.idea || ''}</textarea>${errors && errors.description ? html`<p class="error-msg">Please tell us a little more.</p>` : ''}</div>
   ${consent('p', v, errors)}
-  <button class="ny-btn" type="submit">Send my idea</button>
+  <button class="btn btn-primary btn-lg" type="submit">Send my idea</button>
   <p class="form-status" role="status"></p>
 </form>`;
 }
@@ -166,51 +167,54 @@ function newYearPage({ now = Date.now(), values = {}, errors = null } = {}) {
   ];
   const body = html`
 <div class="ny" data-season="${season ? 'yes' : 'no'}">
-<section class="ny-hero" aria-labelledby="ny-h">
-  <div class="hero-pic" aria-hidden="true">
-    <picture class="lit"><source media="(max-width:759px)" type="image/webp" srcset="${I}hero-tall-lit-640.webp 640w, ${I}hero-tall-lit-960.webp 960w" sizes="100vw"><source type="image/webp" srcset="${I}hero-wide-lit-960.webp 960w, ${I}hero-wide-lit-1280.webp 1280w, ${I}hero-wide-lit-2000.webp 2000w" sizes="100vw"><img src="${I}hero-wide-lit.jpg" alt="" width="2000" height="1200" fetchpriority="high"></picture>
-    <picture class="dusk"><source media="(max-width:759px)" type="image/webp" srcset="${I}hero-tall-dusk-640.webp"><source type="image/webp" srcset="${I}hero-wide-dusk-960.webp"><img src="${I}hero-wide-dusk.jpg" alt="" width="1000" height="600"></picture>
-  </div>
-  <div class="ny-wrap hero-text">
-    <h1 id="ny-h">Rest well.<br>Your shop has a team now.</h1>
-    <p class="hero-sub">A website or web app, quality pictures and marketing for your store. One price, for one full year.</p>
-    <div class="hero-btns"><a class="ny-btn ny-btn-big" href="#packages">See the packages</a>${wa ? html`<a class="ny-link" href="${wa}" data-ev="whatsapp_click">${waIcon(20)}<span>WhatsApp us</span></a>` : ''}</div>
-    <p class="hero-price">${season ? html`<b>${P.percent}% off</b> until ${last}. ` : ''}From ${both({ ghs: NY.priceOf(od, 'ghs', now), cad: NY.priceOf(od, 'cad', now) })}.</p>
+<section class="hero ny-hero" aria-labelledby="ny-h">
+  <div class="wrap hero-grid">
+    <div class="hero-text">
+      <h1 id="ny-h">Rest well.<br>Your shop has a <span class="hl-red">team</span> now.</h1>
+      <span class="tricolour" aria-hidden="true"></span>
+      <p class="lead">A website or web app, quality pictures and marketing for your store. One price, for one full year.</p>
+      <div class="btns"><a class="btn btn-primary btn-lg" href="#packages">See the packages</a>${wa ? html`<a class="btn btn-outline btn-lg" href="${wa}" data-ev="whatsapp_click">${waIcon(18)}WhatsApp us</a>` : ''}</div>
+      <p class="proof">${season ? html`<b>${P.percent}% off</b> until ${last}. ` : ''}From ${both({ ghs: NY.priceOf(od, 'ghs', now), cad: NY.priceOf(od, 'cad', now) })}.</p>
+    </div>
+    <div class="hero-pic" aria-hidden="true">
+      <picture class="lit"><source type="image/webp" srcset="${I}hero-tall-lit-640.webp 640w, ${I}hero-tall-lit-960.webp 960w" sizes="(min-width:861px) 540px, 100vw"><img src="${I}hero-tall-lit.jpg" alt="" width="960" height="1200" fetchpriority="high"></picture>
+      <picture class="dusk"><source type="image/webp" srcset="${I}hero-tall-dusk-640.webp"><img src="${I}hero-tall-dusk.jpg" alt="" width="640" height="800"></picture>
+    </div>
   </div>
 </section>
 
 ${demo()}
 
-<section class="ny-pk" id="packages" aria-labelledby="pk-h">
-  <div class="ny-wrap">
-    <div class="pk-head">
-      <div><h2 id="pk-h">The warmest promo in town</h2>
-      <p>${season ? html`${P.percent}% off all three until ${last}. After that they go back to the normal price.` : html`Three packages, each for one full year.`}</p></div>
+<section class="band soft ny-pk" id="packages" aria-labelledby="pk-h">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="stack"><h2 id="pk-h">The warmest promo in town</h2>
+      <p class="lead">${season ? html`${P.percent}% off all three until ${last}. After that they go back to the normal price.` : html`Three packages, each for one full year.`}</p></div>
       <div class="cur-switch" role="group" aria-label="Show prices for"><button type="button" data-cur="ghs" aria-pressed="true">Ghana, GH₵</button><button type="button" data-cur="cad" aria-pressed="false">Canada, CA$</button></div>
     </div>
     <div class="pk-list">${P.packages.map(p => packageCard(p, now))}</div>
-    <p class="pk-all"><b>In every package, for the whole year:</b> your .com web address, hosting, security, fixes when something breaks, and ${P.smallChanges} small changes. There’s nothing to add for them.</p>
+    <p class="notice pk-all"><b>In every package, for the whole year:</b> your .com web address, hosting, security, fixes when something breaks, and ${P.smallChanges} small changes. There’s nothing to add for them.</p>
   </div>
 </section>
 
-<section class="ny-pics" aria-labelledby="pics-h">
-  <div class="ny-wrap pics-grid">
+<section class="band ny-pics" aria-labelledby="pics-h">
+  <div class="wrap pics-grid">
     <div class="cmp" style="--at:50%">
       ${pic('basket-after', { alt: 'The basket after our work: soft light, clean background', w: 1200, h: 900, sizes: '(min-width:1000px) 660px, 100vw' })}
       <div class="cmp-before">${pic('basket-before', { alt: 'The same basket as taken on a phone: harsh light and a crowded table', w: 1200, h: 900, sizes: '(min-width:1000px) 660px, 100vw' })}</div>
       <span class="cmp-l">Your phone photo</span><span class="cmp-r">Your shop picture</span><i class="cmp-bar" aria-hidden="true"></i>
       <input type="range" min="0" max="100" value="50" aria-label="Slide to compare the phone photo with the finished picture">
     </div>
-    <div><h2 id="pics-h">Same basket, better light</h2>
-    <p>You take the photo on your phone. We clean it up, light it well and get it ready for your shop and your posts. The product stays exactly as it is.</p>
-    <p class="small">Sample pictures, made for this page.</p></div>
+    <div class="stack"><h2 id="pics-h">Same basket, better light</h2>
+    <p class="lead">You take the photo on your phone. We clean it up, light it well and get it ready for your shop and your posts. The product stays exactly as it is.</p>
+    <p class="meta">Sample pictures, made for this page.</p></div>
   </div>
 </section>
 
-<section class="ny-posts" aria-labelledby="posts-h">
-  <div class="ny-wrap">
-    <h2 id="posts-h">Your posts, done for you</h2>
-    <p class="sub">${P.postsPerMonth} a month in Warm Welcome and Full House. We write them, design them and post them on your pages. You just say yes.</p>
+<section class="band soft ny-posts" aria-labelledby="posts-h">
+  <div class="wrap">
+    <div class="stack"><h2 id="posts-h">Your posts, done for you</h2>
+    <p class="lead">${P.postsPerMonth} a month in Warm Welcome and Full House. We write them, design them and post them on your pages. You just say yes.</p></div>
     <ul class="posts" tabindex="0" aria-label="Three sample posts">
       <li><figure>${pic('mug', { alt: 'Two clay mugs', w: 640, h: 640, sizes: '(min-width:900px) 360px, 75vw' })}<figcaption><b data-shop>Your Shop</b>Two mugs, one slow morning. New this week.</figcaption></figure><p>Monday</p></li>
       <li><figure>${pic('candle', { alt: 'A lit candle in a jar', w: 640, h: 640, sizes: '(min-width:900px) 360px, 75vw' })}<figcaption><b data-shop>Your Shop</b>Light one tonight. Order before 4 and we bring it today.</figcaption></figure><p>Wednesday</p></li>
@@ -219,68 +223,68 @@ ${demo()}
   </div>
 </section>
 
-<section class="ny-year" id="the-year" aria-labelledby="year-h">
-  <div class="ny-wrap">
-    <h2 id="year-h">How your year works</h2>
-    <p class="sub">It’s a one-year package. You agree to the year when you book, and your year starts the day your site goes live.</p>
-    <ol class="year">
-      <li><h3>You book</h3><p>You read a short agreement, say yes, and pay ${P.depositPercent}%. ${season || now < Date.parse(P.buildStarts) ? html`Building starts ${NY.day(P.buildStarts)}.` : ''}</p></li>
-      <li><h3>We get ready</h3><p>You send phone photos and your prices. Your quality pictures come back within ${P.picturesDays} days.</p></li>
-      <li><h3>You open</h3><p>In ${days.slice(0, -1).join(', ')} or ${days[days.length - 1]} days, depending on your package. You pay the last ${100 - P.depositPercent}%, and your year starts.</p></li>
-      <li><h3>We look after it</h3><p>Web address, hosting, security, fixes and small changes, all year. Nothing to add.</p></li>
-      <li><h3>You decide</h3><p>A month before the end, we ask if you want another year. It’s ${both(od.renew)}, or ${both(fh.renew)} for Full House. Nothing renews by itself.</p></li>
+<section class="band ny-year" id="the-year" aria-labelledby="year-h">
+  <div class="wrap">
+    <div class="stack"><h2 id="year-h">How your year works</h2>
+    <p class="lead">It’s a one-year package. You agree to the year when you book, and your year starts the day your site goes live.</p></div>
+    <ol class="route">
+      ${[
+    ['clipboard', 'You book', html`You read a short agreement, say yes, and pay ${P.depositPercent}%. ${season || now < Date.parse(P.buildStarts) ? html`Building starts ${NY.day(P.buildStarts)}.` : ''}`],
+    ['image', 'We get ready', html`You send phone photos and your prices. Your quality pictures come back within ${P.picturesDays} days.`],
+    ['rocket', 'You open', html`In ${days.slice(0, -1).join(', ')} or ${days[days.length - 1]} days, depending on your package. You pay the last ${100 - P.depositPercent}%, and your year starts.`],
+    ['shield', 'We look after it', html`Web address, hosting, security, fixes and small changes, all year. Nothing to add.`],
+    ['repeat', 'You decide', html`A month before the end, we ask if you want another year. It’s ${both(od.renew)}, or ${both(fh.renew)} for Full House. Nothing renews by itself.`]
+  ].map(([ic, h, t], i) => html`<li class="stop"><i class="crest" aria-hidden="true">${icon(ic, { badge: false, size: 22 })}<b>${i + 1}</b></i><div><h3>${h}</h3><p>${t}</p></div></li>`)}
     </ol>
-    <p class="year-stop"><b>If you stop early,</b> there’s nothing more to pay. We don’t give back money for work that’s done, and your web address, pictures and words go with you.</p>
+    <p class="card year-stop"><span><b>If you stop early,</b> there’s nothing more to pay. We don’t give back money for work that’s done, and your web address, pictures and words go with you.</span></p>
   </div>
 </section>
 
-<section class="ny-grow" aria-labelledby="grow-h">
-  <div class="ny-wrap grow-grid">
-    <div><h2 id="grow-h">Grow with us</h2><p class="sub">Start small if you like. When your shop grows, your package can grow with it.</p></div>
-    <ol class="grow">
-      <li><h3>Move up any time</h3><p>Go from Open Door to Warm Welcome to Full House during your year. What you’ve paid counts, so you only pay the difference.</p></li>
-      <li><h3>Add what you need</h3><p>More months of marketing, or more quality pictures, whenever you’re ready for them.</p></li>
-      <li><h3>Build your own</h3><p>When you need something bigger, we make a web app just for your business, with its own quote.</p></li>
-    </ol>
+<section class="band soft ny-grow" aria-labelledby="grow-h">
+  <div class="wrap">
+    <div class="sec-head"><div class="stack"><h2 id="grow-h">Grow with us</h2><p class="lead">Start small if you like. When your shop grows, your package can grow with it.</p></div></div>
+    <ul class="grid g3">
+      <li class="card"><h3>Move up any time</h3><p>Go from Open Door to Warm Welcome to Full House during your year. What you’ve paid counts, so you only pay the difference.</p></li>
+      <li class="card"><h3>Add what you need</h3><p>More months of marketing, or more quality pictures, whenever you’re ready for them.</p></li>
+      <li class="card"><h3>Build your own</h3><p>When you need something bigger, we make a web app just for your business, with its own quote.</p></li>
+    </ul>
   </div>
 </section>
 
-<section class="ny-work" aria-labelledby="work-h">
-  <div class="ny-wrap">
-    <h2 id="work-h">Built by us, open right now</h2>
-    <div class="works">${sites.map(w => html`<a href="${w.url}" target="_blank" rel="noopener"><img src="${w.shots.desktop}" alt="The ${w.name} website" width="1440" height="900" loading="lazy" decoding="async"><span><b>${w.name}</b>${w.slug === 'flocker' ? 'Tattoo artist. His work on show, and bookings in three steps.' : 'Mobile car detailing in Toronto. Prices up front, and online booking.'}</span><em>Visit the site</em></a>`)}</div>
+<section class="band ny-work" aria-labelledby="work-h">
+  <div class="wrap">
+    <div class="sec-head"><h2 id="work-h">Built by us, open right now</h2></div>
+    <div class="grid g2">${sites.map(w => html`<article class="case"><div class="case-body"><h3>${w.name}</h3><p class="muted">${w.slug === 'flocker' ? 'Tattoo artist. His work on show, and bookings in three steps.' : 'Mobile car detailing in Toronto. Prices up front, and online booking.'}</p><a class="btn btn-outline" href="${w.url}" target="_blank" rel="noopener">Visit live site<span class="sr-only"> of ${w.name}</span></a></div><div class="case-shot"><img src="${w.shots.desktop}" alt="The ${w.name} website" width="1440" height="900" loading="lazy" decoding="async"></div></article>`)}</div>
   </div>
 </section>
 
-<section class="ny-faq" aria-labelledby="faq-h">
-  <div class="ny-wrap faq-grid"><h2 id="faq-h">Good to know</h2>
-  <div>${faqs.map(([q, a]) => html`<details><summary>${q}</summary><p>${a}</p></details>`)}</div></div>
+<section class="band soft ny-faq" aria-labelledby="faq-h">
+  <div class="wrap faq-grid"><h2 id="faq-h">Good to know</h2>
+  <div class="faq">${faqs.map(([q, a]) => html`<details><summary>${q}</summary><p>${a}</p></details>`)}</div></div>
 </section>
 
-<section class="ny-book" id="book" aria-labelledby="book-h">
-  <div class="ny-wrap book-grid">
-    <div class="book-side"><h2 id="book-h">The lamp is off. The shop is still open.</h2>
-    <p>Tell us about yours. You don’t pay anything now. We answer on WhatsApp or by email, usually within one business day.</p>
-    ${wa ? html`<a class="ny-link" href="${wa}" data-ev="whatsapp_click">${waIcon(20)}<span>${company.whatsappDisplay ? `WhatsApp ${company.whatsappDisplay}` : 'Ask us on WhatsApp'}</span></a>` : ''}</div>
+<section class="band dark ny-book" id="book" aria-labelledby="book-h">
+  <div class="wrap book-grid">
+    <div class="stack"><h2 id="book-h">The lamp is off. The shop is still open.</h2>
+    <p class="lead">Tell us about yours. You don’t pay anything now. We answer on WhatsApp or by email, usually within one business day.</p>
+    ${wa ? html`<div class="btns"><a class="btn btn-ghost-white" href="${wa}" data-ev="whatsapp_click">${waIcon(18)}${company.whatsappDisplay ? `WhatsApp ${company.whatsappDisplay}` : 'Ask us on WhatsApp'}</a></div>` : ''}</div>
     ${bookForm(now, isPartner ? {} : values, isPartner ? null : errors)}
   </div>
 </section>
 
-<section class="ny-partner" id="work-together" aria-labelledby="part-h">
-  <div class="ny-wrap partner-grid">
-    <div><h2 id="part-h">Have an idea? Work with us</h2>
-    <p>We’re open to partnerships of every kind: delivery riders, photographers, printers, market associations, payment companies, radio. If it helps shops, we want to hear it.</p></div>
+<section class="band ny-partner" id="work-together" aria-labelledby="part-h">
+  <div class="wrap partner-grid">
+    <div class="stack"><h2 id="part-h">Have an idea? Work with us</h2>
+    <p class="lead">We’re open to partnerships of every kind: delivery riders, photographers, printers, market associations, payment companies, radio. If it helps shops, we want to hear it.</p></div>
     ${partnerForm(isPartner ? values : {}, isPartner ? errors : null)}
   </div>
 </section>
-<div class="ny-bar" hidden><p>${season ? html`<b>${P.percent}% off</b> until ${NY.day(P.lastDay, { month: 'short', day: 'numeric' })}` : html`One full year, from ${both(od.normal)}`}</p><a class="ny-btn" href="#packages">See packages</a></div>
 </div>`;
   return page({
     title: season ? `Website, pictures and marketing for your store, ${P.percent}% off | Maple Journey` : 'Website, pictures and marketing for your store | Maple Journey',
     description: `A website or web app, quality pictures and marketing for your store, in one package for one full year.${season ? ` ${P.percent}% off until ${NY.day(P.lastDay, { month: 'long', day: 'numeric' })}.` : ''} From ${NY.money('ghs', NY.priceOf(od, 'ghs', now))} or ${NY.money('cad', NY.priceOf(od, 'cad', now))}.`,
-    path: P.path, bare: true, noindex: !P.live, ogImage: I + 'share.jpg',
+    path: P.path, cta: false, noindex: !P.live, ogImage: I + 'share.jpg',
     head: html`<link rel="preload" href="/fonts/montserrat-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${asset('css/newyear.css')}"><script src="${asset('js/newyear.js')}" defer></script>`,
-    headerHtml: html`<header class="ny-top"><div class="ny-wrap"><a href="/"><img src="/img/logo-white.svg" alt="${company.name}" width="166" height="45"></a><nav aria-label="On this page"><a href="#packages">Packages</a><a href="#the-year">Your year</a><a href="#work-together">Work with us</a></nav></div></header>`,
     body
   });
 }
