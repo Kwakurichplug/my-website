@@ -6,6 +6,7 @@ const { asset } = require('../lib/assets');
 const TX = require('../lib/mail-text');
 const { LABEL } = require('../lib/mail-sort');
 const M = require('../lib/mails');
+const T = require('../lib/team');
 const A = () => require('./admin');
 
 const first = n => String(n || '').trim().split(/\s+/)[0];
@@ -20,6 +21,7 @@ const I = {
   gear: svg('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>'),
   file: svg('<path d="M14 2.8H7A2 2 0 0 0 5 4.8v14.4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.8z"/><path d="M14 2.8v5h5"/>'),
   image: svg('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20 16l-4.6-4.6L7 19.5"/>'),
+  web: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.8 5.7 3.8 9s-1.2 6.3-3.8 9c-2.6-2.7-3.8-5.7-3.8-9S9.4 5.7 12 3z"/>'),
   warn: svg('<path d="M12 3.6L2.8 19.4h18.4z"/><path d="M12 10v4M12 17v.1"/>')
 };
 const time = iso => html`<time datetime="${iso}" data-t="${iso}">${new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Accra' })}</time>`;
@@ -37,9 +39,20 @@ function health(user) {
   if (h.ok || !h.badSince || Date.now() - h.badSince < 3 * 60e3) return '';
   return html`<p class="notice bad" role="alert"><b>New mail isn’t coming in right now.</b> ${h.why === 'password' ? html`The mailbox password was refused.${M.isMain(user) ? ' If it was changed, it needs changing in Railway too.' : ` ${M.ownerName()} has been told.`}` : 'The mail server isn’t answering. The portal keeps trying.'} No mail is lost: it waits in the mailbox.</p>`;
 }
+// Someone who wrote through a form on the website. A tap opens their message with the reply box under it.
+function webRow({ lead: l, at, overdue }) {
+  const who = { from_name: l.name, from_email: l.email || l.phone || l.name }, said = String(l.description || (l.needs || []).join(', ') || '').replace(/\s+/g, ' ').trim(), wait = l.status === 'NEW' && !l.first_reply_at;
+  return html`<li class="${wait ? 'new' : ''}"><a href="/admin/leads/${l.id}?from=mails"><span class="mm-av ${tint(who)}" aria-hidden="true">${initials(who)}</span><span class="mm-in">
+<span class="mm-top"><b>${l.name}</b>${time(at)}</span>
+<span class="mm-sub">${T.TYPE_LABEL[l.type] || 'Message'}${l.company || l.agency_name ? ' · ' + (l.company || l.agency_name) : ''}</span>
+${said ? html`<span class="mm-snip">${said.slice(0, 180)}</span>` : ''}
+<span class="mm-tags"><span class="mm-tag">${I.web}From the website</span>${overdue ? html`<span class="mm-tag mm-bad">${I.warn}Overdue</span>` : ''}${wait && !l.email ? html`<span class="mm-tag">No email, call them</span>` : ''}${wait ? '' : html`<span class="mm-tag mm-ok">${I.check}Answered</span>`}</span>
+</span></a></li>`;
+}
 function rows({ user, items, filter, find }) {
-  if (!items.length) return html`<div class="mm-empty">${find ? html`<b>Nothing matches “${find}”</b><span>Try a name, an email address or a word from the email.</span>` : filter === 'answer' ? html`<b>All answered</b><span>New emails to info@maplejourney.tech show up here by themselves.</span>` : filter === 'spam' ? html`<b>No spam</b><span>Junk that slips into the mailbox is kept here, out of the way.</span>` : filter === 'me' ? html`<b>Nothing private</b><span>Codes, password mail and ID papers come here first.</span>` : html`<b>No emails yet</b><span>New emails show up here by themselves.</span>`}</div>`;
+  if (!items.length) return html`<div class="mm-empty">${find ? html`<b>Nothing matches “${find}”</b><span>Try a name, an email address or a word from the email.</span>` : filter === 'answer' ? html`<b>All answered</b><span>New emails and website messages show up here by themselves.</span>` : filter === 'spam' ? html`<b>No spam</b><span>Junk that slips into the mailbox is kept here, out of the way.</span>` : filter === 'me' ? html`<b>Nothing private</b><span>Codes, password mail and ID papers come here first.</span>` : html`<b>No emails yet</b><span>New emails show up here by themselves.</span>`}</div>`;
   return html`<ul class="mm-list">${items.map(x => {
+    if (x.lead) return webRow(x);
     const w = x.who, n = x.newest, by = n.dir === 'out' ? (n.by_name ? first(n.by_name) : 'We') + ': ' : '';
     return html`<li class="${x.unread ? 'new' : ''}"><a href="/admin/mails/${x.id}"><span class="mm-av ${tint(w)}" aria-hidden="true">${initials(w)}</span><span class="mm-in">
 <span class="mm-top"><b>${w.from_name || w.from_email}</b>${x.count > 1 ? html`<i>${String(x.count)}</i>` : ''}${time(n.at)}</span>
@@ -51,7 +64,7 @@ ${x.some || x.library || x.passed || x.files || x.answered || x.done || x.spam |
 function list({ user, items, counts, filter, find = '', flash, error }) {
   const main = M.isMain(user), chip = (k, t, n, hot) => html`<a class="chip-f ${!find && filter === k ? 'on' : ''}" href="/admin/mails${k === 'answer' ? '' : '?f=' + k}" ${!find && filter === k ? raw('aria-current="page"') : ''}>${t}${n || hot ? html`<span>${String(n)}</span>` : ''}</a>`;
   return page({ title: 'Maple Journey Mails', user, data: 'data-list="1"', body: html`
-<div class="mm-head"><div><h1 class="adm-h1">Maple Journey Mails</h1><p class="muted">Everything sent to info@maplejourney.tech</p></div>${main ? html`<a class="mm-gear" href="/admin/mails/settings" aria-label="Mail settings">${I.gear}</a>` : ''}</div>
+<div class="mm-head"><div><h1 class="adm-h1">Maple Journey Mails</h1><p class="muted">Email to info@maplejourney.tech and messages from your website</p></div>${main ? html`<a class="mm-gear" href="/admin/mails/settings" aria-label="Mail settings">${I.gear}</a>` : ''}</div>
 ${notice(flash, error)}${health(user)}
 <form class="mm-find" method="get" action="/admin/mails" role="search"><label class="sr-only" for="mm-q">Search the emails</label>${I.find}<input id="mm-q" type="search" name="q" value="${find}" placeholder="Search name or word" maxlength="80" enterkeyhint="search">${find ? html`<a href="/admin/mails">Clear</a>` : ''}</form>
 <nav class="chips" aria-label="Which emails">${chip('answer', 'To answer', counts.answer, true)}${chip('all', 'All', 0)}${main ? chip('me', 'Only you', counts.me) : ''}${counts.spam || filter === 'spam' ? chip('spam', 'Spam', counts.spam) : ''}</nav>

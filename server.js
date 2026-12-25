@@ -271,7 +271,7 @@ async function mailsGet(req, res, { p, q, user, nc }) {
   if (!MAILS.canOpen(user)) return mailNone(req, res);
   if (!storeReady) return send(req, res, 503, 'The portal is starting. Please try again in a minute.', 'text/plain; charset=utf-8', nc);
   const V = require('./views/mails'), json = o => send(req, res, 200, JSON.stringify(o), 'application/json', nc);
-  if (p === '/admin/mails.json') { const l = await MAILS.list(user, { filter: 'all' }); return json({ ...l.counts, stamp: crypto.createHash('sha1').update(l.items.slice(0, 60).map(x => [x.newest.id, x.unread, x.needs, x.done, x.some].join()).join('|')).digest('hex').slice(0, 16) }); }
+  if (p === '/admin/mails.json') { const l = await MAILS.list(user, { filter: 'all' }); return json({ ...l.counts, stamp: crypto.createHash('sha1').update([...l.items.slice(0, 60).map(x => [x.newest.id, x.unread, x.needs, x.done, x.some].join()), ...l.web.map(x => x.lead.id)].join('|')).digest('hex').slice(0, 16) }); }
   if (p === '/admin/mails') {
     const filter = ['answer', 'all', 'me', 'spam'].includes(q.f) && (q.f !== 'me' || MAILS.isMain(user)) ? q.f : 'answer', find = str(q.q, 80), l = await MAILS.list(user, { filter, find }), items = l.items.slice(0, 200);
     if (q.part === '1') return sendHtml(req, res, V.rows({ user, items, filter, find }), 200, nc);
@@ -486,7 +486,7 @@ async function handle(req, res) {
         return send(req, res, 200, '﻿' + csv, 'text/csv; charset=utf-8', { ...nc, 'Content-Disposition': 'attachment; filename="leads.csv"' });
       }
       const m = p.match(/^\/admin\/leads\/([a-f0-9]{24})$/);
-      if (m) { const d = await store.getLead(m[1]); if (d && T.canSee(user, d.lead)) return sendHtml(req, res, A.leadDetail({ ...d, user, flash: str(q.flash, 300), quotes: await store.listQuotes({ lead_id: d.lead.id }), pricer: T.pricer() }), 200, nc); }
+      if (m) { const d = await store.getLead(m[1]); if (d && T.canSee(user, d.lead)) return sendHtml(req, res, A.leadDetail({ ...d, user, fromMails: q.from === 'mails' && MAILS.canOpen(user), flash: str(q.flash, 300), quotes: await store.listQuotes({ lead_id: d.lead.id }), pricer: T.pricer() }), 200, nc); }
       if (p === '/admin/more') return sendHtml(req, res, A.more({ user }), 200, nc);
       if ((p === '/admin/visitors' || p === '/admin/visitors.json') && own) {
         const st = storeReady ? await store.visitStats() : null;
@@ -590,12 +590,13 @@ async function handle(req, res) {
       const ip = clientIp(req);
       const wantsJson = (req.headers.accept || '').includes('application/json');
       const b = await readBody(req);
-      // Honeypot or too-fast submission: pretend success, save nothing.
+      // Honeypot or too-fast submission: most likely a robot, so it goes to Spam. It is kept, because now and then a browser
+      // fills the hidden box for a real customer.
       const started = Number(str(b.form_started));
-      if (str(b.website_url) || (started && Date.now() - started < 2500)) {
-        return wantsJson ? send(req, res, 200, JSON.stringify({ ok: true, redirect: '/thank-you' }), 'application/json') : redirect(res, '/thank-you');
-      }
+      const robot = str(b.website_url) ? 'filled in the hidden box' : started && Date.now() - started < 2500 ? 'sent within three seconds' : '';
+      const thanks = () => wantsJson ? send(req, res, 200, JSON.stringify({ ok: true, redirect: '/thank-you' }), 'application/json') : redirect(res, '/thank-you');
       const { lead, errors } = validateLead(b);
+      if (robot && (errors || !storeReady || !sec.rateLimit('robot:' + ip, 5, 3600e3))) return thanks();
       if (errors) {
         if (wantsJson) return send(req, res, 422, JSON.stringify({ ok: false, errors }), 'application/json');
         const view = lead.type === 'CAREERS' ? F.careers({ values: { ...b, consent: lead.consent }, errors }) : lead.type === 'PROFILE' ? F.profile({ values: { ...b, consent: lead.consent }, errors }) : lead.type === 'EVENT' && lead.event_slug ? F.eventPage(PROMO.upcomingEvents().find(x => x.slug === lead.event_slug), { values: { ...b, consent: lead.consent }, errors }) : lead.type === 'CONTACT' ? F.contact({ values: { ...b, consent: lead.consent }, errors }) : F.startProject({ values: { ...b, needs: lead.needs, consent: lead.consent, type: lead.type === 'AGENCY' ? 'agency' : '' }, errors });
@@ -614,7 +615,7 @@ async function handle(req, res) {
       if (storeReady) lead.assigned_to = T.routeFor(lead.type) || undefined;
       // Spam (fake "Google index" offers, SEO pitches, lookalike senders): kept for the owner to
       // check in Spam, but no alerts, no team email and no auto-reply that confirms our address.
-      const sp = require('./lib/spam').check(lead);
+      const sp = robot ? { spam: true, reasons: [robot] } : require('./lib/spam').check(lead);
       if (sp.spam && storeReady) {
         lead.spam = true; lead.assigned_to = (T.owner() || {}).email || lead.assigned_to;
         try { const s1 = await store.createLead(lead); await store.addNote(s1.id, 'Caught by the spam filter: ' + sp.reasons.join('; ') + '. No alerts or emails were sent.', 'Website', 'status_change'); }
