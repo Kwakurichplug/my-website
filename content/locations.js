@@ -68,16 +68,14 @@ const locations = [
     context: [
       'In Ghana, a website or app that cannot take mobile money loses a large share of its customers at checkout. Card-first platforms built for other markets often treat MoMo as an afterthought, if they support it at all.',
       'We build mobile money in from the start, through providers such as Paystack and Hubtel, and we design for the way people really pay: prompts on the phone, payment confirmations that sometimes arrive late, and customers who want proof that their money went through.',
-      'We know this from building our own product. SurePay, our mobile-money escrow platform, holds a buyer’s payment until delivery is confirmed, so we have dealt first-hand with payment callbacks, refunds, disputes and the trust problems of buying from strangers online.'
     ],
     why: [
       ['Mobile money, done properly', 'MTN MoMo, Telecel Cash and AT Money through Paystack or Hubtel, with clear confirmations and reconciliation.'],
-      ['Proof we can do it', 'SurePay is our own fintech product, live now. See it at www.surepayghana.com.'],
       ['For every size of organisation', 'Shops, schools, churches, SMEs, startups and larger companies. The same care for each.']
     ],
     services: ['fintech-payment-integration', 'web-development', 'ecommerce-development', 'mobile-app-development', 'chatbots-telegram-whatsapp', 'seo'],
     payments: ['MTN MoMo', 'Telecel Cash', 'AT Money', 'Paystack', 'Hubtel', 'Visa & Mastercard'],
-    work: ['surepay'],
+    work: ['ultra-blaze'],
     faq: [
       { q: 'Can my website accept mobile money?', a: 'Yes. We connect your site or app to a payment provider such as Paystack or Hubtel so customers can pay with MTN MoMo, Telecel Cash, AT Money or card, and we set up the confirmations and records you need.' },
       { q: 'Do you work with schools, churches and small businesses?', a: 'Yes. We build fee and donation payments, registration forms, simple management tools and websites for organisations of every size.' },
@@ -95,16 +93,15 @@ const locations = [
     context: [
       'Nigeria has one of the most active fintech scenes in the world, and customers have high expectations. They compare your checkout with the best apps on their phone, and they leave if a payment hangs or a page takes too long to load on a slow connection.',
       'We build with that in mind: lightweight pages, flows that recover when a connection drops, and payment journeys that confirm clearly whether money moved. We integrate the providers your customers already trust, such as Paystack and Flutterwave, and support bank transfer and USSD flows where they make sense.',
-      'Our own escrow product, SurePay, taught us how to handle the hard parts of payments, and we bring that experience to every payment project.'
     ],
     why: [
-      ['West African payments experience', 'We have built and run a live mobile-money escrow product, not just read the documentation.'],
+      ['West African payments experience', 'We know local payment methods, from mobile money to bank transfer and USSD.'],
       ['Built for real networks', 'Fast, light pages and payment flows that recover when the connection drops.'],
       ['Ready to scale', 'Clean architecture, monitoring and dedicated developers when your volume grows.']
     ],
     services: ['fintech-payment-integration', 'custom-software-development', 'mobile-app-development', 'api-integration', 'cloud-hosting-devops', 'dedicated-developers'],
     payments: ['Paystack', 'Flutterwave', 'Bank transfer', 'USSD flows', 'Visa, Mastercard & Verve', 'Virtual accounts'],
-    work: ['surepay'],
+    work: ['ultra-blaze'],
     faq: [
       { q: 'Can you build on Paystack or Flutterwave?', a: 'Yes. We integrate payments, transfers, subscriptions and webhooks with Paystack and Flutterwave, including the reconciliation and admin tools your team needs.' },
       { q: 'Do you build for users on slow networks?', a: 'Yes. We keep pages light, cache what we can, and design payment and form flows that recover cleanly if a connection drops halfway.' },
@@ -131,7 +128,7 @@ const locations = [
     ],
     services: ['custom-software-development', 'web-development', 'mobile-app-development', 'ai-automation', 'ai-chatbots-assistants', 'dedicated-developers'],
     payments: ['Stripe', 'Square', 'PayPal', 'Apple Pay & Google Pay', 'ACH via Stripe', 'Subscription billing'],
-    work: ['surepay', 'ultra-blaze'],
+    work: ['ultra-blaze'],
     faq: [
       { q: 'Will you sign an NDA?', a: 'Yes. We are happy to sign a mutual NDA before you share details of your project.' },
       { q: 'How do we communicate during a project?', a: 'You get a single point of contact, a shared board showing what is in progress, a weekly demo of working software and a written update you can share with your team.' },
@@ -158,7 +155,7 @@ const locations = [
     ],
     services: ['custom-software-development', 'web-development', 'ecommerce-development', 'maintenance-support', 'ui-ux-design', 'dedicated-developers'],
     payments: ['Stripe', 'PayPal', 'Apple Pay & Google Pay', 'Direct Debit via GoCardless', 'Open Banking via providers', 'Subscription billing'],
-    work: ['ultra-blaze', 'surepay'],
+    work: ['ultra-blaze'],
     faq: [
       { q: 'Can you take over a project another team built?', a: 'Yes. We start with a short audit, give you an honest written report and a prioritised plan, and then quote for the work.' },
       { q: 'Do you work UK hours?', a: 'We agree overlap hours with UK business hours at the start, so calls, updates and releases happen during your day.' },
@@ -185,7 +182,7 @@ const locations = [
     ],
     services: ['fintech-payment-integration', 'web-development', 'mobile-app-development', 'ecommerce-development', 'chatbots-telegram-whatsapp', 'seo'],
     payments: ['M-Pesa (STK push)', 'Paybill & Till numbers', 'Airtel Money', 'Paystack', 'Flutterwave', 'Visa & Mastercard'],
-    work: ['surepay'],
+    work: ['ultra-blaze'],
     faq: [
       { q: 'Can you integrate M-Pesa into our website or app?', a: 'Yes. We set up M-Pesa payments with STK push so customers approve on their phone, plus confirmations and receipts. We can connect directly through Safaricom’s Daraja API or through a payment provider.' },
       { q: 'Do you build WhatsApp ordering for Kenyan businesses?', a: 'Yes. Many Kenyan customers prefer to order by chat. We build WhatsApp and Telegram ordering bots that connect to your store and payments.' },
@@ -212,7 +209,7 @@ const locations = [
     ],
     services: ['ecommerce-development', 'web-development', 'mobile-app-development', 'fintech-payment-integration', 'seo', 'ppc-advertising'],
     payments: ['Card payments', 'Instant EFT', 'QR code payments', 'Paystack', 'PayFast', 'Yoco', 'Ozow'],
-    work: ['ultra-blaze', 'surepay'],
+    work: ['ultra-blaze'],
     faq: [
       { q: 'Can you add instant EFT to our online store?', a: 'Yes. We can offer instant EFT alongside cards and QR payments through providers such as Ozow, PayFast or Paystack, depending on what suits your business and fees.' },
       { q: 'Is our website POPIA compliant?', a: 'We design forms, consent, storage and access with POPIA in mind and can review an existing site for common gaps. Final compliance is your responsibility, so we recommend confirming it with a legal adviser.' },
@@ -239,7 +236,7 @@ const locations = [
     ],
     services: ['web-development', 'ecommerce-development', 'custom-software-development', 'ui-ux-design', 'dedicated-developers', 'seo'],
     payments: ['Visa & Mastercard', 'Apple Pay & Google Pay', 'SEPA payments', 'iDEAL', 'Bancontact', 'Stripe', 'Mollie'],
-    work: ['ultra-blaze', 'surepay'],
+    work: ['ultra-blaze'],
     faq: [
       { q: 'Can you add local European payment methods?', a: 'Yes. Through providers such as Stripe or Mollie we can offer cards, wallets, SEPA payments and local methods like iDEAL and Bancontact, shown to each customer based on their country.' },
       { q: 'Do you build GDPR-friendly websites?', a: 'Yes. We build consent, data minimisation and secure storage into your site and admin tools, and we only load analytics after visitors agree. Confirm your legal obligations with your own adviser.' },

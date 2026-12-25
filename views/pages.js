@@ -240,7 +240,7 @@ function workIndex() {
   const body = html`
 <section class="page-hero"><div class="wrap">${crumbs([['Home', '/'], ['Work', '/work']])}<h1>Work we've built</h1><p class="lead">Our own products and the websites we've built for clients, from across ${parent.name}.</p></div></section>
 <section class="band" aria-labelledby="work-h"><h2 id="work-h" class="sr-only">Case studies</h2><div class="wrap grid g2">${work.map(caseCard)}</div></section>`;
-  return page({ title: 'Our Work | Case Studies | Maple Journey Technologies', description: 'Products and websites built by Maple Journey Technologies: SurePay, Ultra Blaze, Phaseline Global, Flocker, and Journey Visa Hub coming soon.', path: '/work', body });
+  return page({ title: 'Our Work | Case Studies | Maple Journey Technologies', description: 'Products and websites built by Maple Journey Technologies: Ultra Blaze, Phaseline Global, Flocker, and Journey Visa Hub coming soon.', path: '/work', body });
 }
 
 function caseStudy(w) {
@@ -337,13 +337,13 @@ function aboutPage() {
   const body = html`
 <section class="page-hero"><div class="wrap">${crumbs([['Home', '/'], ['About', '/about']])}<h1>About Maple Journey Technologies</h1><p class="lead">We design, build and run software for businesses anywhere, and we run our own live products too. We are the tech company of <a href="/group">${parent.name}</a>.</p></div></section>
 <section class="band"><div class="wrap grid g2" style="gap:56px;align-items:center">
-<div class="stack"><h2>Our story</h2><p>Maple Journey started with a simple idea: the best way to prove you can build is to build. Our team built our own products: <a href="/work/ultra-blaze">Ultra Blaze</a>, a live delivery store with its own Telegram ordering bot, and <a href="/work/surepay">SurePay</a>, a mobile-money escrow platform that is now live. Today we bring that same hands-on experience to businesses around the world, from first sketch to live product and beyond.</p></div>
+<div class="stack"><h2>Our story</h2><p>Maple Journey started with a simple idea: the best way to prove you can build is to build. Our team built our own product, <a href="/work/ultra-blaze">Ultra Blaze</a>, a live delivery store with its own Telegram ordering bot. Today we bring that same hands-on experience to businesses around the world, from first sketch to live product and beyond.</p></div>
 <img src="/img/hero-leaf.svg" alt="" width="600" height="560" loading="lazy">
 </div></section>
 <section class="band soft"><div class="wrap"><h2 style="margin-bottom:22px">What we stand for</h2><div class="grid g4">
 <div class="card card-ico">${icon('handshake')}<h3>Honest pricing</h3><p class="muted">A written quote before work starts. If the scope changes, you see the new price before we build it.</p></div>
 <div class="card card-ico">${icon('zap')}<h3>Weekly progress</h3><p class="muted">A working demo every week and a short written update you can forward.</p></div>
-<div class="card card-ico">${icon('key')}<h3>Owner-minded</h3><p class="muted">We run our own products, Ultra Blaze and SurePay, both live, so we build what we'd want to maintain.</p></div>
+<div class="card card-ico">${icon('key')}<h3>Owner-minded</h3><p class="muted">We run our own products, like Ultra Blaze, so we build what we'd want to maintain.</p></div>
 <div class="card card-ico">${icon('shield')}<h3>Built to hand over</h3><p class="muted">Clean, documented code, and a full handover of code, accounts and logins at the end.</p></div>
 </div></div></section>
 <section class="band"><div class="wrap"><h2 style="margin-bottom:22px">The team</h2><div class="grid g3">${team.map(t => html`<div class="card" style="flex-direction:row;align-items:center;gap:18px"><span class="avatar" aria-hidden="true">${initials(t.name)}</span><div><h3>${t.name}</h3>${t.role ? html`<p class="muted">${t.role}</p>` : ''}</div></div>`)}</div></div></section>

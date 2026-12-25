@@ -158,7 +158,7 @@ function careers({ values = {}, errors = null, sent = false } = {}) {
 <section class="band"><div class="wrap">
   <h2 style="margin-bottom:22px">Working with us</h2>
   <div class="grid g3">
-    <div class="card"><h3>Real products</h3><p class="muted">You work on real products, including our own: <a href="/work/ultra-blaze">Ultra Blaze</a> (live) and <a href="/work/surepay">SurePay</a> (live).</p></div>
+    <div class="card"><h3>Real products</h3><p class="muted">You work on real products, including our own, like <a href="/work/ultra-blaze">Ultra Blaze</a>.</p></div>
     <div class="card"><h3>Every kind of work</h3><p class="muted">Software, apps, payments, bots, AI, design and marketing, for clients in many industries and countries.</p></div>
     <div class="card"><h3>Remote team</h3><p class="muted">We work remotely across time zones, with clear tasks, weekly demos and written updates.</p></div>
   </div>
@@ -201,7 +201,7 @@ function profile({ values = {}, errors = null, sent = false } = {}) {
 <section class="band"><div class="wrap form-layout">
   <div class="stack" style="gap:16px">
     <h2 style="font-size:20px">What's inside</h2>
-    <ul class="checklist" style="grid-template-columns:1fr"><li>Who we are and how we work</li><li>Everything we build, grow and run</li><li>Our own products: SurePay and Ultra Blaze</li><li>Our six-step delivery process</li><li>Industries we serve</li></ul>
+    <ul class="checklist" style="grid-template-columns:1fr"><li>Who we are and how we work</li><li>Everything we build, grow and run</li><li>Our own products</li><li>Our six-step delivery process</li><li>Industries we serve</li></ul>
   </div>
   <div>
     ${sent ? html`<div class="notice" role="status"><p style="margin:0 0 12px">Thanks, ${url ? 'your copy is ready.' : "we'll email your copy shortly."}</p>${url ? html`<a class="btn btn-primary" href="${url}" target="_blank" rel="noopener" data-ev="profile_download">Download the company profile</a>` : ''}</div>` : html`

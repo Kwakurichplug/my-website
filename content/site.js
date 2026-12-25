@@ -54,7 +54,7 @@ const stops = [
 ];
 
 const industries = [
-  { name: 'Fintech & payments', items: ['Mobile-money and card payments', 'Escrow and wallets', 'Payment APIs and dashboards', 'KYC-ready onboarding flows'], work: 'surepay' },
+  { name: 'Fintech & payments', items: ['Mobile-money and card payments', 'Escrow and wallets', 'Payment APIs and dashboards', 'KYC-ready onboarding flows'] },
   { name: 'E-commerce & delivery', items: ['Online stores', 'Ordering bots on Telegram and WhatsApp', 'Delivery tracking', 'Inventory and order dashboards'], work: 'ultra-blaze' },
   { name: 'HR & recruitment', items: ['Job boards and hiring platforms', 'Applicant tracking', 'Candidate portals'] },
   { name: 'Legal & immigration', items: ['Firm websites', 'Secure client portals', 'Document upload and case tracking'] },
@@ -105,7 +105,7 @@ const team = [
 // hidden: true keeps an entry off the site until it is finished and on its own domain.
 const allWork = [
   {
-    slug: 'surepay', name: 'SurePay', kind: 'Our product', url: 'https://www.surepayghana.com', domain: 'surepayghana.com', cover: '/img/work/surepay-og.jpg', shots: { desktop: '/img/work/surepay-desktop.jpg', mobile: '/img/work/surepay-mobile.jpg' }, cursor: { x: 19, y: 57 }, status: { bg: '#FFFFFF', ink: '#14161A' },
+    slug: 'surepay', hidden: true, name: 'SurePay', kind: 'Our product', url: 'https://www.surepayghana.com', domain: 'surepayghana.com', cover: '/img/work/surepay-og.jpg', shots: { desktop: '/img/work/surepay-desktop.jpg', mobile: '/img/work/surepay-mobile.jpg' }, cursor: { x: 19, y: 57 }, status: { bg: '#FFFFFF', ink: '#14161A' },
     summary: 'Our mobile-money escrow platform, now live. It holds the buyer\'s payment until delivery is confirmed, so buyers and sellers can trade with confidence.',
     tags: ['Fintech & payments', 'Payments integration', 'Ghana'],
     industry: 'Fintech & payments', platform: 'Web app', country: 'Ghana',

@@ -13,7 +13,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   await new Promise(r => srv.stdout.on('data', d => /site on/.test(d) && r()));
   const S = require('../content/site');
   try {
-    const pages = ['/', '/services', ...S.services.map(s => '/services/' + s.slug), '/work', '/work/surepay', '/work/ultra-blaze', '/industries', '/process', '/agencies', '/about', '/contact', '/start-a-project', '/start-a-project?type=agency', '/thank-you', '/privacy', '/terms', '/cookies'];
+    const pages = ['/', '/services', ...S.services.map(s => '/services/' + s.slug), '/work', '/work/ultra-blaze', '/industries', '/process', '/agencies', '/about', '/contact', '/start-a-project', '/start-a-project?type=agency', '/thank-you', '/privacy', '/terms', '/cookies'];
     for (const p of pages) {
       const r = await fetch(BASE + p); const t = await r.text();
       const h1 = (t.match(/<h1[\s>]/g) || []).length;
