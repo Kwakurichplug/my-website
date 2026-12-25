@@ -230,8 +230,8 @@ const llms = () => {
   const b = S.company.siteUrl;
   const grp = S.groups.map(g => `## ${g.name}\n${g.line}\n` + S.services.filter(x => x.group === g.id).map(x => `- [${x.short}](${b}/services/${x.slug}): ${x.intro}`).join('\n')).join('\n\n');
   return `# ${S.company.name}\n\n> Full-service digital studio building custom software, websites, mobile apps, payments and fintech, Telegram and WhatsApp bots, AI and marketing for clients in Ghana, Canada and worldwide. We also build and run our own live products.\n\n${grp}\n\n## Our work\n` +
-    S.work.map(w => `- [${w.name}](${b}/work/${w.slug}): ${w.summary}`).join('\n') +
-    `\n\n## Company\n- [About](${b}/about)\n- [How we work](${b}/process)\n- [Industries](${b}/industries)\n- [For agencies](${b}/agencies)\n- [Blog](${b}/blog)\n- [Start a project](${b}/start-a-project)\n- [Contact](${b}/contact)\n`;
+    S.work.map(w => `- [${w.name}](${b}/work/${w.slug}): ${w.summary}${w.soon ? '' : ` Live site: ${w.url}`}`).join('\n') +
+    `\n\n## Company\n${S.company.name} is part of ${S.parent.name}.\n- [Our group](${b}/group)\n- [About](${b}/about)\n- [How we work](${b}/process)\n- [Industries](${b}/industries)\n- [For agencies](${b}/agencies)\n- [Blog](${b}/blog)\n- [Start a project](${b}/start-a-project)\n- [Contact](${b}/contact)\n`;
 };
 
 // IndexNow (Bing, Yandex, Seznam, Naver): tell search engines about our URLs after each deploy.

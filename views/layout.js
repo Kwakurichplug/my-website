@@ -20,7 +20,7 @@ function orgSchema() {
     description: 'Full-service digital studio: custom software, websites, mobile apps, payments, AI and marketing for clients worldwide.',
     areaServed: [{ '@type': 'Place', name: 'Worldwide' }, ...['Ghana', 'Nigeria', 'Kenya', 'South Africa', 'Canada', 'United States', 'United Kingdom'].map(n => ({ '@type': 'Country', name: n })), { '@type': 'Place', name: 'Europe' }],
     knowsAbout: services.map(x => x.short),
-    parentOrganization: { '@type': 'Organization', name: parent.name },
+    parentOrganization: { '@type': 'Organization', '@id': company.siteUrl + '/group#org', name: parent.name, url: company.siteUrl + '/group' },
     founder: (require('../content/site').team || []).map(t => ({ '@type': 'Person', name: t.name, ...(t.role ? { jobTitle: t.role } : {}) })) };
   if (company.email) o.email = company.email;
   if (company.whatsappDisplay) {

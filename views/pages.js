@@ -271,7 +271,7 @@ function caseStudy(w) {
 </div></section>
 ${w.stack.length ? html`<section class="band-sm soft"><div class="wrap stack" style="gap:16px"><h2 style="font-size:21px">Tech stack</h2><div class="chips">${w.stack.map(t => techChip(t))}</div></div></section>` : ''}
 <section class="band"><div class="wrap"><h2 style="margin-bottom:22px">Next project</h2><div class="grid g2">${caseCard(next)}</div></div></section>`;
-  const cw = { '@context': 'https://schema.org', '@type': 'CreativeWork', name: w.name, description: w.summary, url: company.siteUrl + path, creator: { '@type': 'Organization', name: company.name } };
+  const cw = { '@context': 'https://schema.org', '@type': 'CreativeWork', name: w.name, description: w.summary, url: company.siteUrl + path, creator: { '@id': company.siteUrl + '/#org', '@type': 'Organization', name: company.name, url: company.siteUrl + '/' }, ...(w.soon ? {} : { about: { '@type': 'WebSite', name: w.name, url: w.url } }) };
   return page({ title: w.metaTitle, description: w.metaDesc, path, body, schema: [cw, crumbSchema(bc)], ogImage: w.cover });
 }
 
@@ -360,8 +360,8 @@ function groupPage() {
 <section class="band" aria-labelledby="cos-h"><div class="wrap"><h2 id="cos-h" style="margin-bottom:22px">Our companies</h2><div class="grid g2">${parent.companies.map(coCard)}</div></div></section>
 <section class="band soft" aria-labelledby="gw-h"><div class="wrap"><div class="sec-head"><div class="stack"><h2 id="gw-h">Our work</h2><p class="lead">Every product and website built across the group.</p></div><a class="more" href="/work">All work →</a></div>${showcase('group-work')}</div></section>
 <section class="band" aria-labelledby="lead-h"><div class="wrap"><h2 id="lead-h" style="margin-bottom:22px">Leadership</h2><div class="grid g3">${team.map(t => html`<div class="card" style="flex-direction:row;align-items:center;gap:18px"><span class="avatar" aria-hidden="true">${initials(t.name)}</span><div><h3>${t.name}</h3>${t.role ? html`<p class="muted">${t.role}</p>` : ''}</div></div>`)}</div></div></section>`;
-  const org = { '@context': 'https://schema.org', '@type': 'Organization', name: parent.name, url: company.siteUrl + '/group', subOrganization: [{ '@type': 'Organization', name: company.name, url: company.siteUrl }] };
-  return page({ title: parent.name + ' | Maple Journey', description: parent.line, path: '/group', body, schema: [org, crumbSchema(bc)] });
+  const org = { '@context': 'https://schema.org', '@type': 'Organization', '@id': company.siteUrl + '/group#org', name: parent.name, alternateName: parent.short, description: parent.line, url: company.siteUrl + '/group', subOrganization: [{ '@type': 'Organization', '@id': company.siteUrl + '/#org', name: company.name, url: company.siteUrl }] };
+  return page({ title: parent.name + ' | Maple Journey', description: `${parent.name} is the parent company behind Maple Journey Technologies. See our companies, our work and our leadership.`, path: '/group', body, schema: [org, crumbSchema(bc)] });
 }
 
 // ---------- Legal ----------
