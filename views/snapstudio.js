@@ -21,7 +21,7 @@ function snapStudioPage() {
   const packages = NY.PROMO.live ? NY.PROMO.path + '#packages' : '/start-a-project';
   const wa = waLink('Hi Maple Journey, I’d like to know more about the pictures you do with SnapStudio.');
   const film = fs.existsSync(path.join(__dirname, '..', 'public', S.video));
-  const shops = S.shops.filter(id => ready().some(d => d.id === id));
+  const shops = !NY.PROMO.live ? [] : S.shops.filter(id => ready().some(d => d.id === id)); // the sample shops open only while the store page is live
   const [k0, n0, w0] = S.styles[0];
   const faqs = [
     ['Is SnapStudio part of Maple Journey?', 'No. SnapStudio is its own company, with its own terms and privacy pages. We work with them on pictures for our clients.'],
