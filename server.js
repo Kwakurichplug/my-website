@@ -23,6 +23,7 @@ const MAILS = require('./lib/mails');
 const APPS = require('./lib/apps');
 const CARE = require('./lib/lead-care');
 const JOBS = require('./lib/jobs');
+const DRIVE = require('./lib/drive'); const DRV = require('./content/drive');
 
 const PORT = Number(process.env.PORT || 3000);
 const PROD = process.env.NODE_ENV === 'production';
@@ -392,6 +393,9 @@ async function handle(req, res) {
     if (p === NY.PROMO.path && (NY.PROMO.live || !PROD)) return sendHtml(req, res, NYV.newYearPage({ values: { utm_source: q.utm_source, utm_medium: q.utm_medium, utm_campaign: q.utm_campaign, package: NY.byId(q.package) ? q.package : '', design: NY.design(q.design) ? q.design : '' } }));
     // The guide for the pictures clients make themselves. Clients get the link; search engines leave it out.
     if (p === '/picture-guide') return sendHtml(req, res, require('./views/picture-guide').pictureGuide(), 200, { 'X-Robots-Tag': 'noindex' });
+    // Hiring page for delivery drivers. It exists only when the hiring company's facts are all set and it has been opened (content/drive.js).
+    if (p === DRV.PATH && DRV.live()) return sendHtml(req, res, require('./views/drive').drivePage({ open: await DRIVE.open(), src: str(q.utm_campaign || q.utm_source || q.from, 40).replace(/[^\w .-]/g, '') }));
+    if (p === '/api/drive/key') return send(req, res, 200, JSON.stringify(DRIVE.key()), 'application/json', { 'Cache-Control': 'no-store' });
     // The ready-made designs, each on a page of its own (content/designs.js).
     if (p.startsWith(NY.PROMO.path + '/designs/') && (NY.PROMO.live || !PROD)) { const d = DV.designPage(p.slice((NY.PROMO.path + '/designs/').length)); if (d) return sendHtml(req, res, d); }
     if (p === '/about') return pageHtml(req, res, p, () => P.aboutPage());
@@ -478,7 +482,7 @@ async function handle(req, res) {
         return sendHtml(req, res, A.phone({ user, online: CALLS.online(), calls: filter ? all.filter(c => c.outcome === filter) : all, all, filter, vms, open: str(q.vm, 30) }), 200, nc);
       }
       if (p === '/admin/library') return sendHtml(req, res, A.library({ user }), 200, nc);
-      if (p === '/admin/apps' && storeReady && APPS.canOpen(user)) return sendHtml(req, res, require('./views/apps').page({ user, ...await APPS.page(), flash: str(q.flash, 300) }), 200, nc);
+      if (p === '/admin/apps' && storeReady && APPS.canOpen(user)) return sendHtml(req, res, require('./views/apps').page({ user, ...await APPS.page(), drive: DRV.live() ? await DRIVE.totals() : null, flash: str(q.flash, 300) }), 200, nc);
       if (p === '/admin/guide' || p.startsWith('/admin/guide/')) return require('./lib/guide-routes').get({ req, res, p, q, user, store: storeReady && store, sendHtml, redirect, nc });
       if (p === '/admin/setup') return sendHtml(req, res, A.setup({ user }), 200, nc);
       const lib = p.match(/^\/admin\/library\/([a-z0-9-]{2,40})$/);
@@ -624,6 +628,19 @@ async function handle(req, res) {
       if (!sec.rateLimit('app-ip:' + clientIp(req), 3000, 60e3)) return send(req, res, 429, '{"ok":false}', 'application/json');
       const r = await APPS.receive(req.headers, await readRaw(req, 1024));
       return send(req, res, r.code, JSON.stringify(r.body), 'application/json', { 'Cache-Control': 'no-store' });
+    }
+    // A driver application: checked here, handed straight to the hiring company's own portal, and not kept (lib/drive.js).
+    if (p === '/api/drive') {
+      const out = (code, b) => send(req, res, code, JSON.stringify(b), 'application/json', { 'Cache-Control': 'no-store' });
+      if (!DRV.live()) return out(404, { ok: false });
+      if (!sameOrigin(req)) return out(403, { ok: false });
+      const ip = clientIp(req), b = (await readBody(req, 16384)) || {}, started = Number(str(b.form_started));
+      // Robots fill the hidden box or finish three steps in seconds. It says that nothing was sent, because now and then a browser
+      // fills that box for a real driver: the page empties it, and the next press goes through.
+      if (str(b.dr_leave) || !started || Date.now() - started < 5000) { console.log('[drive] robot'); return out(409, { ok: false }); }
+      const { a, errors } = DRIVE.read(b); if (errors) return out(422, { ok: false, errors });
+      if (!sec.rateLimit('drive:' + ip, Number(process.env.DRIVE_PER_HOUR) || 40, 3600e3) || !sec.rateLimit('drive-day:' + ip, Number(process.env.DRIVE_PER_DAY) || 120, 86400e3) || !sec.rateLimit('drive-all', 300, 3600e3)) return out(429, { ok: false });
+      const r = await DRIVE.send(a); return out(r.code, r.body);
     }
     // Public lead endpoint
     if (p === '/api/leads') {
@@ -1331,7 +1348,7 @@ async function saveVoicemail(c, logRow, back) {
 let storeReady = false;
 function initStore(attempt = 1) {
   store.init().then(async () => { await T.init(store); await SG.init(store); storeReady = true; require('./lib/guide').draft(); require('./lib/guide').report(); console.log(`[store] ready (${store.kind})${attempt > 1 ? ' after ' + attempt + ' attempts' : ''}`); startOverdueChecks(); MAILS.start(store, notify); CARE.start(store, { tell: notify, people: () => MAILS.people().map(p => p.email), share: shareLead, send: (l, kind) => leadEmails(l, { ...leadMailTo(l), only: kind }).then(r => (r[0] && r[0].value) || { sent: false }),
-      waitingEmail: list => { const M = require('./lib/mail'), to = MAILS.people().map(T.inbox).filter(Boolean); return to.length ? M.send({ to: to.join(','), ...M.waitingEmail(list) }) : null; } }); JOBS.start(store, { tell: notify }); APPS.start(store, { tell: notify, people: MAILS.people, mail: (to, m) => require('./lib/mail').appsEmail(to.map(T.inbox).filter(Boolean), m) }); setTimeout(() => sendStartupInvites().catch(e => console.error('[invite]', e.message)), 5000); })
+      waitingEmail: list => { const M = require('./lib/mail'), to = MAILS.people().map(T.inbox).filter(Boolean); return to.length ? M.send({ to: to.join(','), ...M.waitingEmail(list) }) : null; } }); JOBS.start(store, { tell: notify }); DRIVE.start(store, () => notify(MAILS.people().map(p => p.email), { kind: 'app', link: '/admin/apps', tag: 'drive', urgent: true, title: 'A driver application didn’t get through', body: 'The hiring company’s portal didn’t answer. The driver was asked to try again in a minute.' })); APPS.start(store, { tell: notify, people: MAILS.people, mail: (to, m) => require('./lib/mail').appsEmail(to.map(T.inbox).filter(Boolean), m) }); setTimeout(() => sendStartupInvites().catch(e => console.error('[invite]', e.message)), 5000); })
     .catch(err => { console.error(`[store] not ready (attempt ${attempt}): ${err.message}`); setTimeout(() => initStore(attempt + 1), Math.min(30000, 2000 * attempt)); });
 }
 initStore();
