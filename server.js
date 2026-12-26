@@ -22,6 +22,7 @@ const JOURNEY = require('./lib/journey');
 const MAILS = require('./lib/mails');
 const APPS = require('./lib/apps');
 const CARE = require('./lib/lead-care');
+const JOBS = require('./lib/jobs');
 
 const PORT = Number(process.env.PORT || 3000);
 const PROD = process.env.NODE_ENV === 'production';
@@ -215,6 +216,9 @@ function currentUser(req) {
   const pass = sec.unsign(sec.parseCookies(req.headers.cookie)[COOKIE]), u = T.fromSession(pass);
   return u ? { ...u, by_link: !!pass.l } : null; // a copy: per-request flags must not leak into the shared cache
 }
+// A helper's sign-in opens these addresses and no others; everything else in the portal answers with their jobs.
+const HELPER_GET = /^\/admin\/(jobs(\/.*)?|notifications(\.json)?|n\/[a-f0-9]{24}|settings)$/;
+const HELPER_POST = /^\/admin\/(logout|jobs\/.*|push\/(subscribe|unsubscribe|test)|notifications\/read-all|settings\/password)$/;
 const cookieAttrs = `Path=/admin; HttpOnly; SameSite=Strict${PROD ? '; Secure' : ''}`;
 
 // ---------- SEO files ----------
@@ -414,7 +418,7 @@ async function handle(req, res) {
       const qt = await store.getQuoteByToken(qm[1]);
       const d = qt && await store.getLead(qt.lead_id);
       if (!qt || !d || (qt.status === 'draft' && !q.preview)) return sendHtml(req, res, P.notFound(), 404);
-      const team = !!currentUser(req);
+      const team = (u => !!u && !T.isHelper(u))(currentUser(req));
       if (qt.status === 'draft' && !team) return sendHtml(req, res, P.notFound(), 404);
       // First time the client opens it: tell the person who sent it.
       if (!team && !q.preview && !qt.viewed_at && qt.status !== 'draft') {
@@ -436,6 +440,7 @@ async function handle(req, res) {
       if (!user) return redirect(res, '/admin/login');
       const nc = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
       const own = T.isOwner(user);
+      if (T.isHelper(user) && !HELPER_GET.test(p)) return redirect(res, '/admin/jobs' + (q.hello === '1' ? '?hello=1' : ''));
       if (p === '/admin/notifications.json') {
         const [unread, latest] = storeReady ? await Promise.all([store.unreadCount(user.email), store.listNotifications(user.email, 5)]) : [0, []];
         return send(req, res, 200, JSON.stringify({ unread, latest: latest.filter(n => !n.read_at).map(n => ({ id: n.id, title: n.title, body: n.body, created_at: n.created_at })) }), 'application/json', nc);
@@ -447,6 +452,8 @@ async function handle(req, res) {
       user.journey = JOURNEY.counts(user);
       if (storeReady && APPS.canOpen(user)) user.apps = await APPS.count().catch(() => 0);
       user.hello = q.hello === '1';
+      if (storeReady) user.jobs = await JOBS.count(user);
+      if (p === '/admin/jobs' || p.startsWith('/admin/jobs/')) return require('./lib/job-routes').get({ req, res, p, q, user, nc, sendHtml, send, redirect });
       if (p === '/admin/mails' || p === '/admin/mails.json' || p.startsWith('/admin/mails/')) return mailsGet(req, res, { p, q, user, nc });
       const va = p.match(/^\/admin\/voicemail\/([a-f0-9]{24})\.wav$/);
       if (va && storeReady) {
@@ -487,7 +494,8 @@ async function handle(req, res) {
         const [rows, stats, spamN] = await Promise.all([store.listLeads({ status, q: str(q.q, 100), assigned: who, spam: view === 'spam' }), store.stats({ assigned: view === 'mine' ? user.email : '' }), own ? store.spamCount() : 0]);
         const also = view === 'mine' && !status && q.q === undefined && storeReady ? await require('./lib/today').extras(store, user, rows) : null;
         const guide = also ? require('./views/guide').strip(user, await require('./lib/guide-routes').strip(store, user, require('./lib/guide-routes').zoneOf(req)).catch(() => null)) : '';
-        return sendHtml(req, res, A.leads({ rows, stats, view, status, q: q.q, who, user, storeKind: store.kind, flash: str(q.flash, 300), spamN, also, guide }), 200, nc);
+        const jobs = also ? require('./views/jobs').strip(await JOBS.strip(user).catch(() => [])) : '';
+        return sendHtml(req, res, A.leads({ rows, stats, view, status, q: q.q, who, user, storeKind: store.kind, flash: str(q.flash, 300), spamN, also, guide: [jobs, guide] }), 200, nc);
       }
       if (p === '/admin/signature' && SG.canSign(user) && user.by_link) return sendHtml(req, res, require('./views/signature').locked({ user, error: str(q.error, 200) }), 200, nc);
       if (p === '/admin/signature') return SG.canSign(user) && storeReady ? sendHtml(req, res, require('./views/signature').page({ user, sig: await SG.mine(user), ready: await SG.ready(), history: await SG.history(user) }), 200, nc) : redirect(res, '/admin/settings');
@@ -741,7 +749,7 @@ async function handle(req, res) {
       if (gone === 'cleared' || (gone && !person.must_change)) await signatureNews(person, gone);
       await notify(ownerAnd().filter(e => e !== person.email), { kind: 'joined', link: '/admin/team', title: `${person.name} joined the portal`, body: 'Their password is set and they’re signed in.' });
       const token = sec.sign({ email: person.email, v: T.pwv({ hash }), exp: Date.now() + SESSION_MS });
-      return redirect(res, '/admin/settings?hello=1&flash=' + encodeURIComponent('Password set. Welcome aboard! Check your name, title and signature here.'), 303, { 'Set-Cookie': `${COOKIE}=${token}; ${cookieAttrs}; Max-Age=${SESSION_MS / 1000}` });
+      return redirect(res, T.isHelper(person) ? '/admin/jobs?hello=1' : '/admin/settings?hello=1&flash=' + encodeURIComponent('Password set. Welcome aboard! Check your name, title and signature here.'), 303, { 'Set-Cookie': `${COOKIE}=${token}; ${cookieAttrs}; Max-Age=${SESSION_MS / 1000}` });
     }
 
     if (p.startsWith('/admin/')) {
@@ -749,8 +757,10 @@ async function handle(req, res) {
       if (!user) return redirect(res, '/admin/login');
       if (!sameOrigin(req)) return sendHtml(req, res, A.blocked(), 403);
       if (p === '/admin/logout') return redirect(res, '/admin/login', 303, { 'Set-Cookie': `${COOKIE}=; ${cookieAttrs}; Max-Age=0` });
+      if (T.isHelper(user) && !HELPER_POST.test(p)) return sendHtml(req, res, P.notFound(), 404);
       if (user.must_change && p !== '/admin/settings/password') return redirect(res, '/admin/settings?error=' + encodeURIComponent('Please set your own password first.'));
       if (p.startsWith('/admin/mails/')) return mailsPost(req, res, { p, user });
+      if (p.startsWith('/admin/jobs/')) return require('./lib/job-routes').post({ req, res, p, q, user, nc: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }, sendHtml, send, redirect, readBody, readRaw });
       if (p.startsWith('/admin/guide/')) return require('./lib/guide-routes').post({ req, res, p, user, store: storeReady && store, send, redirect, readBody, notify });
       if (p === '/admin/books/remove') {
         if (!T.isMain(user) || !LIBRARY.configured()) return redirect(res, '/admin');
@@ -995,7 +1005,7 @@ async function handle(req, res) {
           await store.setSetting('cc_owner', str(b.cc_owner) === 'yes'); await T.refresh();
           return back('/admin/team', 'Routing saved. New leads follow it from now on.');
         }
-        const fields = { name: str(b.name, 120), title: str(b.title, 120), mailbox: str(b.mailbox, 200).toLowerCase(), role: str(b.role) === 'owner' ? 'owner' : 'member' };
+        const fields = { name: str(b.name, 120), title: str(b.title, 120), mailbox: str(b.mailbox, 200).toLowerCase(), role: ['owner', 'helper'].includes(str(b.role)) ? str(b.role) : 'member' };
         if ('contact_email' in b) { fields.contact_email = str(b.contact_email, 200).toLowerCase(); if (fields.contact_email && !EMAIL_RE.test(fields.contact_email)) return back(p, 'The personal email doesn’t look right.', true); }
         if (fields.name.length < 2) return back(p, 'Please enter a name.', true);
         if (fields.mailbox && !EMAIL_RE.test(fields.mailbox)) return back(p, 'The mailbox must be an email address.', true);
@@ -1015,7 +1025,7 @@ async function handle(req, res) {
           if (person.email === user.email && (fields.role !== 'owner' || !fields.active)) return back(p, 'You can’t remove your own owner access. Make someone else owner first.', true);
           if (pw) { if (pw.length < 10) return back(p, 'Passwords need at least 10 characters.', true); fields.hash = sec.hashPassword(pw); fields.must_change = true; }
           if (pw && person.id === user.id) return back(p, 'Please change your own password in My settings. It asks for your current one first.', true);
-          let gone = ''; const was = T.inbox(person), signs = SG.canSign(person), sign = 'signs_shown' in b ? str(b.signs) === 'yes' : signs;
+          let gone = ''; const was = T.inbox(person), signs = SG.canSign(person), sign = fields.role !== 'helper' && ('signs_shown' in b ? str(b.signs) === 'yes' : signs);
           if (pw) { try { gone = await SG.passwordSetByOther(person, from(req)); } catch (e) { console.error('[signature]', e.message); return back(p, 'Nothing was changed. Please try again in a minute.', true); } }
           await store.updateUser(person.id, fields); await T.refresh();
           if (gone) await signatureNews(person, gone, firstName(user.name));
@@ -1054,6 +1064,7 @@ const CALLS = require('./lib/calls').attach(server, {
     try { const k = new URL(req.url, 'http://x').searchParams.get('k'); const p = k && sec.unsign(k); if (p && p.rt) u = T.fromSession({ email: p.rt, v: p.v }); } catch {}
     if (!u) u = currentUser(req);
     if (!u) console.warn('[calls] team connection refused: not signed in', req.headers.cookie ? '(cookie present)' : '(no cookie)');
+    else if (T.isHelper(u)) return null; // calls are for the team
     else if (u.must_change) { console.warn('[calls] team connection refused: ' + u.email + ' must set a password first'); return null; }
     return u ? { ...u } : null;
   },
@@ -1320,7 +1331,7 @@ async function saveVoicemail(c, logRow, back) {
 let storeReady = false;
 function initStore(attempt = 1) {
   store.init().then(async () => { await T.init(store); await SG.init(store); storeReady = true; require('./lib/guide').draft(); require('./lib/guide').report(); console.log(`[store] ready (${store.kind})${attempt > 1 ? ' after ' + attempt + ' attempts' : ''}`); startOverdueChecks(); MAILS.start(store, notify); CARE.start(store, { tell: notify, people: () => MAILS.people().map(p => p.email), share: shareLead, send: (l, kind) => leadEmails(l, { ...leadMailTo(l), only: kind }).then(r => (r[0] && r[0].value) || { sent: false }),
-      waitingEmail: list => { const M = require('./lib/mail'), to = MAILS.people().map(T.inbox).filter(Boolean); return to.length ? M.send({ to: to.join(','), ...M.waitingEmail(list) }) : null; } }); APPS.start(store, { tell: notify, people: MAILS.people, mail: (to, m) => require('./lib/mail').appsEmail(to.map(T.inbox).filter(Boolean), m) }); setTimeout(() => sendStartupInvites().catch(e => console.error('[invite]', e.message)), 5000); })
+      waitingEmail: list => { const M = require('./lib/mail'), to = MAILS.people().map(T.inbox).filter(Boolean); return to.length ? M.send({ to: to.join(','), ...M.waitingEmail(list) }) : null; } }); JOBS.start(store, { tell: notify }); APPS.start(store, { tell: notify, people: MAILS.people, mail: (to, m) => require('./lib/mail').appsEmail(to.map(T.inbox).filter(Boolean), m) }); setTimeout(() => sendStartupInvites().catch(e => console.error('[invite]', e.message)), 5000); })
     .catch(err => { console.error(`[store] not ready (attempt ${attempt}): ${err.message}`); setTimeout(() => initStore(attempt + 1), Math.min(30000, 2000 * attempt)); });
 }
 initStore();

@@ -43,7 +43,7 @@ ${T.TYPES.map(t => html`<tr><td>${T.TYPE_LABEL[t]}</td><td><select name="r_${t}"
 <label class="check"><input type="checkbox" name="cc_owner" value="yes" ${S.cc_owner ? raw('checked') : ''}><span>Copy the owner on every new-lead alert</span></label>
 <button class="btn btn-primary" type="submit">Save routing</button></form></div>
 <div class="card"><h2>People</h2><ul class="p-rows bare people">
-${T.all().map(u => html`<li class="${u.active ? '' : 'off'}"><a href="/admin/team/${u.id}">${av(u.name)}<b>${u.name}${u.title ? html`<small>, ${u.title}</small>` : ''}</b><span class="s">${u.role === 'owner' ? 'Owner' : 'Member'}${u.active ? '' : ', inactive'}, ${u.email}</span><span class="s two">Mailbox: ${mbx(u)}. ${u.last_login_at ? 'Last sign-in ' + fmt(u.last_login_at) : 'Not signed in yet'}</span><span class="t">Edit</span></a></li>`)}
+${T.all().map(u => html`<li class="${u.active ? '' : 'off'}"><a href="/admin/team/${u.id}">${av(u.name)}<b>${u.name}${u.title ? html`<small>, ${u.title}</small>` : ''}</b><span class="s">${u.role === 'owner' ? 'Owner' : u.role === 'helper' ? 'Helper, sees only their jobs' : 'Member'}${u.active ? '' : ', inactive'}, ${u.email}</span><span class="s two">Mailbox: ${mbx(u)}. ${u.last_login_at ? 'Last sign-in ' + fmt(u.last_login_at) : 'Not signed in yet'}</span><span class="t">Edit</span></a></li>`)}
 </ul>
 <p class="hint">A mailbox connects when its password is in Railway as <code>SMTP_USER_FIRSTNAME</code> and <code>SMTP_PASS_FIRSTNAME</code>, for example <code>SMTP_PASS_MISHEL</code>. Passwords are never stored here.</p></div>
 <form class="card" method="post" action="/admin/team/new"><h2>Add a person</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:0 20px">
@@ -51,7 +51,7 @@ ${T.all().map(u => html`<li class="${u.active ? '' : 'off'}"><a href="/admin/tea
 <div class="field"><label for="n-email">Login email</label><input id="n-email" name="email" type="email" required maxlength="200"></div>
 <div class="field"><label for="n-title">Job title</label><input type="text" id="n-title" name="title" maxlength="120"></div>
 <div class="field"><label for="n-mailbox">Company mailbox</label><input id="n-mailbox" name="mailbox" type="email" placeholder="name@maplejourney.tech" maxlength="200"></div>
-<div class="field"><label for="n-role">Role</label><select id="n-role" name="role"><option value="member">Member</option><option value="owner">Owner</option></select></div>
+<div class="field"><label for="n-role">Role</label><select id="n-role" name="role"><option value="member">Member</option><option value="helper">Helper: only their jobs</option><option value="owner">Owner</option></select></div>
 <div class="field"><label for="n-pw">Temporary password</label><input id="n-pw" name="password" type="text" required minlength="10" autocomplete="off"><p class="hint">At least 10 characters. Give it to them in person; they change it in My settings.</p></div>
 </div><button class="btn btn-primary" type="submit">Add person</button></form>` });
 }
@@ -65,7 +65,7 @@ ${back('/admin/team', 'Team')}<h1 class="p-h">${u.name}</h1>${flashBox(flash)}${
 <div class="field"><label for="e-title">Job title</label><input type="text" id="e-title" name="title" value="${u.title || ''}" maxlength="120"></div>
 <div class="field"><label for="e-mailbox">Company mailbox</label><input id="e-mailbox" name="mailbox" type="email" value="${u.mailbox || ''}" maxlength="200"></div>
 <div class="field"><label for="e-contact">Personal email <span class="muted">(alerts go here until their company mailbox is set)</span></label><input type="email" id="e-contact" name="contact_email" value="${u.contact_email || ''}" maxlength="200"></div>
-<div class="field"><label for="e-role">Role</label><select id="e-role" name="role"><option value="member" ${u.role !== 'owner' ? raw('selected') : ''}>Member</option><option value="owner" ${u.role === 'owner' ? raw('selected') : ''}>Owner</option></select></div>
+<div class="field"><label for="e-role">Role</label><select id="e-role" name="role"><option value="member" ${u.role === 'member' ? raw('selected') : ''}>Member</option><option value="helper" ${u.role === 'helper' ? raw('selected') : ''}>Helper: only their jobs</option><option value="owner" ${u.role === 'owner' ? raw('selected') : ''}>Owner</option></select></div>
 <label class="check"><input type="checkbox" name="active" value="yes" ${u.active ? raw('checked') : ''}><span>Active (can sign in and receive leads)</span></label>
 <input type="hidden" name="signs_shown" value="1"><label class="check"><input type="checkbox" name="signs" value="yes" ${require('../lib/signing').canSign(u) ? raw('checked') : ''}><span>Signs letters and agreements for the company (directors only)</span></label>
 <div class="field"><label for="e-pw">New password <span class="muted">(leave blank to keep)</span></label><input id="e-pw" name="password" type="text" minlength="10" autocomplete="off"><p class="hint">Setting a password signs them out everywhere.</p></div>
@@ -100,6 +100,13 @@ function fallback(){var r=document.createRange();r.selectNodeContents(el);var s=
 function settings({ user, flash, error }) {
   const SIG = require('../lib/signature');
   const style = SIG.styleOf(user);
+  const change = html`<form class="card form" method="post" action="/admin/settings/password"><h2>Change password</h2>
+<div class="field"><label for="p-cur">Current password</label><input id="p-cur" name="current" type="password" required autocomplete="current-password"></div>
+<div class="field"><label for="p-new">New password</label><input id="p-new" name="password" type="password" required minlength="10" autocomplete="new-password"><p class="hint">At least 10 characters. Signs you out on other devices.</p></div>
+<div class="field"><label for="p-new2">New password again</label><input id="p-new2" name="password2" type="password" required minlength="10" autocomplete="new-password"></div>
+<button class="btn btn-primary" type="submit">Change password</button></form>`;
+  if (T.isHelper(user)) return shell({ title: 'My settings', user, active: 'settings', body: html`<h1 class="p-h">My settings</h1>${user.must_change ? html`<p class="notice bad" role="alert">Welcome, ${firstName(user.name)}. Please set your own password to continue. You signed in with a temporary one.</p>` : html`${flashBox(flash)}${errBox(error)}`}
+${pushCard()}${change}<div class="p-end"><form method="post" action="/admin/logout"><button class="btn p-line">${ic('out')}Sign out</button></form></div>` });
   return shell({ title: 'My settings', user, active: 'settings', body: html`
 <div class="sec-head" style="margin-bottom:20px"><h1 style="font-size:24px;margin:0">My settings</h1>${T.isOwner(user) ? html`<a class="btn btn-outline btn-sm only-phone" href="/admin/team">Team &amp; routing</a>` : ''}</div>${user.must_change ? html`<p class="notice bad" role="alert" style="margin-bottom:20px"><b>Welcome to the portal, ${firstName(user.name)}.</b> Please set your own password to continue. You signed in with a temporary one.</p>` : html`${flashBox(flash)}${errBox(error)}`}
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;align-items:start">
@@ -117,11 +124,7 @@ ${Object.entries(SIG.STYLES).map(([k, v]) => html`<label class="check" style="ma
 <button class="btn btn-primary" type="submit">Save profile</button></form>
 ${sigBlock(user)}
 </div>
-<form class="card form" method="post" action="/admin/settings/password"><h2>Change password</h2>
-<div class="field"><label for="p-cur">Current password</label><input id="p-cur" name="current" type="password" required autocomplete="current-password"></div>
-<div class="field"><label for="p-new">New password</label><input id="p-new" name="password" type="password" required minlength="10" autocomplete="new-password"><p class="hint">At least 10 characters. Signs you out on other devices.</p></div>
-<div class="field"><label for="p-new2">New password again</label><input id="p-new2" name="password2" type="password" required minlength="10" autocomplete="new-password"></div>
-<button class="btn btn-primary" type="submit">Change password</button></form></div>` });
+${change}</div>` });
 }
 
 // A bare page with only the signature, for copying on a phone.
@@ -143,7 +146,7 @@ ${pwField('w-pw2', 'password2', 'New password again', 'new-password')}
 }
 
 // Each kind of alert: its icon, and whether it is good news or needs someone.
-const NKIND = { call: ['phone', 'hot'], lead_new: ['leads', ''], assigned: ['hand', ''], handover: ['pen', 'hot'], overdue: ['warn', 'hot'], email_failed: ['warn', 'hot'], won: ['tick', 'ok'], reply_sent: ['mails', ''], invite: ['team', ''], joined: ['team', 'ok'], book_sold: ['book', 'ok'], mail: ['mails', ''], guide: ['guide', ''] };
+const NKIND = { call: ['phone', 'hot'], lead_new: ['leads', ''], assigned: ['hand', ''], handover: ['pen', 'hot'], overdue: ['warn', 'hot'], email_failed: ['warn', 'hot'], won: ['tick', 'ok'], reply_sent: ['mails', ''], invite: ['team', ''], joined: ['team', 'ok'], book_sold: ['book', 'ok'], mail: ['mails', ''], guide: ['guide', ''], job: ['job', ''] };
 const pushCard = () => html`<div class="card push-card" id="push-card" data-tour="push"><div class="push-row"><span class="p-ic" aria-hidden="true">${ic('bell')}</span>
 <div class="push-txt"><h2>Phone notifications <span class="push-pill" data-push-state>Checking…</span></h2><p data-push-help>Checking this device…</p></div></div>
 <div class="btns"><button type="button" class="btn btn-primary" data-push-on hidden>Turn on notifications</button><button type="button" class="btn btn-outline btn-sm" data-push-test hidden>Send a test</button><button type="button" class="btn btn-outline btn-sm" data-push-off hidden>Turn off on this device</button></div></div>`;
@@ -153,8 +156,8 @@ function notifications({ user, items }) {
   const row = n => { const [i, tone] = NKIND[n.kind] || ['bell', '']; return html`<li class="${n.read_at ? '' : 'unread'}"><a class="${tone}" href="/admin/n/${n.id}"><span class="p-ic">${ic(i)}</span><b>${plain(n.title)}</b><time class="t" datetime="${n.created_at}">${span(mins(n.created_at))}</time><span class="s">${n.body}</span></a></li>`; };
   const part = (h, l) => l.length ? html`<h2 class="p-day">${h}</h2><ul class="p-rows notes">${l.map(row)}</ul>` : '';
   return shell({ title: 'Alerts', user, active: 'notes', body: html`
-<div class="p-ph"><div><h1 class="p-h">Alerts</h1><p class="p-sub">New people, hand-overs, payments and email problems.</p></div>${unread ? html`<form method="post" action="/admin/notifications/read-all"><button class="btn p-line" type="submit">Mark all as read</button></form>` : ''}</div>
-${pushCard()}${items.length ? html`${part('Today', items.filter(n => day(n.created_at) === today))}${part('Earlier', items.filter(n => day(n.created_at) !== today))}` : none('bell', 'No alerts yet.', 'New leads, hand-overs and email problems show up here.')}` });
+<div class="p-ph"><div><h1 class="p-h">Alerts</h1><p class="p-sub">${T.isHelper(user) ? 'News about the jobs you follow.' : 'New people, hand-overs, payments and email problems.'}</p></div>${unread ? html`<form method="post" action="/admin/notifications/read-all"><button class="btn p-line" type="submit">Mark all as read</button></form>` : ''}</div>
+${pushCard()}${items.length ? html`${part('Today', items.filter(n => day(n.created_at) === today))}${part('Earlier', items.filter(n => day(n.created_at) !== today))}` : none('bell', 'No alerts yet.', T.isHelper(user) ? 'News about your jobs shows up here.' : 'New leads, hand-overs and email problems show up here.')}` });
 }
 
 function assistantPage({ user, on, flash = '', error = '' }) {
@@ -310,7 +313,7 @@ function setup({ user }) {
 function more({ user }) {
   const own = T.isOwner(user), line = (href, i, t, d, n) => html`<li><a href="${href}"><span class="p-ic">${ic(i)}</span><span><b>${t}</b><small>${d}</small></span>${n ? html`<em class="p-n">${n > 99 ? '99+' : String(n)}</em>` : ''}</a></li>`;
   return shell({ title: 'More', user, active: 'more', body: html`<h1 class="p-h">More</h1>
-<ul class="p-menu">${line(own ? '/admin?view=all' : '/admin?q=', 'leads', 'Leads', own ? 'Everyone who wrote or called, from every form' : 'Everyone who is yours to look after')}${S.daily(user).filter(x => x[0] === 'apps').concat(S.rest(user)).map(([, href, i, t, d, n]) => line(href, i, t, d, n))}
+<ul class="p-menu">${line(own ? '/admin?view=all' : '/admin?q=', 'leads', 'Leads', own ? 'Everyone who wrote or called, from every form' : 'Everyone who is yours to look after')}${S.daily(user).filter(x => ['jobs', 'apps'].includes(x[0])).concat(S.rest(user)).map(([, href, i, t, d, n]) => line(href, i, t, d, n))}
 ${line('/admin/setup', 'ring', 'Get calls on my phone', 'It rings like a normal call')}${own ? line('/admin/billing', 'bank', 'Payment details', 'Shown on every invoice') : ''}</ul>
 <div class="p-end"><form method="post" action="/admin/logout"><button class="btn p-line">${ic('out')}Sign out</button></form></div>` });
 }

@@ -44,9 +44,14 @@ const signs = u => { const m = part('signing'); return !!(u && m && m.canSign &&
 const journey = u => require('../lib/journey').canOpen(u);
 const journeyN = u => (u && u.journey && u.journey.late) || 0;
 
+// Work with papers, payments and receipts (lib/jobs.js). A helper has these pages and nothing else.
+const jobs = u => require('../lib/jobs').canOpen(u);
+const JOBS = u => ['jobs', '/admin/jobs', 'job', 'Jobs', 'Papers, payments and receipts, step by step', (u && u.jobs) || 0];
+
 // Everything a person can open. Each line: key, address, icon, name, what it's for, how many wait.
-const daily = u => [
+const daily = u => T.isHelper(u) ? [JOBS(u)] : [
   ['mine', '/admin', 'today', 'Today'],
+  ...(jobs(u) ? [JOBS(u)] : []),
   ...(guides(u) ? [['guide', '/admin/guide', 'guide', 'Claude', 'Your role, your day and answers']] : []),
   ['all', T.isOwner(u) ? '/admin?view=all' : '/admin?q=', 'leads', 'Leads', 'Everyone who wrote or called'],
   ...(mails(u) ? [['mails', '/admin/mails', 'mails', 'Mails', 'Email and website messages', mailN(u)]] : []),
@@ -55,7 +60,7 @@ const daily = u => [
   ['phone', '/admin/phone', 'phone', 'Phone', 'Calls and voice messages'],
   ['quotes', '/admin/quotes', 'money', 'Money', 'Proposals and invoices']
 ];
-const rest = u => [
+const rest = u => T.isHelper(u) ? [['settings', '/admin/settings', 'gear', 'My settings', 'Alerts and password']] : [
   ...(T.isOwner(u) ? [['visitors', '/admin/visitors', 'eye', 'Visitors', 'Who looks at the site, and which pages']] : []),
   ...(books(u) ? [['books', '/admin/books', 'book', 'Books', 'Your Elvynix library: readers, links and sales']] : []),
   ['library', '/admin/library', 'folder', 'Library', 'Guides, documents and your duties'],
@@ -79,16 +84,17 @@ function shell({ title, body, user, active = '', hello = false, page = '', full 
 ${user ? html`<aside class="p-rail">${brand}<nav aria-label="Portal">${daily(user).map(item)}<a href="/admin/notifications" data-tour="alerts" ${active === 'notes' ? raw('aria-current="page"') : ''}>${ic('bell')}<span>Alerts</span><em class="p-n" data-unread ${user.unread ? '' : raw('hidden')}>${badge(user.unread)}</em></a><hr>${rest(user).map(item)}</nav>
 <div class="p-me"><i aria-hidden="true">${initials(user.name)}</i><span><b>${user.name}</b>${user.title ? html`<small>${user.title}</small>` : ''}</span><form method="post" action="/admin/logout"><button aria-label="Sign out" title="Sign out">${ic('out')}</button></form></div></aside>` : ''}
 <div class="p-col">${full ? '' : user ? topbar(user, active) : html`<div class="p-top">${brand}</div>`}
-<main id="main" class="${full ? 'p-full' : 'p-page'}">${user && page !== 'setup' && !full ? callBanner : ''}${body}</main></div>
+<main id="main" class="${full ? 'p-full' : 'p-page'}">${user && page !== 'setup' && !full && !T.isHelper(user) ? callBanner : ''}${body}</main></div>
 ${user ? html`<script>(function(){var c=[].slice.call(document.querySelectorAll('[data-unread]')),base=document.title,seen;try{seen=JSON.parse(localStorage.getItem('mj-seen')||'[]')}catch(e){seen=[]}
 function show(n){c.forEach(function(x){x.textContent=n>99?'99+':n;x.hidden=!n});document.title=(n?'('+n+') ':'')+base;}show(${raw(String(+user.unread || 0))});
 var since=Date.now()-5000;function tick(){fetch('/admin/notifications.json',{credentials:'same-origin'}).then(function(r){return r.ok?r.json():null}).then(function(d){if(!d)return;show(d.unread);
 if(window.Notification&&Notification.permission==='granted'&&!(function(){try{return localStorage.getItem('mj-push-on')}catch(e){}})()){d.latest.forEach(function(n){if(seen.indexOf(n.id)>-1)return;seen.push(n.id);if(Date.parse(n.created_at)<since)return;var x=new Notification(n.title,{body:n.body,tag:n.id,icon:'/favicon-96.png'});x.onclick=function(){window.focus();location.href='/admin/n/'+n.id;};});seen=seen.slice(-200);try{localStorage.setItem('mj-seen',JSON.stringify(seen))}catch(e){}}}).catch(function(){});}
 if(window.Notification&&Notification.permission==='granted'){fetch('/admin/notifications.json').then(function(r){return r.json()}).then(function(d){d.latest.forEach(function(n){if(seen.indexOf(n.id)<0)seen.push(n.id)});}).catch(function(){});}
 setInterval(tick,30000);document.addEventListener('visibilitychange',function(){if(!document.hidden)tick();});})();</script>
-<meta name="mj-rt" content="${require('../lib/security').sign({ rt: user.email, v: T.pwv(user), exp: Date.now() + 12 * 3600e3 })}">
+${T.isHelper(user) ? html`<script src="${asset('js/portal-look.js')}" defer></script><script src="${asset('js/portal-push.js')}" defer></script>
+<nav class="p-tabs three" aria-label="Portal shortcuts">${tab('jobs', '/admin/jobs', 'job', 'Jobs', 0, active === 'jobs')}${tab('notes', '/admin/notifications', 'bell', 'Alerts', user.unread, active === 'notes')}${tab('settings', '/admin/settings', 'gear', 'Settings', 0, active === 'settings')}</nav>` : html`<meta name="mj-rt" content="${require('../lib/security').sign({ rt: user.email, v: T.pwv(user), exp: Date.now() + 12 * 3600e3 })}">
 <script src="${asset('js/portal-look.js')}" defer></script><script src="${asset('js/portal-push.js')}" defer></script><script src="${asset('js/portal-tour.js')}" defer></script><script src="${asset('js/call-quality.js')}" defer></script><script src="${asset('js/portal-phone.js')}" defer></script>
-<nav class="p-tabs ${guides(user) ? 'six' : ''}" aria-label="Portal shortcuts">${tab('mine', '/admin', 'today', 'Today', 0, active === 'mine' || active === 'notes')}${guides(user) ? tab('guide', '/admin/guide', 'guide', 'Claude', 0, active === 'guide') : ''}${mails(user) ? tab('mails', '/admin/mails', 'mails', 'Mails', mailN(user), active === 'mails') : tab('all', '/admin?q=', 'leads', 'Leads', 0, active === 'all')}${tab('phone', '/admin/phone', 'phone', 'Phone', 0, active === 'phone')}${tab('quotes', '/admin/quotes', 'money', 'Money', 0, active === 'quotes')}${tab('more', '/admin/more', 'more', 'More', apps(user) ? +user.apps || 0 : 0, !['mine', 'notes', 'phone', 'quotes', 'mails', 'guide', ...(mails(user) ? [] : ['all'])].includes(active))}</nav>` : ''}
+<nav class="p-tabs ${guides(user) ? 'six' : ''}" aria-label="Portal shortcuts">${tab('mine', '/admin', 'today', 'Today', 0, active === 'mine' || active === 'notes')}${guides(user) ? tab('guide', '/admin/guide', 'guide', 'Claude', 0, active === 'guide') : ''}${mails(user) ? tab('mails', '/admin/mails', 'mails', 'Mails', mailN(user), active === 'mails') : tab('all', '/admin?q=', 'leads', 'Leads', 0, active === 'all')}${tab('phone', '/admin/phone', 'phone', 'Phone', 0, active === 'phone')}${tab('quotes', '/admin/quotes', 'money', 'Money', 0, active === 'quotes')}${tab('more', '/admin/more', 'more', 'More', (apps(user) ? +user.apps || 0 : 0) + (+user.jobs || 0), !['mine', 'notes', 'phone', 'quotes', 'mails', 'guide', ...(mails(user) ? [] : ['all'])].includes(active))}</nav>`}` : ''}
 </body></html>`;
 }
 
