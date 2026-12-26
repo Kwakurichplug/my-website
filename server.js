@@ -236,7 +236,7 @@ const cookieAttrs = `Path=/admin; HttpOnly; SameSite=Strict${PROD ? '; Secure' :
 const DEPLOYED_ON = new Date().toISOString().slice(0, 10);
 function sitemap() {
   const base = S.company.siteUrl;
-  const urls = ['/', '/services', ...S.services.map(s => '/services/' + s.slug), '/work', ...S.work.map(w => '/work/' + w.slug), '/industries', '/process', '/agencies', '/about', '/group', '/contact', ...(NY.PROMO.live ? [NY.PROMO.path] : []), '/start-a-project', '/careers', '/company-profile', ...(LIBRARY.configured() ? ['/library'] : []), '/locations', ...X.locations.map(l => '/locations/' + l.slug), '/blog', ...X.posts.map(b => '/blog/' + b.slug), ...(PROMO.upcomingEvents().length ? ['/events', ...PROMO.upcomingEvents().map(e => '/events/' + e.slug)] : []), '/privacy', '/terms', '/cookies'];
+  const urls = ['/', '/services', ...S.services.map(s => '/services/' + s.slug), '/work', ...S.work.map(w => '/work/' + w.slug), '/industries', '/process', '/agencies', '/about', '/group', '/contact', ...(NY.PROMO.live ? [NY.PROMO.path] : []), ...(require('./content/snapstudio').live ? ['/snapstudio'] : []), '/start-a-project', '/careers', '/company-profile', ...(LIBRARY.configured() ? ['/library'] : []), '/locations', ...X.locations.map(l => '/locations/' + l.slug), '/blog', ...X.posts.map(b => '/blog/' + b.slug), ...(PROMO.upcomingEvents().length ? ['/events', ...PROMO.upcomingEvents().map(e => '/events/' + e.slug)] : []), '/privacy', '/terms', '/cookies'];
   // Real change dates, not today's date on every request.
   // Pages change when we deploy, so use this release's start date (blog posts use their own dates).
   const SITE_UPDATED = DEPLOYED_ON;
@@ -403,6 +403,8 @@ async function handle(req, res) {
     if (p === NY.PROMO.path && (NY.PROMO.live || !PROD)) return sendHtml(req, res, NYV.newYearPage({ values: { utm_source: q.utm_source, utm_medium: q.utm_medium, utm_campaign: q.utm_campaign, package: NY.byId(q.package) ? q.package : '', design: NY.design(q.design) ? q.design : '' } }));
     // The guide for the pictures clients make themselves. Clients get the link; search engines leave it out.
     if (p === '/picture-guide') return sendHtml(req, res, require('./views/picture-guide').pictureGuide(), 200, { 'X-Robots-Tag': 'noindex' });
+    // Working with SnapStudio. Answers only when content/snapstudio.js says live (or on a developer's machine).
+    if (p === '/snapstudio' && (require('./content/snapstudio').live || !PROD)) return sendHtml(req, res, require('./views/snapstudio').snapStudioPage());
     // Hiring page for delivery drivers. It exists only when the hiring company's facts are all set and it has been opened (content/drive.js).
     if (p === DRV.PATH && DRV.live()) return sendHtml(req, res, require('./views/drive').drivePage({ open: await DRIVE.open(), src: str(q.utm_campaign || q.utm_source || q.from, 40).replace(/[^\w .-]/g, '') }));
     if (p === '/api/drive/key') return send(req, res, 200, JSON.stringify(DRIVE.key()), 'application/json', { 'Cache-Control': 'no-store' });
