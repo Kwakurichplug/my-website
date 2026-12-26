@@ -7,7 +7,7 @@ const { asset } = require('../lib/assets');
 const { waIcon } = require('./layout');
 const { DESIGNS } = require('../content/designs');
 const NY = require('../content/newyear');
-const { bg } = require('../lib/bg');
+const { bg, stamp } = require('../lib/bg');
 
 const PUB = path.join(__dirname, '..', 'public'), I = '/img/designs/';
 const has = f => fs.existsSync(path.join(PUB, f));
@@ -18,7 +18,7 @@ function dpic(name, { alt = '', sizes = '50vw', cls = '', eager = false } = {}) 
   return html`<img src="${base}${n}-${w[Math.min(1, w.length - 1)]}.webp" srcset="${w.map(x => `${base}${n}-${x}.webp ${x}w`).join(', ')}" sizes="${sizes}" alt="${alt}" width="${w[0]}" height="${w[0]}" ${raw(eager ? 'fetchpriority="high"' : 'loading="lazy"')} decoding="async"${raw(cls ? ` class="${cls}"` : '')}>`;
 }
 // One of the background photos used as a picture of its own (posts, film strip, sample albums).
-const shot = (name, { alt = '', sizes = '50vw' } = {}) => html`<img src="/img/bg/${name}-400.webp" srcset="/img/bg/${name}-400.webp 400w, /img/bg/${name}-800.webp 800w" sizes="${sizes}" alt="${alt}" width="400" height="548" loading="lazy" decoding="async">`;
+const shot = (name, { alt = '', sizes = '50vw' } = {}) => html`<img src="${stamp(`/img/bg/${name}-400.webp`)}" srcset="${stamp(`/img/bg/${name}-400.webp`)} 400w, ${stamp(`/img/bg/${name}-800.webp`)} 800w" sizes="${sizes}" alt="${alt}" width="400" height="548" loading="lazy" decoding="async">`;
 const cur = (g, c) => html`<span class="c-ghs">${NY.money('ghs', g)}</span><span class="c-sep"> or </span><span class="c-cad">${NY.money('cad', c)}</span>`;
 const bag = raw('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8zM9 8a3 3 0 016 0"/></svg>');
 

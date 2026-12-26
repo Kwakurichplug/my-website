@@ -9,7 +9,7 @@ for (const b of LIST) {
   }
   if (b.clip) for (const c of b.shape === 'tall' ? ['.mp4'] : ['.mp4', '-tall.mp4']) {
     const f = path.join(__dirname, '../public/img/bg', b.id + c); ok(fs.existsSync(f) && fs.statSync(f).size < 260e3, `${b.id}${c} is there and light`);
-    ok(String(bg(b.id)).includes(`/img/bg/${b.id}${c}"`) && !String(bg(b.id, { clip: false })).includes('.mp4'), `${b.id} asks for ${c}, and can stay still`);
+    ok(String(bg(b.id)).includes(`/img/bg/${b.id}${c}`) && !String(bg(b.id, { clip: false })).includes('.mp4'), `${b.id} asks for ${c}, and can stay still`);
   }
   ok(/^#[0-9a-f]{6}$/.test(b.wash) && /^(light|dark)$/.test(b.words) && b.what && b.suits, `${b.id} has its colours and words`);
   ok(!/undefined|\[object/.test(String(bg(b.id))), `${b.id} gives clean markup`);

@@ -168,6 +168,9 @@
 .d-hint{text-align:center;font-weight:600;font-size:14px}
 /* plant */
 .t-plant{--df:"D plant",Georgia,serif;--bg:#d6e6c3;--fg:#17361f;--bb:#17361f;--bf:#f3fae8;--pg:#f6faef;--ln:#d5e2c5;--hs:10.6;--hl:1.04;--ns:5;--c0:#c06a42;--c1:#cfcabf;--c2:#4a7fb0;--rd:28px;--sh:#e2eed3;--w1:.94;--w2:.82;--e1:40%;--e2:57%;--pb:-5}
+/* one clip moves the curtain and leaves for all three pots: it covers everything above the pot, and the pot comes from the photo of the colour chosen */
+.t-plant .x-pic .bg.moving{opacity:1;z-index:1}.t-plant .bg.moving video{-webkit-mask-image:linear-gradient(#000 73%,transparent 74.4%);mask-image:linear-gradient(#000 73%,transparent 74.4%)}
+.t-plant.play .bg.moving img{transition:opacity .7s}.t-plant:not([data-v="0"]) .bg.moving img{opacity:0}
 .dz.t-plant[data-v="1"]{--bg:#e6e1cf}.dz.t-plant[data-v="2"]{--bg:#cfe0ea}
 /* wheel */
 .t-wheel{--df:"D wheel",Arial,sans-serif;--dw:700;--bg:#17181c;--fg:#f6f6f2;--bb:#ffd21f;--bf:#17181c;--pg:#17181c;--ln:#383a42;--hs:13.4;--hl:.98;--ht:-.01em;--ns:5.4;--br:4px;--rd:4px;--sh:#26282e;--w1:.86;--w2:.74;--e1:36%;--e2:56%;--pb:2;--py:.68}
