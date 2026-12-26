@@ -17,7 +17,7 @@
 @view-transition{navigation:auto}
 
 /* ---------- the scene ---------- */
-.dz{container-type:inline-size;overflow:hidden;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,sans-serif;transition:background-color .7s;isolation:isolate}
+.dz{container-type:inline-size;overflow:hidden;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,sans-serif;isolation:isolate}
 .dx{--u:1cqw;position:relative;height:132cqw;overflow:hidden}
 .dz:not(.play) .dx *{animation-play-state:paused!important}
 .dx img{position:absolute;display:block;max-width:none}
@@ -31,9 +31,11 @@
 /* the photo and its wash: the photo is 3 wide and 4 tall, so it fills the scene on a phone and the right side on a computer */
 .x-pic{position:absolute;left:0;right:0;bottom:calc(var(--pb,0)*var(--u));aspect-ratio:800/1096;transform-origin:50% 72%;animation:d-drift 14s ease-in-out infinite alternate}
 @keyframes d-drift{to{transform:scale(1.06)}}
-.x-pic .bg{z-index:0;background:none;opacity:0;transition:opacity .7s}.x-pic .bg img{animation:none}
+.x-pic .bg{z-index:0;background:none;opacity:0}.x-pic .bg img{animation:none}
 [data-v="0"] .x-pic .bg:nth-child(1),[data-v="1"] .x-pic .bg:nth-child(2),[data-v="2"] .x-pic .bg:nth-child(3){opacity:1}
-.x-wash{position:absolute;inset:0;background:var(--bg);transition:background-color .7s;--m:linear-gradient(#000 var(--e0,0%),rgba(0,0,0,var(--w1,.96)) calc(var(--e0,0%) + 4%),rgba(0,0,0,var(--w2,.86)) var(--e1,38%),transparent var(--e2,66%));-webkit-mask-image:var(--m);mask-image:var(--m)}
+.x-wash{position:absolute;inset:0;background:var(--bg);--m:linear-gradient(#000 var(--e0,0%),rgba(0,0,0,var(--w1,.96)) calc(var(--e0,0%) + 4%),rgba(0,0,0,var(--w2,.86)) var(--e1,38%),transparent var(--e2,66%));-webkit-mask-image:var(--m);mask-image:var(--m)}
+/* colours fade into each other only once the scene is playing, so the first look is never half washed */
+.play .x-pic .bg{transition:opacity .7s}.dz.play,.play .x-wash{transition:background-color .7s}
 .x-dots{position:absolute;z-index:5;left:calc(5.5*var(--u));bottom:calc(5*var(--u));display:flex;gap:calc(1.6*var(--u))}
 .x-dots span,.x-dots button{display:flex;align-items:center;gap:6px;background:none;border:0;padding:0;color:inherit;font:600 13px/1 Inter,sans-serif;cursor:pointer}
 .x-dots button{min-height:44px;gap:11px;padding:0 13px 0 11px;border-radius:99px;background:var(--dotb,rgba(255,255,255,.55));color:var(--dotf,#1b1714)}
