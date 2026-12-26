@@ -13,7 +13,7 @@
       e.target.classList.toggle('play', e.isIntersecting);
       if (e.isIntersecting) live.add(e.target); else live.delete(e.target);
     }), { rootMargin: '80px 0px' });
-    $$('.dz').forEach(z => io.observe(z));
+    $$('.dz,.d-turn').forEach(z => io.observe(z));
     let n = 0;
     setInterval(() => {
       if (document.hidden) return;
@@ -31,7 +31,7 @@
     let f = 0, x0 = null, f0 = 0, held = false;
     const show = () => { const k = ((Math.round(f) % 24) + 24) % 24; t.style.setProperty('--c', k % 6); t.style.setProperty('--r', Math.floor(k / 6)); };
     show();
-    const z = t.closest('.dz');
+    const z = t.closest('.d-turn');
     if (!still) setInterval(() => { if (!held && x0 === null && live.has(z) && !document.hidden) { f += 1; show(); } }, 170);
     if (!t.hasAttribute('data-turn')) return;
     t.addEventListener('pointerdown', e => { x0 = e.clientX; f0 = f; held = true; t.setPointerCapture(e.pointerId); });

@@ -8,7 +8,7 @@ const { page, waLink, waIcon } = require('./layout');
 const { COUNTRIES } = require('./forms');
 const { company, work } = require('../content/site');
 const { GROUPS, designById } = require('../content/designs');
-const { scene, dpic, ready } = require('./designs');
+const { scene, shot, ready } = require('./designs');
 const fs = require('fs'), path = require('path');
 
 const I = '/img/newyear/';
@@ -185,7 +185,7 @@ function wall() {
 </section>`;
 }
 
-const POSTS = [['cake-2', 'pc', 'Someone you love has a birthday this month.', 'Monday'], ['sandal-0', 'ps', 'New straps, three colours. Which one is you?', 'Wednesday'], ['bowl-0', 'pb', 'Hot at twelve. Send us your number of plates by nine.', 'Friday'], ['cloth-0', 'pt', 'Harvest blocks are back on the table.', 'Monday'], ['plant-0', 'pp', 'It only needs a window and one drink a week.', 'Wednesday'], ['phones-0', 'pv', 'Forty hours on one charge. Take the long bus.', 'Friday']];
+const POSTS = [['cake-0', 'Someone you love has a birthday this month.', 'Monday'], ['sandal-0', 'New straps, three colours. Which one is you?', 'Wednesday'], ['bowl-0', 'Hot at twelve. Send us your number of plates by nine.', 'Friday'], ['cloth-0', 'Harvest blocks are back on the table.', 'Monday'], ['plant-0', 'It only needs a window and one drink a week.', 'Wednesday'], ['phones-0', 'Forty hours on one charge. Take the long bus.', 'Friday']];
 
 function newYearPage({ now = Date.now(), values = {}, errors = null } = {}) {
   const P = NY.PROMO, season = NY.inSeason(now), last = NY.day(P.lastDay), [od, ww, fh] = P.packages;
@@ -274,7 +274,7 @@ ${wall()}
   <div class="wrap">
     <div class="stack"><h2 id="posts-h">Your posts, done for you</h2>
     <p class="lead">${P.postsPerMonth} a month in Warm Welcome and Full House. We write them, design them and post them on your pages. You just say yes.</p></div>
-    <ul class="posts" tabindex="0" aria-label="Sample posts">${POSTS.filter(([k]) => there(`${k}-480.webp`)).map(([k, c, t, d]) => html`<li><figure><div class="post-pic ${c}">${dpic(k, { alt: '', sizes: '(min-width:900px) 360px, 62vw' })}</div><figcaption><b data-shop>Your Business</b>${t}</figcaption></figure><p>${d}</p></li>`)}</ul>
+    <ul class="posts" tabindex="0" aria-label="Sample posts">${POSTS.map(([k, t, d]) => html`<li><figure><div class="post-pic">${shot(k, { sizes: '(min-width:900px) 360px, 62vw' })}</div><figcaption><b data-shop>Your Business</b>${t}</figcaption></figure><p>${d}</p></li>`)}</ul>
   </div>
 </section>
 
@@ -336,7 +336,7 @@ ${demo()}
     title: season ? `Your website ready in ${P.openDays} days, ${P.percent}% off | Maple Journey` : `Your website ready in ${P.openDays} days | Maple Journey`,
     description: `A website, quality pictures and marketing for your business, in one package for one full year.${season ? ` ${P.percent}% off until ${NY.day(P.lastDay, { month: 'long', day: 'numeric' })}.` : ''} From ${NY.money('ghs', NY.priceOf(od, 'ghs', now))} or ${NY.money('cad', NY.priceOf(od, 'cad', now))}.`,
     path: P.path, cta: false, noindex: !P.live, ogImage: I + 'share.jpg',
-    head: html`<link rel="preload" href="/fonts/montserrat-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${asset('css/designs.css')}"><link rel="stylesheet" href="${asset('css/newyear.css')}"><script src="${asset('js/designs.js')}" defer></script><script src="${asset('js/newyear.js')}" defer></script>`,
+    head: html`<link rel="preload" href="/fonts/montserrat-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${asset('css/bg.css')}"><link rel="stylesheet" href="${asset('css/designs.css')}"><link rel="stylesheet" href="${asset('css/newyear.css')}"><script src="${asset('js/designs.js')}" defer></script><script src="${asset('js/newyear.js')}" defer></script>`,
     body
   });
 }

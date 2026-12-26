@@ -82,6 +82,7 @@ const DESIGNS = [
     fits: 'warm-welcome', fullAdds: 'made-to-measure orders and deposits online',
     h: 'Sit down. Stay a while.', s: 'Solid wood, made to order.', b: 'See the chair',
     sections: [
+      { t: 'turn', h: 'Walk around it', p: 'Drag the chair to turn it.' },
       { t: 'facts', h: 'Made to last', items: [['Wood', 'solid, oiled by hand'], ['Seat', 'deep, with wool cloth'], ['Time', 'made in three weeks']] },
       { t: 'grid', h: 'In the workshop', items: [['chair-0', 'The Ember chair', 2400, 640], ['old:basket', 'Rope basket', 120, 38], ['old:mug', 'Clay mugs, pair', 95, 32]] }] },
 

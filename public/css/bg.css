@@ -1,0 +1,18 @@
+/* A photo behind words, the same way on every site we build.
+   <section class="bg-on" style="color:..."><span class="bg" data-words="auto" style="--bg-wash:#efece8;--bg-focus:60% 60%"><img ...></span> words </section>
+   data-words: where the words sit. auto = top on a phone, left on a computer. Also top, left, bottom, all, none. */
+.bg-on{position:relative;isolation:isolate;overflow:hidden}
+.bg{position:absolute;inset:0;z-index:-1;overflow:hidden;background:var(--bg-wash)}
+.bg img,.bg video{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:var(--bg-focus,50% 70%);transform-origin:var(--bg-focus,50% 70%);animation:bg-drift 22s ease-in-out infinite alternate;animation-play-state:paused}
+.bg.on img,.bg.on video{animation-play-state:running}
+.bg video{opacity:0;transition:opacity .8s}.bg video.ready{opacity:1}
+@keyframes bg-drift{to{transform:scale(1.07)}}
+/* The wash: the photo's own colour, strong behind the words and gone before the product */
+.bg:after{content:"";position:absolute;inset:0;background:var(--bg-wash);-webkit-mask-image:var(--bg-m,var(--bg-top));mask-image:var(--bg-m,var(--bg-top));--bg-top:linear-gradient(#000e 0,#000c 38%,transparent 68%)}
+.bg[data-words=left]:after{--bg-m:linear-gradient(90deg,#000e 0,#000c 34%,transparent 64%)}
+.bg[data-words=bottom]:after{--bg-m:linear-gradient(0deg,#000e 0,#000c 34%,transparent 64%)}
+.bg[data-words=all]:after{--bg-m:linear-gradient(#000c,#000c)}
+.bg[data-words=none]:after{display:none}
+@media(min-width:720px){.bg[data-words=auto]:after{--bg-m:linear-gradient(90deg,#000e 0,#000c 34%,transparent 64%)}}
+@supports not ((-webkit-mask-image:linear-gradient(#000,#000)) or (mask-image:linear-gradient(#000,#000))){.bg:after{opacity:.72}}
+@media(prefers-reduced-motion:reduce){.bg img,.bg video{animation:none!important}.bg video{display:none}}
