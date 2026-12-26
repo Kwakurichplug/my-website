@@ -31,7 +31,7 @@ const PUBLIC = path.join(__dirname, 'public');
 const store = createStore();
 
 // ---------- helpers ----------
-const MIME = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.pdf': 'application/pdf', '.woff2': 'font/woff2', '.webp': 'image/webp', '.wav': 'audio/wav', '.mp3': 'audio/mpeg' };
+const MIME = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.pdf': 'application/pdf', '.woff2': 'font/woff2', '.webp': 'image/webp', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4' };
 
 const CSP = ["default-src 'self'", "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com", "style-src 'self' 'unsafe-inline'", "font-src 'self'", "img-src 'self' data: https://www.google-analytics.com https://www.googletagmanager.com", "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com", "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'"].join('; ');
 
@@ -122,6 +122,16 @@ function serveStatic(req, res, pathname) {
   if (!e && st.size <= 8 * 1024 * 1024 && fileCacheBytes + st.size < FILE_CACHE_MAX) {
     e = { ...packBody(fs.readFileSync(file), type), mtime: st.mtimeMs }; e.size = e.buf.length + (e.br ? e.br.length : 0) + (e.gz ? e.gz.length : 0);
     fileCache.set(file, e); fileCacheBytes += e.size;
+  }
+  // iPhones ask for a video in pieces and won't play it without them.
+  if (e && ext === '.mp4') {
+    const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || ''), n = e.buf.length, h = { 'Content-Type': type, 'Cache-Control': cc, 'Accept-Ranges': 'bytes', ETag: e.etag };
+    if (m && (m[1] || m[2])) {
+      const a = m[1] ? Number(m[1]) : Math.max(0, n - Number(m[2])), b = m[1] && m[2] ? Math.min(Number(m[2]), n - 1) : n - 1;
+      if (a > b || a >= n) { res.writeHead(416, baseHeaders({ ...h, 'Content-Range': `bytes */${n}` })); res.end(); return true; }
+      res.writeHead(206, baseHeaders({ ...h, 'Content-Range': `bytes ${a}-${b}/${n}`, 'Content-Length': b - a + 1 })); res.end(req.method === 'HEAD' ? undefined : e.buf.subarray(a, b + 1)); return true;
+    }
+    sendPacked(req, res, e, { 'Cache-Control': cc, 'Accept-Ranges': 'bytes' }); return true;
   }
   if (e) { sendPacked(req, res, e, { 'Cache-Control': cc, ...(pathname === '/docs/picture-guide.pdf' ? { 'X-Robots-Tag': 'noindex' } : {}) }); return true; }
   // Big files (PDFs, videos) stream from disk instead of filling memory.

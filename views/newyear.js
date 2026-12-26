@@ -336,7 +336,7 @@ ${demo()}
     title: season ? `Your website ready in ${P.openDays} days, ${P.percent}% off | Maple Journey` : `Your website ready in ${P.openDays} days | Maple Journey`,
     description: `A website, quality pictures and marketing for your business, in one package for one full year.${season ? ` ${P.percent}% off until ${NY.day(P.lastDay, { month: 'long', day: 'numeric' })}.` : ''} From ${NY.money('ghs', NY.priceOf(od, 'ghs', now))} or ${NY.money('cad', NY.priceOf(od, 'cad', now))}.`,
     path: P.path, cta: false, noindex: !P.live, ogImage: I + 'share.jpg',
-    head: html`<link rel="preload" href="/fonts/montserrat-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${asset('css/bg.css')}"><link rel="stylesheet" href="${asset('css/designs.css')}"><link rel="stylesheet" href="${asset('css/newyear.css')}"><script src="${asset('js/designs.js')}" defer></script><script src="${asset('js/newyear.js')}" defer></script>`,
+    head: html`<link rel="preload" href="/fonts/montserrat-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${asset('css/bg.css')}"><link rel="stylesheet" href="${asset('css/designs.css')}"><link rel="stylesheet" href="${asset('css/newyear.css')}"><script src="${asset('js/bg.js')}" defer></script><script src="${asset('js/designs.js')}" defer></script><script src="${asset('js/newyear.js')}" defer></script>`,
     body
   });
 }

@@ -31,7 +31,7 @@
 /* the photo and its wash: the photo is 3 wide and 4 tall, so it fills the scene on a phone and the right side on a computer */
 .x-pic{position:absolute;left:0;right:0;bottom:calc(var(--pb,0)*var(--u));aspect-ratio:800/1096;transform-origin:50% 72%;animation:d-drift 14s ease-in-out infinite alternate}
 @keyframes d-drift{to{transform:scale(1.06)}}
-.x-pic .bg{z-index:0;background:none;opacity:0}.x-pic .bg img{animation:none}
+.x-pic .bg{z-index:0;background:none;opacity:0}.x-pic .bg img,.x-pic .bg video{animation:none}
 [data-v="0"] .x-pic .bg:nth-child(1),[data-v="1"] .x-pic .bg:nth-child(2),[data-v="2"] .x-pic .bg:nth-child(3){opacity:1}
 .x-wash{position:absolute;inset:0;background:var(--bg);--m:linear-gradient(#000 var(--e0,0%),rgba(0,0,0,var(--w1,.96)) calc(var(--e0,0%) + 4%),rgba(0,0,0,var(--w2,.86)) var(--e1,38%),transparent var(--e2,66%));-webkit-mask-image:var(--m);mask-image:var(--m)}
 /* colours fade into each other only once the scene is playing, so the first look is never half washed */
@@ -135,6 +135,8 @@
 .t-bowl{--df:"D bowl",Impact,sans-serif;--bg:#f4a51c;--fg:#2a1405;--bb:#1f4a2a;--bf:#fff6dc;--pg:#fff6e0;--ln:#ecd3a0;--hs:16;--hl:.94;--ns:4.7;--br:10px;--rd:14px;--sh:#fbe0a6;--pb:-4;--w2:.9;--e1:38%;--e2:54%}
 .t-bowl .x-h{text-transform:uppercase}
 .t-bowl .x-steam{position:absolute;z-index:3;left:32%;width:34%;top:28%;height:24%}
+/* the moving photo has its own steam */
+.t-bowl .bg.moving~.x-steam{opacity:0;transition:opacity .8s}
 .t-bowl .x-steam i{position:absolute;bottom:0;width:26%;height:80%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.55),transparent);animation:d-steam 4.6s ease-out infinite}
 .t-bowl .x-steam i:nth-child(2){left:36%;animation-delay:-1.5s}.t-bowl .x-steam i:nth-child(3){left:70%;animation-delay:-3s}
 @keyframes d-steam{0%{transform:translateY(35%) scale(.6,.5);opacity:0}30%{opacity:.9}100%{transform:translateY(-45%) translateX(14%) scale(1.5,1.15);opacity:0}}

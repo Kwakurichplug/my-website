@@ -100,7 +100,7 @@ ${scene(d, { live: true })}
   <p class="mj-btns"><a class="mj-go" href="${book}">I like this one</a><a class="mj-next" href="${NY.PROMO.path}/designs/${next.id}">Next: ${next.kind.toLowerCase()}</a></p>
 </div></aside>
 </main>
-<script src="${asset('js/designs.js')}" defer></script>
+<script src="${asset('js/bg.js')}" defer></script><script src="${asset('js/designs.js')}" defer></script>
 </body></html>`;
 }
 

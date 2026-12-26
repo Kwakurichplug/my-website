@@ -2,6 +2,7 @@
 const SOC = require('../lib/social');
 const { html } = require('../lib/html');
 const { page, waLink } = require('./layout');
+const { bg, ink } = require('../lib/bg'), { asset } = require('../lib/assets');
 const PROMO = require('../content/promos');
 const { company, services } = require('../content/site');
 
@@ -117,7 +118,7 @@ function startProject({ values = {}, errors = null, query = {} } = {}) {
 function contact({ values = {}, errors = null, sent = false } = {}) {
   const v = values;
   const body = html`
-<section class="page-hero"><div class="wrap"><h1>Contact us</h1><p class="lead">Questions, partnerships or a quick hello. We read every message.</p></div></section>
+<section class="page-hero bg-on bg-top" style="color:${ink('table-window')}">${bg('table-window', { words: 'low', focus: '60% 36%', eager: true })}<div class="wrap"><h1>Contact us</h1><p class="lead">Questions, partnerships or a quick hello. We read every message.</p></div></section>
 <section class="band"><div class="wrap form-layout">
   <div>
     ${sent ? html`<p class="notice" role="status">Thanks, your message is in. We'll reply soon.</p>` : html`
@@ -143,7 +144,7 @@ function contact({ values = {}, errors = null, sent = false } = {}) {
     <a class="btn btn-primary" href="/start-a-project">Have a project? Start here</a>
   </aside>
 </div></section>`;
-  return page({ title: 'Contact Maple Journey Technologies', description: 'Get in touch with Maple Journey Technologies. Send us a message or start a project.', path: '/contact', body , schema: [{ '@context': 'https://schema.org', '@type': 'ContactPage', name: 'Contact Maple Journey Technologies', url: require('../content/site').company.siteUrl + '/contact' }] });
+  return page({ title: 'Contact Maple Journey Technologies', description: 'Get in touch with Maple Journey Technologies. Send us a message or start a project.', path: '/contact', body, head: html`<link rel="stylesheet" href="${asset('css/bg.css')}"><script src="${asset('js/bg.js')}" defer></script>`, schema: [{ '@context': 'https://schema.org', '@type': 'ContactPage', name: 'Contact Maple Journey Technologies', url: require('../content/site').company.siteUrl + '/contact' }] });
 }
 
 const fs = require('fs');
