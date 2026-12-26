@@ -6,7 +6,7 @@
 const NY = require('./newyear');
 module.exports = {
   path: '/snapstudio',
-  live: false,
+  live: true, // the owner said go on Dec 26, 2026
   join: require('./picture-guide').join,
   count: NY.PROMO.ownPictures,
   video: '/img/snapstudio/collab.mp4',
