@@ -1404,7 +1404,7 @@ async function sendInvite(person, to, opts = {}) {
 // INVITE_SEND="login→personal@email;…": send each person their link once (remembered in settings).
 async function sendStartupInvites() {
   const sent = { ...(T.settings().invites_sent || {}) }; let changed = false;
-  for (const pair of String(process.env.INVITE_SEND || '').split(';')) {
+  for (const pair of T.invitePairs()) {
     const [login, to] = pair.split(/\s*(?:->|→|>)\s*/).map(x => String(x || '').trim().toLowerCase());
     const person = T.byEmail(login);
     if (!person || !to || sent[login + '>' + to]) continue;
