@@ -28,5 +28,7 @@
   });
   // The page itself comes first, the clips after it.
   if (document.readyState === 'complete') start(); else addEventListener('load', start, { once: true });
+  // Turned phone or resized window: take the clip that fits the new shape.
+  phone.addEventListener?.('change', () => all.forEach(b => { const v = b.dataset.clipTall && b.querySelector('video'); if (v) { v.remove(); b.classList.remove('moving'); run(b); } }));
   document.addEventListener('visibilitychange', () => all.forEach(run));
 })();
