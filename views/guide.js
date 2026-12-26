@@ -19,22 +19,26 @@ const mini = (pct, label) => html`<span class="g-mini" style="--p:${String(Math.
 // What the owner sees of a person's day. The same sentence stands on both sides, so nobody is watched without knowing.
 const SEEN = boss => `${boss} sees when you start and finish, your total without breaks, and the days you mark as off. ${boss} doesn’t see which parts you tick, or what you ask me, unless you send the question to ${boss}.`;
 
+// A line nobody but Claude has said so far carries this mark until the owner keeps or changes it.
+const idea = x => x && x.s === 'me' ? html` <small class="g-idea">Suggestion</small>` : '';
+const legend = (r, boss) => G.open(r).length ? html`<p class="hint g-legend">“Suggestion” marks an idea of mine. ${boss} hasn’t confirmed it yet.</p>` : '';
+
 // ---------- the role ----------
 const focusOf = (r, wd) => r.week && r.week[wd] && r.week[wd].t;
 function roleBody(r, edit = '') {
   const ch = k => edit ? html`<a class="g-ch" href="${edit}#${k}">Change</a>` : '';
-  const sec = (k, h, l, cls = '') => l && l.length ? html`<section class="${cls}"><h3>${h}${ch(k)}</h3><ul>${l.map(x => html`<li>${x.t}</li>`)}</ul></section>` : '';
+  const sec = (k, h, l, cls = '') => l && l.length ? html`<section class="${cls}"><h3>${h}${ch(k)}</h3><ul>${l.map(x => html`<li>${x.t}${idea(x)}</li>`)}</ul></section>` : '';
   return html`<div class="g-role-in">${sec('owns', 'You look after', r.owns)}${sec('decides', 'You decide', r.decides)}
-${r.passes && r.passes.length ? html`<section class="g-pass"><h3>Hand it over${ch('passes')}</h3><ul>${r.passes.map(x => { const p = personOf(x.to); return html`<li><span>${x.t}</span>${x.to ? html`<b>to ${p ? first(p.name) : cap(x.to)}</b>` : ''}</li>`; })}</ul></section>` : ''}
+${r.passes && r.passes.length ? html`<section class="g-pass"><h3>Hand it over${ch('passes')}</h3><ul>${r.passes.map(x => { const p = personOf(x.to); return html`<li><span>${x.t}${idea(x)}</span>${x.to ? html`<b>to ${p ? first(p.name) : cap(x.to)}</b>` : ''}</li>`; })}</ul></section>` : ''}
 ${sec('good', 'A good day looks like this', r.good, 'g-good')}
-${r.grows && r.grows.t ? html`<section class="g-grow"><h3>How you help Maple Journey grow${ch('grows')}</h3><p>${r.grows.t}</p></section>` : ''}</div>`;
+${r.grows && r.grows.t ? html`<section class="g-grow"><h3>How you help Maple Journey grow${ch('grows')}</h3><p>${r.grows.t}${idea(r.grows)}</p></section>` : ''}</div>`;
 }
 const noteCard = (notes, z) => notes.length ? html`<section class="g-note">${notes.map(n => html`<blockquote><p>${n.text}</p><footer>${av((T.owner() || {}).name || '')}<span><b>${bossName()}</b>wrote this ${ago(n.at, z)}</span></footer></blockquote>`)}</section>` : '';
-const focusLine = (r, wd) => { const f = focusOf(r, wd); return f ? html`<p class="g-today"><b>${G.DAYS[wd]}</b><span>${f}</span></p>` : ''; };
+const focusLine = (r, wd) => { const f = focusOf(r, wd); return f ? html`<p class="g-today"><b>${G.DAYS[wd]}</b><span>${f}${idea(r.week[wd])}</span></p>` : ''; };
 // main: before the day starts it is the big card. Afterwards it stands folded above the day.
 function roleCard(r, { open, main, wd, hello, note, edit }) {
   return html`<article class="${main ? 'p-focus g-role' : 'g-role g-side'}" id="role">${hello ? html`<p class="g-hello">${ic('guide')}<span>${hello}</span></p>` : ''}<p class="g-eye">${main ? 'What you’re here for' : r.title}${edit ? html`<a class="g-ch" href="${edit}#purpose">Change</a>` : ''}</p><h2>${r.purpose || r.title}</h2>
-${main ? html`${note || ''}${focusLine(r, wd)}` : ''}${open ? roleBody(r, edit) : html`<details class="g-more"><summary><span class="a">See your whole role</span><span class="b">Your whole role</span></summary>${roleBody(r)}</details>`}</article>`;
+${main ? html`${note || ''}${focusLine(r, wd)}` : ''}${open ? html`${legend(r, bossName())}${roleBody(r, edit)}` : html`<details class="g-more"><summary><span class="a">See your whole role</span><span class="b">Your whole role</span></summary>${roleBody(r)}</details>`}</article>`;
 }
 
 // ---------- the top ----------
@@ -63,7 +67,7 @@ function now({ b, live, user, until, all, no }) {
   const l = b.live && live[b.live], n = l ? l.n : 0;
   const line = n ? html`<p class="g-live hot">${l.text}</p>` : b.quiet ? html`<p class="g-live">${b.quiet}</p>` : '';
   const f = (v, t, cls) => html`<form method="post" action="/admin/guide/part"><input type="hidden" name="id" value="${b.id}"><button class="${cls}" name="do" value="${v}">${t}</button></form>`;
-  return html`<article class="p-focus g-now" id="now"><header><p class="g-eye">Now, part ${String(no)} of ${String(all)}</p>${until ? html`<p class="g-until">Until about ${until}</p>` : ''}</header>
+  return html`<article class="p-focus g-now" id="now"><header><p class="g-eye">Now, part ${String(no)} of ${String(all)}${idea(b)}</p>${until ? html`<p class="g-until">Until about ${until}</p>` : ''}</header>
 <h2>${b.name}</h2>${b.why ? html`<p class="g-why">${b.why}</p>` : ''}${line}${rowsOf(l)}
 ${b.steps && b.steps.length ? html`<details class="g-how" ${n ? '' : raw('open')}><summary>Show me how</summary>${steps(b)}${guideLink(b)}</details>` : ''}
 <div class="g-acts">${goBtn(b, user)}${b.last ? html`<a class="btn ${b.open && G.place(b.open, user) ? 'p-line' : 'p-main'}" href="/admin/guide?close=1#close">Finish my day</a>` : f('done', 'Done, what’s next?', 'btn p-line')}</div>
@@ -78,22 +82,20 @@ function pause({ b, on, z }) {
 const card = (eye, h, p, acts = '') => html`<article class="p-focus g-now" id="now"><p class="g-eye">${eye}</p><h2>${h}</h2><p class="g-why">${p}</p>${acts}</article>`;
 
 // ---------- the day ----------
-function plan({ r, parts, nowId, times, live, user, st, isPre, wd, main, over, full, edit, own, boss }) {
+function plan({ r, told, parts, nowId, times, live, user, st, isPre, wd, main, over, full, edit, own, boss }) {
   const l = r.day || [], w = l.filter(b => !G.isBreak(b)), done = w.filter(b => String(parts[b.id] || '').startsWith('done')).length, total = G.work(r), brk = G.rest(r), run = st === 'on' || st === 'break';
   const count = st === 'done' || st === 'off' ? '' : run ? `${done} of ${w.length} done` : total ? `${G.hm(total)}${brk ? `, plus ${G.hm(brk)} of breaks` : ''}` : '';
-  return html`<section class="p-sec g-plan" id="day"><h2>Your day${edit ? html`<a href="${edit}#dayparts">Change</a>` : count ? html`<small>${count}</small>` : ''}</h2>${main && run ? focusLine(r, wd) : ''}
+  return html`<section class="p-sec g-plan" id="day"><h2>Your day${edit ? html`<a href="${edit}#dayparts">Change</a>` : count ? html`<small>${count}</small>` : ''}</h2>${told ? '' : legend(r, boss)}${main && run ? focusLine(r, wd) : ''}
 ${over ? html`<form method="post" action="/admin/guide/part" class="g-over"><p>That’s about ${G.hm(over.min)} more than today has room for.${over.b ? '' : ' Someone is waiting in every part, so choose what can wait.'}</p>${over.b ? html`<input type="hidden" name="id" value="${over.b.id}"><button name="do" value="skip">Move “${over.b.name}” to tomorrow</button>` : ''}</form>` : ''}
 <ol class="g-day">${l.map((b, i) => { const s = String(parts[b.id] || ''), did = s.startsWith('done'), skip = s.startsWith('skip'), on = b.id === nowId, x = b.live && live[b.live], third = i / Math.max(1, l.length), wait = !did && !skip && !on && (full || st === 'done');
     const cls = [G.isBreak(b) ? 'brk' : '', did ? 'did' : '', skip ? 'skip' : '', on ? 'on' : '', third < .334 ? 'c1' : third < .667 ? 'c2' : 'c3'].filter(Boolean).join(' '), time = times[b.id] || (b.mins && !run && st !== 'done' ? G.hm(b.mins) : '');
     if (G.isBreak(b)) return html`<li class="${cls}"><p><i aria-hidden="true"></i><b>${b.name}</b><span class="t">${did ? 'Done' : skip || wait ? '' : time}</span></p></li>`;
-    return html`<li class="${cls}" ${on ? raw('aria-current="step"') : ''}><details><summary><i aria-hidden="true">${did ? ic('tick') : ''}</i><b>${b.name}</b><span class="t">${did ? 'Done' : skip ? 'Tomorrow' : wait ? 'Can wait' : time}</span>${x && x.n && !did && !skip && !wait ? html`<em class="p-n"><span aria-hidden="true">${x.n > 99 ? '99+' : String(x.n)}</span><span class="sr-only">${x.text}</span></em>` : ''}</summary><div>${b.why ? html`<p>${b.why}</p>` : ''}${steps(b)}<p class="g-foot">${b.mins ? html`<span>About ${G.hm(b.mins)}</span>` : ''}${(p => p ? html`<a href="${p.href}">${p.text}</a>` : '')(G.place(b.open, user))}${b.guide && G.guideDoc(b.guide) ? html`<a href="/admin/library/${b.guide}">${G.guideDoc(b.guide).title}</a>` : ''}</p>
+    return html`<li class="${cls}" ${on ? raw('aria-current="step"') : ''}><details><summary><i aria-hidden="true">${did ? ic('tick') : ''}</i><b>${b.name}${idea(b)}</b><span class="t">${did ? 'Done' : skip ? 'Tomorrow' : wait ? 'Can wait' : time}</span>${x && x.n && !did && !skip && !wait ? html`<em class="p-n"><span aria-hidden="true">${x.n > 99 ? '99+' : String(x.n)}</span><span class="sr-only">${x.text}</span></em>` : ''}</summary><div>${b.why ? html`<p>${b.why}</p>` : ''}${steps(b)}<p class="g-foot">${b.mins ? html`<span>About ${G.hm(b.mins)}</span>` : ''}${(p => p ? html`<a href="${p.href}">${p.text}</a>` : '')(G.place(b.open, user))}${b.guide && G.guideDoc(b.guide) ? html`<a href="/admin/library/${b.guide}">${G.guideDoc(b.guide).title}</a>` : ''}</p>
 ${isPre || !run || on ? '' : b.last ? html`<p class="g-foot"><a href="/admin/guide?close=1#close">Finish my day</a></p>` : html`<form method="post" action="/admin/guide/part"><input type="hidden" name="id" value="${b.id}">${did || skip ? html`<button name="do" value="undo">Put it back</button>` : html`<button name="do" value="done">Mark it done</button><button name="do" value="skip">Move to tomorrow</button>`}</form>`}</div></details></li>`; })}</ol>${st === 'new' && !isPre ? startForm(own, boss, 'g-again') : ''}</section>`;
 }
 
 // ---------- questions ----------
-const CHIPS = ['I have too much today', 'Someone asks how much it costs', 'They stopped replying'];
-function askBox({ r, live, boss, isPre, answers, waiting, own }) {
-  const asks = r.asks && r.asks.length ? r.asks : CHIPS;
+function askBox({ asks = [], live, boss, isPre, waiting, own }) {
   return html`<section class="g-ask" id="ask"><h2>Ask Claude</h2><p class="hint">${live ? html`I’m an AI helper, so check anything that matters. Write “a customer” instead of a name. I take out the names I know before your question leaves the portal.` : html`I answer from the Library and from what ${own ? 'you’ve' : boss + ' has'} already answered.`}</p>
 <div class="g-talk" aria-live="polite"></div>
 <form class="g-q" data-ask data-boss="${own ? '' : boss}" ${isPre ? raw('data-off') : ''}><label class="sr-only" for="g-q">Your question</label><textarea id="g-q" name="q" rows="2" maxlength="600" placeholder="What do I do when a client wants it faster?" ${isPre ? raw('disabled') : ''}></textarea><button class="btn p-main" aria-label="Ask" ${isPre ? raw('disabled') : ''}>${ic('go')}</button></form>
@@ -111,8 +113,10 @@ function week({ days, today, rules, boss, own }) {
 
 // ---------- the page ----------
 function page(o) {
-  const { user, person, r, d, z, live, rules, pre, today, days, first: firstTime, close, forgot, notes, later, moved, flash, error, answers, waiting, on } = o, st = forgot && o.st === 'new' ? 'forgot' : o.st;
-  const run = st === 'on' || st === 'break', wd = G.weekday(d && d.day && run ? d.day : today), parts = (d && d.parts) || {}, l = r.day || [], w = l.filter(b => !G.isBreak(b)), boss = bossName(), own = T.isMain(person), edit = pre ? '/admin/guide/role?who=' + person.id : '';
+  // The owner checks suggestions on the editing page. Everyone else sees them marked where they stand.
+  const own = T.isMain(o.person), r = own ? G.settle(o.r) : o.r;
+  const { user, person, d, z, live, rules, pre, today, days, first: firstTime, close, forgot, notes, later, moved, flash, error, answers, waiting, on } = o, st = forgot && o.st === 'new' ? 'forgot' : o.st;
+  const run = st === 'on' || st === 'break', wd = G.weekday(d && d.day && run ? d.day : today), parts = (d && d.parts) || {}, l = r.day || [], w = l.filter(b => !G.isBreak(b)), boss = bossName(), edit = pre ? '/admin/guide/role?who=' + person.id : '';
   const left = l.filter(b => !parts[b.id]), brk = G.onBreak(d), min = G.worked(d), all = rules.hours * 60, full = run && min >= all, cur = run ? left[0] || null : null, stop = full && cur && !cur.last;
   // A guess at the clock for what is still to come. It moves with the person, so nobody is ever "late".
   const times = {}, tm = t => G.clock(new Date(Math.round(t / 3e5) * 3e5).toISOString(), z), t0 = Date.now(); let at = t0, until = '', over = null;
@@ -133,9 +137,9 @@ ${pre ? html`<div class="g-pre"><p>This is ${first(person.name)}’s page. ${r.r
 ${top({ user, person, r, d, st, z, rules, pre, wd, boss, once: run && !brk && (close || stop || !cur || cur.last) })}
 <div class="g-split"><div class="g-a"><div class="p-deck last">${deck}</div>
 <div class="g-notices">${flashes(flash, error)}${gotAnswers(answers, boss)}</div>${st === 'new' ? '' : note}${carry}${st === 'new' ? '' : roleCard(r, { open: false, main: false, wd })}
-${l.length ? plan({ r, parts, nowId: stop ? '' : cur && cur.id, times, live, user: person, st, isPre: pre, wd, main: true, over, full: stop, edit, own, boss }) : html`<section class="p-sec"><h2>Your day</h2><p class="hint">${own ? html`It isn’t written yet. <a href="/admin/guide/role?who=${person.id}">Write it now</a>` : `${boss} hasn’t written it yet.`}</p></section>`}</div>
+${l.length ? plan({ r, told: st === 'new' && !(close && run) && (firstTime || pre), parts, nowId: stop ? '' : cur && cur.id, times, live, user: person, st, isPre: pre, wd, main: true, over, full: stop, edit, own, boss }) : html`<section class="p-sec"><h2>Your day</h2><p class="hint">${own ? html`It isn’t written yet. <a href="/admin/guide/role?who=${person.id}">Write it now</a>` : `${boss} hasn’t written it yet.`}</p></section>`}</div>
 <div class="g-b">${own && !pre ? html`<a class="g-team" href="/admin/guide/team"><span class="p-ic">${ic('team')}</span><span><b>The team</b><small>${live.asks && live.asks.n ? live.asks.text : 'Your note, their hours, and every role'}</small></span>${live.asks && live.asks.n ? html`<em class="p-n">${String(live.asks.n)}</em>` : ic('go')}</a>` : ''}
-${askBox({ r, live: on, boss, isPre: pre, waiting, own })}${week({ days, today, rules, boss, own })}
+${askBox({ asks: o.asks, live: on, boss, isPre: pre, waiting, own })}${week({ days, today, rules, boss, own })}
 <p class="g-who">${ic('guide')}<span>I’m Claude, an AI helper. I guide, and ${own ? 'you decide' : boss + ' decides'}. I send nothing, sign nothing and mark nothing as paid.</span></p></div></div>${pre ? '' : js()}` });
 }
 function forgotten(f, z, own) {
