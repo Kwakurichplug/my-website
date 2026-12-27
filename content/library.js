@@ -10,7 +10,7 @@ const DUTIES = {
   elvis: {
     role: 'Team Lead · Owner',
     owns: ['Project briefs and agency partnership enquiries', 'Discovery calls, proposals and pricing decisions', 'Approving any offer, discount or deadline before it is promised', 'Team & routing: who gets which leads, adding people, sending set-password links', 'Overdue alerts: making sure no customer waits more than one business day'],
-    daily: ['Open Today: answer from the top, the longest wait comes first', 'Move each lead along the steps (Contacted, Call booked, Proposal sent, Won)', 'Check Leads, Everyone’s once a day for anything stuck with a teammate', 'Mark a project Won when the client accepts: it hands over to Jeffery automatically']
+    daily: ['Open Today: answer from the top, the longest wait comes first', 'Move each lead along the steps (Contacted, Call booked, Proposal sent, Won)', 'Check Leads, Everyone’s once a day for anything stuck with a teammate', 'Mark a project Won when the client accepts: it hands over to {won} automatically']
   },
   jeffery: {
     role: 'Operations Manager',
@@ -20,7 +20,7 @@ const DUTIES = {
   mishel: {
     role: 'Marketing & Customer Relations',
     owns: ['Contact messages from the website', 'Company profile requests and event sign-ups', 'Social media: posts, bios and messages (see the Social Media Brand Kit)', 'Customer follow-ups and keeping the tone warm and on-brand'],
-    daily: ['Open Today: answer from the top, the longest wait comes first', 'If a message is really a project, hand it to Elvis with a short note', 'Follow up on profile requests after 3 days with the “Follow up on profile” template', 'Post on social media using the brand kit; never share internal details']
+    daily: ['Open Today: answer from the top, the longest wait comes first', 'If a message is really a project, hand it to {owner} with a short note', 'Follow up on profile requests after 3 days with the “Follow up on profile” template', 'Post on social media using the brand kit; never share internal details']
   }
 };
 const dutyFor = name => DUTIES[String(name || '').trim().split(/\s+/)[0].toLowerCase()] || null;
@@ -44,7 +44,7 @@ const DOCS = [
       { tip: 'The numbers in the pictures match the numbers in the text. Take your time: you can’t break anything by looking around.' },
       { h: '1. Open the portal and sign in' },
       { img: '/img/portal/guide/01-sign-in.jpg', caption: 'The sign-in page' },
-      { ol: ['Type your work email, for example mishel@maplejourney.tech.', 'Tap “Email me a sign-in link”. Open your email, tap “Sign in to the portal”, then tap “Open the portal”. No password needed. (Or type your password and tap “Sign in”.)'] },
+      { ol: ['Type your work email, for example yourname@maplejourney.tech.', 'Tap “Email me a sign-in link”. Open your email, tap “Sign in to the portal”, then tap “Open the portal”. No password needed. (Or type your password and tap “Sign in”.)'] },
       { tip: 'The address is maplejourney.tech/portal. You stay signed in for 30 days, so most days you just open it.' },
       { h: '2. Your home page (Today)' },
       { img: '/img/portal/guide/02-today.jpg', caption: 'Today, on a phone' },
@@ -87,20 +87,20 @@ const DOCS = [
     slug: 'what-to-do-when', title: 'What do I do when…', who: 'Everyone', icon: '🧩',
     summary: 'Real situations and exactly what to do. Read it once; come back when something new happens.',
     blocks: [
-      { q: 'Someone asks “How much does it cost?”', a: 'Never guess a price. Tap “Say thanks & book a call”. On the call, ask what they need and their budget range, then tell Elvis. Prices are sent only in a written proposal.' },
-      { q: 'Someone wants it “urgent” or by a date.', a: 'Thank them, say you will confirm the timeline in the proposal, and tell Elvis the same day. Never promise a date yourself.' },
+      { q: 'Someone asks “How much does it cost?”', a: 'Never guess a price. Tap “Say thanks & book a call”. On the call, ask what they need and their budget range, then tell {owner}. Prices are sent only in a written proposal.' },
+      { q: 'Someone wants it “urgent” or by a date.', a: 'Thank them, say you will confirm the timeline in the proposal, and tell {owner} the same day. Never promise a date yourself.' },
       { q: 'The message is really for a teammate.', a: 'Open the person, scroll to “Give to someone”, choose the teammate, write one sentence about what they need, tap “Give it to them”.' },
       { q: 'The person gave a phone number and prefers WhatsApp.', a: 'Tap “WhatsApp” at the top of their page. After the chat, add a note (“Spoke on WhatsApp: wants a call Friday”) so the team knows.' },
       { q: 'I called them.', a: 'Add a note with what you agreed, then tap the right step (for example “Call booked”).' },
-      { q: 'They said YES.', a: 'Tap “Won”. It goes to Jeffery automatically for the project kickoff. Send the “Won: welcome aboard” template from the Library if they haven’t heard from us yet.' },
+      { q: 'They said YES.', a: 'Tap “Won”. It goes to {won} automatically for the project kickoff. Send the “Won: welcome aboard” template from the Library if they haven’t heard from us yet.' },
       { q: 'They said no, or stopped replying.', a: 'Follow up on day 3 and day 7 (tap “Follow up”). After 14 days with no answer, tap “Mark as lost” and add a note saying why.' },
-      { q: 'The person is angry or unhappy.', a: 'Don’t argue by email. Reply short and kind: thank them, say you understand, and offer a call today. Add a note and tell Elvis straight away.' },
+      { q: 'The person is angry or unhappy.', a: 'Don’t argue by email. Reply short and kind: thank them, say you understand, and offer a call today. Add a note and tell {owner} straight away.' },
       { q: 'It looks like spam or a scam.', a: 'Don’t click links and don’t reply. Tap “Move to spam” at the bottom of their page. Nobody is alerted about it again.' },
       { q: 'Someone asks how SurePay or our systems work inside.', a: 'Describe only what it does for users. Never explain how it works inside (that is confidential). Offer to build something similar for them instead.' },
-      { q: 'A job applicant writes.', a: 'Jeffery handles these. Use “Invite to a call”, “Ask for their work” or “Say no kindly”.' },
+      { q: 'A job applicant writes.', a: '{jobs} handles these. Use “Invite to a call”, “Ask for their work” or “Say no kindly”.' },
       { q: 'I see a red “Overdue” label.', a: 'Someone has waited more than one business day. Reply now, even a short “Thanks, I’ll get back to you tomorrow with details”.' },
       { q: 'I made a mistake in an email I already sent.', a: 'Send a short follow-up with the correction (“Sorry, I meant Thursday, not Tuesday”). Sent emails can’t be taken back.' },
-      { q: 'I am going on leave.', a: 'Tell Elvis before you go. He can change who receives which forms in “Team & routing” so nothing is missed.' },
+      { q: 'I am going on leave.', a: 'Tell {owner} before you go. “Team & routing” is where who receives which forms is changed, so nothing is missed.' },
       { q: 'I got a new phone.', a: 'Open maplejourney.tech/portal, sign in with the email link, add it to your Home Screen, and turn notifications on again.' }
     ]
   },
@@ -108,10 +108,10 @@ const DOCS = [
     slug: 'fix-it', title: 'Fix it yourself', who: 'Everyone', icon: '🔧',
     summary: 'Simple fixes for the most common problems.',
     blocks: [
-      { q: 'I can’t sign in.', a: 'On the sign-in page type your work email and tap “Email me a sign-in link”. Check spam if it doesn’t arrive in 2 minutes. Still stuck? Ask Elvis to send you a new set-password link.' },
+      { q: 'I can’t sign in.', a: 'On the sign-in page type your work email and tap “Email me a sign-in link”. Check spam if it doesn’t arrive in 2 minutes. Still stuck? Ask {owner} to send you a new set-password link.' },
       { q: 'The sign-in link says it expired.', a: 'Links work once and for 15 minutes. Go back to the sign-in page and ask for a new one.' },
       { q: 'I don’t get notifications on my phone.', a: 'Open Alerts and check it says “On for this device”. On iPhone the portal must be opened from the Home Screen icon. If it says “Blocked”: iPhone Settings → Notifications → MJ Portal → Allow.' },
-      { q: 'A red note says an email was not sent.', a: 'Our email server had a problem. Try sending again in a few minutes, or call/WhatsApp the person, and tell Elvis.' },
+      { q: 'A red note says an email was not sent.', a: 'Our email server had a problem. Try sending again in a few minutes, or call/WhatsApp the person, and tell {owner}.' },
       { q: 'I can’t find a person.', a: 'Tap “All” in the filter buttons, or search by name, email or reference (MJ-1234). If it was handed to a teammate, you won’t see it any more; ask them.' },
       { q: 'The page looks strange or old.', a: 'Pull down to refresh, or close the app and open it again.' },
       { q: 'The “Write it for me” button is missing.', a: 'That button appears when the AI assistant is switched on. The other reply buttons always work.' },
@@ -136,7 +136,7 @@ const DOCS = [
     ]
   },
   {
-    slug: 'get-found', title: 'Get found on Google and by AI', who: 'Elvis · Mishel', icon: '🔎',
+    slug: 'get-found', title: 'Get found on Google and by AI', who: '{owner} · {messages}', icon: '🔎',
     summary: 'The exact steps to get Maple Journey listed on Google, Bing and AI assistants.',
     blocks: [
       { tip: 'The website is ready for search engines. Google simply hasn’t been told about it yet. These steps take about 30 minutes in total and only need to be done once.' },
@@ -168,7 +168,7 @@ const DOCS = [
       { h: 'Give a lead to a teammate' },
       { p: 'If a lead belongs to someone else, use “Give to someone”, pick the person and add a short note. They get an email and a notification.' },
       { h: 'If something goes wrong' },
-      { ul: ['Forgot your password: use “Email me a sign-in link” on the sign-in page.', 'An email failed: you’ll see a red note on the lead and a notification. Reply again or call the customer.', 'Anything else: tell Elvis.'] }
+      { ul: ['Forgot your password: use “Email me a sign-in link” on the sign-in page.', 'An email failed: you’ll see a red note on the lead and a notification. Reply again or call the customer.', 'Anything else: tell {owner}.'] }
     ]
   },
   {
@@ -197,7 +197,7 @@ const DOCS = [
     ]
   },
   {
-    slug: 'discovery-call', title: 'Discovery call checklist', who: 'Elvis · anyone taking a first call', icon: '📞',
+    slug: 'discovery-call', title: 'Discovery call checklist', who: '{owner} · anyone taking a first call', icon: '📞',
     summary: 'A 20-minute call script that ends with a clear next step.',
     blocks: [
       { h: 'Before the call (5 minutes)' },
@@ -210,15 +210,15 @@ const DOCS = [
     ]
   },
   {
-    slug: 'proposal-template', title: 'Proposal template', who: 'Elvis', icon: '📄',
+    slug: 'proposal-template', title: 'Proposal template', who: '{owner}', icon: '📄',
     summary: 'A clear one-to-three-page proposal outline. Fill the [brackets].',
     blocks: [
       { copy: 'PROPOSAL: [Project name]\nPrepared for [Client name], [Company] · [Date]\nPrepared by [Your name], Maple Journey Technologies\n\n1. What you told us\n[Two or three sentences in the client’s own words: their goal and why it matters now.]\n\n2. What we’ll build\n- [Feature or deliverable 1]\n- [Feature or deliverable 2]\n- [Feature or deliverable 3]\nNot included: [anything explicitly out of scope]\n\n3. How we’ll work\nDiscover → Plan → Design → Build (weekly demos) → Launch → Support.\nYou’ll have one point of contact: [Name].\n\n4. Timeline\n[Milestone 1] · [date]\n[Milestone 2] · [date]\nLaunch · [date]\n\n5. Investment\n[Fixed price or monthly rate, as agreed internally]\nPayment schedule: [e.g. deposit, milestones, on launch]\n\n6. What you’ll own\nAll code, accounts, designs and data are yours at handover.\n\n7. Next step\nReply to accept, and we’ll send a kickoff invitation within one business day.\n\n[Your name] · [Title]\nMaple Journey Technologies · maplejourney.tech', label: 'Proposal outline' },
-      { tip: 'Prices, discounts and dates must be agreed by Elvis before they go in a proposal.' }
+      { tip: 'Prices, discounts and dates must be agreed by {owner} before they go in a proposal.' }
     ]
   },
   {
-    slug: 'kickoff-checklist', title: 'Project kickoff checklist', who: 'Jeffery', icon: '🚀',
+    slug: 'kickoff-checklist', title: 'Project kickoff checklist', who: '{won}', icon: '🚀',
     summary: 'Everything to do in the first week after a project is Won.',
     blocks: [
       { h: 'Day 1' },
@@ -246,14 +246,14 @@ const DOCS = [
       { h: 'How we sound' },
       { ul: ['Plain, warm and confident. Short sentences.', 'Speak to “you”: lead with what the customer gets.', 'No hype (“revolutionary”, “cutting-edge”) and no jargon unless they used it first.', 'Tagline: “We build anything digital. For anyone, anywhere.”'] },
       { h: 'Never share' },
-      { ul: ['How SurePay, Ultra Blaze or any client system works inside: architecture, databases, security, fraud checks, code, vendors.', 'Client names, data or messages without written permission.', 'Company registration details, shareholdings, addresses or team members’ personal details.', 'Prices, discounts or dates that Elvis hasn’t approved.'] },
+      { ul: ['How SurePay, Ultra Blaze or any client system works inside: architecture, databases, security, fraud checks, code, vendors.', 'Client names, data or messages without written permission.', 'Company registration details, shareholdings, addresses or team members’ personal details.', 'Prices, discounts or dates that {owner} hasn’t approved.'] },
       { tip: 'Show the result, not the recipe: the live product, the problem it solves, and a link to start a project.' },
       { h: 'Brand basics' },
       { ul: ['Colours: Maple red #D62828, Ghana green #006B3F, Gold #F2B705, Charcoal #1D1F26.', 'Fonts: Montserrat (headlines), Inter (text).', 'Logo: never on red, never stretched or recoloured. Use the files in the brand kit.'] }
     ]
   },
   {
-    slug: 'social-media', title: 'Social media quick guide', who: 'Mishel', icon: '📣',
+    slug: 'social-media', title: 'Social media quick guide', who: '{messages}', icon: '📣',
     summary: 'Bios, posting pillars and the checklist before every post.',
     blocks: [
       { h: 'Link to use everywhere' },
@@ -264,16 +264,18 @@ const DOCS = [
       { ul: ['What we build: one service per post, with the problem it solves.', 'Proof: our live products and client launches, shown from the outside only.', 'Helpful tips for business owners, linking to the blog.', 'Approved offers and events only, with the exact terms.'] },
       { h: 'Before every post' },
       { ul: ['Correct logo file, brand colours and fonts.', 'No internal details, client data or unapproved numbers.', 'A clear call to action: “Start a project at maplejourney.tech”.', 'Spelling checked; alt text on images.'] },
-      { tip: 'The full Social Media Brand Kit (logos, banners, templates) is with Elvis. Ask for the ZIP if you don’t have it.' }
+      { tip: 'The full Social Media Brand Kit (logos, banners, templates) is with {owner}. Ask for the ZIP if you don’t have it.' }
     ]
   },
   {
     slug: 'statuses', title: 'What each status means', who: 'Everyone', icon: '🏷️',
     summary: 'Use the same words, so everyone reads the queue the same way.',
     blocks: [
-      { ul: ['New: nobody has replied yet. Reply within one business day.', 'Contacted: we replied (the portal sets this when you send a reply).', 'Call booked: a call or meeting is in the calendar.', 'Proposal sent: the written proposal is with the client.', 'Won: the client accepted. Hands over to Jeffery for delivery.', 'Lost: no longer going ahead. Add a note saying why.'] }
+      { ul: ['New: nobody has replied yet. Reply within one business day.', 'Contacted: we replied (the portal sets this when you send a reply).', 'Call booked: a call or meeting is in the calendar.', 'Proposal sent: the written proposal is with the client.', 'Won: the client accepted. Hands over to {won} for delivery.', 'Lost: no longer going ahead. Add a note saying why.'] }
     ]
   }
 ];
 
+// {owner}, {prices}, {won}, {jobs} and {messages} become first names from the team list (lib/who.js).
+const { live } = require('../lib/who'); live(DOCS); live(DUTIES);
 module.exports = { DOCS, DUTIES, dutyFor };

@@ -7,7 +7,7 @@ const Q = require('../lib/quotes');
 const { back } = require('./portal-kit');
 
 const A = () => require('./admin');
-const firstName = n => String(n || '').trim().split(/\s+/)[0];
+const firstName = n => String(n || '').trim().split(/\s+/)[0], cap = s => s[0].toUpperCase() + s.slice(1);
 const nameOf = e => { const u = T.byEmail(e); return u ? u.name : (e || ''); };
 const date = d => { if (!d) return ''; try { return new Date(String(d).length === 10 ? d + 'T12:00:00Z' : d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Accra' }); } catch { return d; } };
 const when = iso => { try { return new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Accra' }); } catch { return iso; } };
@@ -36,7 +36,7 @@ function home({ user, needs, quotes, leads, flash: f }) {
   return A().shell({ title: 'Money', user, active: 'quotes', page: 'quotes', body: html`
 <div class="p-ph"><div><h1 class="p-h">Money</h1><p class="p-sub">Proposals and invoices. Every step shows here and on the lead.</p></div>${own ? html`<a class="btn p-line" href="/admin/billing">${K.ic('bank')}Payment details</a>` : ''}</div>
 ${flash(f)}
-${!T.settings().pay_info ? html`<p class="p-warn">${K.ic('warn')}<span>Invoices don’t show how to pay yet. ${own ? html`<a href="/admin/billing">Add your bank or Mobile Money details</a> once and every invoice shows them.` : 'Ask Elvis to add the bank or Mobile Money details in Payment details.'}</span></p>` : ''}
+${!T.settings().pay_info ? html`<p class="p-warn">${K.ic('warn')}<span>Invoices don’t show how to pay yet. ${own ? html`<a href="/admin/billing">Add your bank or Mobile Money details</a> once and every invoice shows them.` : `Ask ${require('../lib/who').name('owner')} to add the bank or Mobile Money details in Payment details.`}</span></p>` : ''}
 ${top ? html`<section class="p-owed"><small>Clients owe you</small><strong>${Q.money(top.sum, top.cur)}</strong><div class="bar" aria-hidden="true">${top.late ? html`<i style="flex:${String(Math.round(top.late))};background:#F2B705"></i>` : ''}${top.sum - top.late > 0 ? html`<i style="flex:${String(Math.round(top.sum - top.late))};background:#fff"></i>` : ''}</div>
 <ul>${top.late ? html`<li style="--c:#F2B705">Late ${Q.money(top.late, top.cur)}</li>` : ''}${top.sum - top.late > 0 ? html`<li style="--c:#fff">Not late ${Q.money(top.sum - top.late, top.cur)}</li>` : ''}</ul>${owe.length > 1 ? html`<p>And ${owe.slice(1).map(c => Q.money(c.sum, c.cur)).join(', ')} in other currencies.</p>` : ''}${ask.length ? html`<p>${Object.entries(askSum).map(([c, n]) => Q.money(n, c)).join(' and ')} more is waiting for a client to say yes.</p>` : ''}</section>`
     : quotes.length || needs.length ? html`<section class="p-owed none"><small>Clients owe you</small><strong>Nothing right now</strong>${ask.length ? html`<p>${Object.entries(askSum).map(([c, n]) => Q.money(n, c)).join(' and ')} is waiting for a client to say yes.</p>` : ''}</section>` : ''}
@@ -44,8 +44,8 @@ ${group('Needs you', urgent, write)}
 ${group('Waiting for the client', by(['sent', 'viewed', 'accepted']).filter(q => !late(q)))}
 ${group('Drafts, not sent yet', by('draft'))}
 ${group('Paid', by('paid').slice(0, 20))}
-${!quotes.length && !needs.length ? K.none('money', 'Nothing here yet.', html`Open a lead and tap <b>New proposal</b>, or <b>Ask Jeffery to price this</b>. Everything you send shows up here.`) : ''}
-<details class="p-fold"><summary>How it works</summary><ol class="p-how"><li>Mishel asks for a price</li><li>Jeffery sends the proposal</li><li>The client accepts and pays</li><li>Mark it paid, and the project starts</li></ol></details>` });
+${!quotes.length && !needs.length ? K.none('money', 'Nothing here yet.', html`Open a lead and tap <b>New proposal</b>, or <b>Ask ${require('../lib/who').name('prices')} to price this</b>. Everything you send shows up here.`) : ''}
+<details class="p-fold"><summary>How it works</summary><ol class="p-how"><li>${cap(require('../lib/who').name('messages'))} asks for a price</li><li>${cap(require('../lib/who').name('prices'))} sends the proposal</li><li>The client accepts and pays</li><li>Mark it paid, and the project starts</li></ol></details>` });
 }
 
 // ---------- editor ----------

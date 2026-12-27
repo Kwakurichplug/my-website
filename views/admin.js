@@ -45,7 +45,7 @@ ${T.TYPES.map(t => html`<tr><td>${T.TYPE_LABEL[t]}</td><td><select name="r_${t}"
 <div class="card"><h2>People</h2><ul class="p-rows bare people">
 ${T.all().map(u => html`<li class="${u.active ? '' : 'off'}"><a href="/admin/team/${u.id}">${av(u.name)}<b>${u.name}${u.title ? html`<small>, ${u.title}</small>` : ''}</b><span class="s">${u.role === 'owner' ? 'Owner' : u.role === 'helper' ? 'Helper, sees only their jobs' : 'Member'}${u.active ? '' : ', inactive'}, ${u.email}</span><span class="s two">Mailbox: ${mbx(u)}. ${u.last_login_at ? 'Last sign-in ' + fmt(u.last_login_at) : 'Not signed in yet'}</span><span class="t">Edit</span></a></li>`)}
 </ul>
-<p class="hint">A mailbox connects when its password is in Railway as <code>SMTP_USER_FIRSTNAME</code> and <code>SMTP_PASS_FIRSTNAME</code>, for example <code>SMTP_PASS_MISHEL</code>. Passwords are never stored here.</p></div>
+<p class="hint">A mailbox connects when its password is in Railway as <code>SMTP_USER_FIRSTNAME</code> and <code>SMTP_PASS_FIRSTNAME</code>, for example <code>SMTP_PASS_AMA</code>. Passwords are never stored here.</p></div>
 <form class="card" method="post" action="/admin/team/new"><h2>Add a person</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:0 20px">
 <div class="field"><label for="n-name">Full name</label><input type="text" id="n-name" name="name" required maxlength="120"></div>
 <div class="field"><label for="n-email">Login email</label><input id="n-email" name="email" type="email" required maxlength="200"></div>
@@ -171,7 +171,7 @@ ${flashBox(flash)}${errBox(error)}
 ${on ? '' : T.isOwner(user) ? html`<form class="card ai-on" method="post" action="/admin/assistant/key" style="margin-bottom:16px"><h2 style="font-size:18px;margin:0 0 6px">Switch on the AI assistant for the whole team</h2>
 <ol class="ai-steps"><li>Go to <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener"><b>console.anthropic.com</b></a> and sign in (or create the company account).</li><li>Add a payment method or credit under <b>Billing</b>.</li><li>Under <b>API keys</b>, tap <b>Create key</b>, name it “Maple Journey portal”, and copy it.</li><li>Paste it below and tap <b>Switch on</b>. We test it first, then it works for everyone.</li></ol>
 <label class="q-l" for="ai-key">API key</label><input id="ai-key" name="key" class="q-in" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" required minlength="20" maxlength="300">
-<button class="btn btn-primary" style="margin-top:10px;width:100%">Switch on</button><p class="hint" style="margin:8px 0 0">The key is kept on the server and never shown again. Usage is billed to that Anthropic account.</p></form>` : html`<p class="notice bad" style="margin-bottom:16px">The assistant isn’t switched on yet. Elvis can switch it on from this page.</p>`}
+<button class="btn btn-primary" style="margin-top:10px;width:100%">Switch on</button><p class="hint" style="margin:8px 0 0">The key is kept on the server and never shown again. Usage is billed to that Anthropic account.</p></form>` : html`<p class="notice bad" style="margin-bottom:16px">The assistant isn’t switched on yet. ${require('../lib/who').fill('{owner}')} can switch it on from this page.</p>`}
 ${on && T.isOwner(user) && !process.env.ANTHROPIC_API_KEY ? html`<form method="post" action="/admin/assistant/key" onsubmit="return confirm('Switch the assistant off for everyone?')" style="margin:0 0 12px;text-align:right"><input type="hidden" name="off" value="1"><button class="linkish" style="background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer">Switch the assistant off</button></form>` : ''}
 <div class="card as-card"><div id="as-log" class="as-log" aria-live="polite"><div class="as-empty" id="as-empty"><p><b>What do you need, ${firstName(user.name)}?</b></p><div class="as-starters">${starters.map(([t, q]) => html`<button type="button" class="chip" data-q="${q}">${t}</button>`)}</div></div></div>
 <form id="as-form" class="as-form"><label for="as-in" class="sr-only">Message</label><textarea data-tour="asinput" id="as-in" rows="3" placeholder="e.g. Draft a reply to a customer asking how much an e-commerce site costs" required maxlength="8000"></textarea><button class="btn btn-primary" type="submit" id="as-send">Send</button></form>
@@ -247,7 +247,7 @@ function myGuide({ user }) {
     ...(mine ? [{ h: 'What you own' }, { ul: mine.owns }, { h: 'Your daily routine' }, { ol: mine.daily }] : []),
     { h: 'Signing in' }, { ul: [`Your login: ${user.email}`, 'Go to maplejourney.tech/portal and use “Email me a sign-in link” or your password.', 'You stay signed in for 30 days on each device.'] },
     ...guide.blocks.slice(3),
-    { h: 'Golden rules' }, { ul: ['Reply to every lead within one business day.', 'Never promise prices, discounts or dates that Elvis hasn’t approved.', 'Never share how our products or clients’ systems work inside.', 'Add a note after every call so the whole team can see the latest.'] }
+    { h: 'Golden rules' }, { ul: ['Reply to every lead within one business day.', `Never promise prices, discounts or dates that ${require('../lib/who').name('owner')} hasn’t approved.`, 'Never share how our products or clients’ systems work inside.', 'Add a note after every call so the whole team can see the latest.'] }
   ];
   return docPage({ user, title: `Quick-start guide: ${firstName(user.name)}`, kicker: 'Your guide', intro: 'Everything you need for your role in the Maple Journey portal, on one page.', blocks });
 }
@@ -306,7 +306,7 @@ function setup({ user }) {
 <li>With the portal open on screen, calls ring full screen with a loud ringtone.</li>
 </ul></section>
 </div>
-<script src="/js/portal-setup.js" defer></script>` });
+<script src="/js/portal-setup.js" defer data-ask="${require('../lib/who').name('owner')}"></script>` });
 }
 
 // "More" on phones: everything that isn't in the bar at the bottom.

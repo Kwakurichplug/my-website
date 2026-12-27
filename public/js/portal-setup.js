@@ -1,5 +1,6 @@
 /* "Get calls on your phone" setup: home screen, call alerts, test ring. */
 (function () {
+  var ASK = (document.currentScript && document.currentScript.getAttribute('data-ask')) || 'the owner';
   var $ = function (s) { return document.querySelector(s); };
   function go() {
     var P = window.MJPush; if (!P) return;
@@ -24,7 +25,7 @@
     var MSG = {
       denied: 'Notifications are blocked for MJ Portal. iPhone: Settings → Notifications → MJ Portal → Allow Notifications. Android: long-press the MJ Portal icon → App info → Notifications → On. Then come back here.',
       unsupported: 'This browser can’t ring for calls. Use Chrome on Android, or Safari on iPhone (from the home screen).',
-      server: 'Call alerts aren’t switched on on the server yet. Ask Elvis.'
+      server: 'Call alerts aren’t switched on on the server yet. Ask ' + ASK + '.'
     };
     function paint(st) {
       pushBtn.hidden = st !== 'off'; ok.hidden = st !== 'on'; wait.hidden = st !== 'ios';

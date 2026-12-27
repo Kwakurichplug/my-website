@@ -677,7 +677,7 @@ async function handle(req, res) {
       await store.updateQuote(qt.id, { status: 'reported', reported_at: new Date().toISOString(), reported_ref: ref });
       await store.addNote(d.lead.id, `💬 ${d.lead.name} says they paid invoice ${qt.number}${ref ? ' (ref ' + ref + ')' : ''}. Check and confirm.`, 'Website', 'status_change');
       const jb = await BOOK.said(qt);
-      await notify(jb ? BOOK.people() : quoteTeam(d.lead, qt), { kind: 'lead_new', link: jb ? BOOK.page(jb) : '/admin/quotes/' + qt.id, title: `💬 ${firstName(d.lead.name)} says they paid ${qt.number}`, body: `${QQ.money(QQ.amountDue(qt), qt.currency)}${ref ? ' · ref ' + ref : ''}. Check your account, then tap ${jb ? '“The money is in”' : 'Mark as paid'}.` });
+      await notify(jb ? BOOK.people('money') : quoteTeam(d.lead, qt), { kind: 'lead_new', link: jb ? BOOK.page(jb) : '/admin/quotes/' + qt.id, title: `💬 ${firstName(d.lead.name)} says they paid ${qt.number}`, body: `${QQ.money(QQ.amountDue(qt), qt.currency)}${ref ? ' · ref ' + ref : ''}. Check your account, then tap ${jb ? '“The money is in”' : 'Mark as paid'}.` });
       return redirect(res, `/q/${qt.token}?reported=1`, 303);
     }
     // Voice message recording from the website caller (the call's one-time token is required)
@@ -1170,7 +1170,7 @@ const server = http.createServer((req, res) => {
 // ---------- web calls (website "Call us" + portal phone + AI receptionist) ----------
 const QV = require('./views/quotes');
 const CALL_TOPIC = { project: 'New project', support: 'Existing project / support', careers: 'Careers', other: 'Something else' };
-const CALLS_TARGETS = topic => { const r = T.settings(); return [...new Set([topic === 'project' ? T.routeFor('PROJECT') : topic === 'support' ? (r.handover_won || T.routeFor('CALL')) : topic === 'careers' ? T.routeFor('CAREERS') : T.routeFor('CALL')].filter(Boolean))]; };
+const CALLS_TARGETS = topic => { const r = T.settings(); return [...new Set([topic === 'project' ? T.routeFor('PROJECT') : topic === 'support' ? ((T.byEmail(r.handover_won) || {}).active ? r.handover_won : T.routeFor('CALL')) : topic === 'careers' ? T.routeFor('CAREERS') : T.routeFor('CALL')].filter(Boolean))]; };
 
 const CALLS = require('./lib/calls').attach(server, {
   // The portal page hands its phone connection a short-lived signed pass (?k=), because the
