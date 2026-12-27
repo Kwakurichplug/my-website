@@ -38,6 +38,7 @@ const mailN = u => u && u.mails ? u.mails.unread + u.mails.web : 0;
 const part = name => { try { return require('../lib/' + name); } catch (e) { if (e.code === 'MODULE_NOT_FOUND') return null; throw e; } };
 const apps = u => { const m = part('apps'); return !!(u && m && m.canOpen && m.canOpen(u)); };
 const guides = u => { const m = part('guide'); return !!(u && m && m.canOpen(u)); };
+const bookings = u => { const m = part('bookings'); return !!(u && m && m.canOpen(u)); };
 const signs = u => { const m = part('signing'); return !!(u && m && m.canSign && m.canSign(u)); };
 
 // Journey Visa Hub's own team portal (lib/journey.js). It opens there; its clients' files never come here.
@@ -58,7 +59,8 @@ const daily = u => T.isHelper(u) ? [JOBS(u)] : [
   ...(apps(u) ? [['apps', '/admin/apps', 'grid', 'Our apps', u.apps ? 'Waiting for a person' : 'What our other sites and apps need', u.apps || 0]] : []),
   ...(journey(u) ? [['journey', '/admin/journey', 'plane', 'Journey', 'Visa clients, in their own portal', journeyN(u)]] : []),
   ['phone', '/admin/phone', 'phone', 'Phone', 'Calls and voice messages'],
-  ['quotes', '/admin/quotes', 'money', 'Money', 'Proposals and invoices']
+  ['quotes', '/admin/quotes', 'money', 'Money', 'Proposals and invoices'],
+  ...(bookings(u) ? [['bookings', '/admin/bookings', 'clip', 'Bookings', u.bookings ? 'Waiting for one of you' : 'Every shop, step by step', u.bookings || 0]] : [])
 ];
 const rest = u => T.isHelper(u) ? [['settings', '/admin/settings', 'gear', 'My settings', 'Alerts and password']] : [
   ...(T.isOwner(u) ? [['visitors', '/admin/visitors', 'eye', 'Visitors', 'Who looks at the site, and which pages']] : []),
@@ -94,7 +96,7 @@ setInterval(tick,30000);document.addEventListener('visibilitychange',function(){
 ${T.isHelper(user) ? html`<script src="${asset('js/portal-look.js')}" defer></script><script src="${asset('js/portal-push.js')}" defer></script>
 <nav class="p-tabs three" aria-label="Portal shortcuts">${tab('jobs', '/admin/jobs', 'job', 'Jobs', 0, active === 'jobs')}${tab('notes', '/admin/notifications', 'bell', 'Alerts', user.unread, active === 'notes')}${tab('settings', '/admin/settings', 'gear', 'Settings', 0, active === 'settings')}</nav>` : html`<meta name="mj-rt" content="${require('../lib/security').sign({ rt: user.email, v: T.pwv(user), exp: Date.now() + 12 * 3600e3 })}">
 <script src="${asset('js/portal-look.js')}" defer></script><script src="${asset('js/portal-push.js')}" defer></script><script src="${asset('js/portal-tour.js')}" defer></script><script src="${asset('js/call-quality.js')}" defer></script><script src="${asset('js/portal-phone.js')}" defer></script>
-<nav class="p-tabs ${guides(user) ? 'six' : ''}" aria-label="Portal shortcuts">${tab('mine', '/admin', 'today', 'Today', 0, active === 'mine' || active === 'notes')}${guides(user) ? tab('guide', '/admin/guide', 'guide', 'Claude', 0, active === 'guide') : ''}${mails(user) ? tab('mails', '/admin/mails', 'mails', 'Mails', mailN(user), active === 'mails') : tab('all', '/admin?q=', 'leads', 'Leads', 0, active === 'all')}${tab('phone', '/admin/phone', 'phone', 'Phone', 0, active === 'phone')}${tab('quotes', '/admin/quotes', 'money', 'Money', 0, active === 'quotes')}${tab('more', '/admin/more', 'more', 'More', (apps(user) ? +user.apps || 0 : 0) + (+user.jobs || 0), !['mine', 'notes', 'phone', 'quotes', 'mails', 'guide', ...(mails(user) ? [] : ['all'])].includes(active))}</nav>`}` : ''}
+<nav class="p-tabs ${guides(user) ? 'six' : ''}" aria-label="Portal shortcuts">${tab('mine', '/admin', 'today', 'Today', 0, active === 'mine' || active === 'notes')}${guides(user) ? tab('guide', '/admin/guide', 'guide', 'Claude', 0, active === 'guide') : ''}${mails(user) ? tab('mails', '/admin/mails', 'mails', 'Mails', mailN(user), active === 'mails') : tab('all', '/admin?q=', 'leads', 'Leads', 0, active === 'all')}${tab('phone', '/admin/phone', 'phone', 'Phone', 0, active === 'phone')}${tab('quotes', '/admin/quotes', 'money', 'Money', 0, active === 'quotes')}${tab('more', '/admin/more', 'more', 'More', (apps(user) ? +user.apps || 0 : 0) + (+user.jobs || 0) + (+user.bookings || 0), !['mine', 'notes', 'phone', 'quotes', 'mails', 'guide', ...(mails(user) ? [] : ['all'])].includes(active))}</nav>`}` : ''}
 </body></html>`;
 }
 

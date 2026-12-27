@@ -168,12 +168,13 @@ ${asked && !isPricer ? html`<p class="hint" style="margin:0">Asked ${firstName(p
 }
 
 // ---------- billing settings (owner) ----------
-function billing({ user, settings, flash: f }) {
+function billing({ user, settings, waiting = null, flash: f }) {
   return A().shell({ title: 'Payment details', user, active: 'quotes', body: html`
 ${back('/admin/quotes', 'Money')}${flash(f)}
-<h1 class="adm-h1">Payment details</h1><p class="muted">Shown on every invoice, so clients know exactly how to pay. Set it once.</p>
+<h1 class="adm-h1">Payment details</h1><p class="muted">Shown on every invoice, so clients know exactly how to pay. Set it once. A change counts when a second director has agreed to it.</p>
+${waiting ? html`<p class="notice bad">These details wait for a second director. Clients don’t see them yet.</p>` : ''}
 <form method="post" action="/admin/billing" class="card q-card" style="max-width:640px">
-<label class="q-l" for="b-pay">How clients pay you</label><textarea id="b-pay" name="pay_info" class="q-in" rows="6" maxlength="2000" placeholder="Bank: …&#10;Account name: Maple Journey Technologies&#10;Account number: …&#10;Mobile Money (MTN): …">${settings.pay_info || ''}</textarea>
+<label class="q-l" for="b-pay">How clients pay you</label><textarea id="b-pay" name="pay_info" class="q-in" rows="6" maxlength="2000" placeholder="Bank: …&#10;Account name: Maple Journey Technologies&#10;Account number: …&#10;Mobile Money (MTN): …">${waiting ? waiting.text : settings.pay_info || ''}</textarea>
 <label class="q-l" for="b-terms">Standard terms</label><textarea id="b-terms" name="terms" class="q-in" rows="5" maxlength="3000">${settings.terms || ''}</textarea>
 <div class="q-grid"><label><span class="q-l">Default currency</span><select name="currency" class="q-in">${Q.CURRENCIES.map(c => html`<option ${c === (settings.currency || 'GHS') ? raw('selected') : ''}>${c}</option>`)}</select></label>
 <label><span class="q-l">First payment on a new proposal, %</span><input name="deposit_pct" type="number" min="0" max="100" class="q-in" value="${settings.deposit_pct ?? Q.PLANS.two.parts[0].pct}"></label>

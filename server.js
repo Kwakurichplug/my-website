@@ -25,6 +25,7 @@ const APPS = require('./lib/apps');
 const CARE = require('./lib/lead-care');
 const JOBS = require('./lib/jobs');
 const DRIVE = require('./lib/drive'); const DRV = require('./content/drive');
+const BOOK = require('./lib/bookings'), BR = require('./lib/booking-routes'); // store bookings and their client emails
 
 const PORT = Number(process.env.PORT || 3000);
 const PROD = process.env.NODE_ENV === 'production';
@@ -476,6 +477,7 @@ async function handle(req, res) {
       const qt = await store.getQuoteByToken(qm[1]);
       const d = qt && await store.getLead(qt.lead_id);
       if (!qt || !d || (qt.status === 'draft' && !q.preview)) return sendHtml(req, res, P.notFound(), 404);
+      if (qt.kind === 'proposal') { const jb = await BOOK.ofQuote(qt); if (jb) return redirect(res, '/c/' + jb.token); } // a store booking has a page of its own
       const team = (u => !!u && !T.isHelper(u))(currentUser(req));
       if (qt.status === 'draft' && !team) return sendHtml(req, res, P.notFound(), 404);
       // First time the client opens it: tell the person who sent it.
@@ -488,6 +490,7 @@ async function handle(req, res) {
       const next = fresh.kind === 'proposal' ? (await store.listQuotes({ lead_id: fresh.lead_id })).find(x => x.from_quote === fresh.id && x.kind === 'invoice' && !['void', 'draft'].includes(x.status)) : (q.accepted ? fresh : null);
       return send(req, res, 200, require('./views/quotes').client({ q: fresh, lead: d.lead, preview: !!q.preview && team, justAccepted: !!q.accepted, reported: !!q.reported, error: str(q.error, 200), next }), 'text/html; charset=utf-8', { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'same-origin' });
     }
+    if (BR.client(p)) return await BR.clientGet(req, res, bookingTools, { p, q });
     if (p === '/admin/manifest.webmanifest') return send(req, res, 200, JSON.stringify({ name: 'Maple Journey Portal', short_name: 'MJ Portal', description: 'Website calls, voice messages, leads and replies for the Maple Journey team.', id: '/admin', start_url: '/admin', scope: '/admin', shortcuts: [{ name: 'Phone', url: '/admin/phone', icons: [{ src: '/android-chrome-192.png', sizes: '192x192' }] }, { name: 'My queue', url: '/admin' }], display: 'standalone', orientation: 'portrait', background_color: '#1D1F26', theme_color: '#1D1F26', icons: [{ src: '/android-chrome-192.png', sizes: '192x192', type: 'image/png' }, { src: '/android-chrome-512.png', sizes: '512x512', type: 'image/png' }, { src: '/android-chrome-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }] }), 'application/manifest+json', { 'Cache-Control': 'public, max-age=3600' });
     if (p === '/admin/welcome') {
       const person = T.fromInvite(str(q.t, 2000));
@@ -509,7 +512,9 @@ async function handle(req, res) {
       if (storeReady) user.mails = await MAILS.counts(user);
       user.journey = JOURNEY.counts(user);
       if (storeReady && APPS.canOpen(user)) user.apps = await APPS.count().catch(() => 0);
+      if (storeReady && BOOK.canOpen(user)) user.bookings = await BOOK.count().catch(() => 0);
       user.hello = q.hello === '1';
+      if (BR.mine(p)) return await BR.adminGet(req, res, bookingTools, { p, q, user });
       if (storeReady) user.jobs = await JOBS.count(user);
       if (p === '/admin/jobs' || p.startsWith('/admin/jobs/')) return require('./lib/job-routes').get({ req, res, p, q, user, nc, sendHtml, send, redirect });
       if (p === '/admin/mails' || p === '/admin/mails.json' || p.startsWith('/admin/mails/')) return mailsGet(req, res, { p, q, user, nc });
@@ -570,7 +575,7 @@ async function handle(req, res) {
         return send(req, res, 200, '﻿' + csv, 'text/csv; charset=utf-8', { ...nc, 'Content-Disposition': 'attachment; filename="leads.csv"' });
       }
       const m = p.match(/^\/admin\/leads\/([a-f0-9]{24})$/);
-      if (m) { const d = await store.getLead(m[1]); if (d && T.canSee(user, d.lead)) return sendHtml(req, res, A.leadDetail({ ...d, user, fromMails: q.from === 'mails' && MAILS.canOpen(user), flash: str(q.flash, 300), quotes: await store.listQuotes({ lead_id: d.lead.id }), pricer: T.pricer() }), 200, nc); }
+      if (m) { const d = await store.getLead(m[1]); if (d && T.canSee(user, d.lead)) return sendHtml(req, res, A.leadDetail({ ...d, booking: BOOK.canOpen(user) ? { booking: await store.journeyByLead(d.lead.id), on: BOOK.on(), isStore: BOOK.isStore(d.lead) } : null, user, fromMails: q.from === 'mails' && MAILS.canOpen(user), flash: str(q.flash, 300), quotes: await store.listQuotes({ lead_id: d.lead.id }), pricer: T.pricer() }), 200, nc); }
       if (p === '/admin/journey' && JOURNEY.canOpen(user)) return redirect(res, JOURNEY.address(), 303, { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
       if (p === '/admin/more') return sendHtml(req, res, A.more({ user }), 200, nc);
       if ((p === '/admin/visitors' || p === '/admin/visitors.json') && own) {
@@ -588,7 +593,7 @@ async function handle(req, res) {
         if (!list) return redirect(res, '/admin/books?error=' + encodeURIComponent('The list did not download. Please try again in a minute.'));
         return send(req, res, 200, B.csv(list.readers, n), 'text/csv; charset=utf-8', { ...nc, 'Content-Disposition': `attachment; filename="elvynix-readers-${n.today}.csv"` });
       }
-      if (p === '/admin/billing' && own) return sendHtml(req, res, QV.billing({ user, settings: T.settings(), flash: str(q.flash, 300) }), 200, nc);
+      if (p === '/admin/billing' && own) return sendHtml(req, res, QV.billing({ user, settings: T.settings(), waiting: require('./lib/pay-details').waiting(), flash: str(q.flash, 300) }), 200, nc);
       if (p === '/admin/quotes') {
         const all = await store.listLeads({}); const byId = Object.fromEntries(all.map(l => [l.id, l]));
         const pr = T.pricer(), wide = own || (pr && pr.email === user.email);
@@ -630,6 +635,7 @@ async function handle(req, res) {
       }).catch(e => console.warn('[visits]', e.message));
       return;
     }
+    if (BR.client(p)) return await BR.clientPost(req, res, bookingTools, { p });
     // A client accepts a proposal, or says they've paid an invoice.
     const qa = p.match(/^\/q\/([A-Za-z0-9_-]{20,40})\/(accept|paid)$/);
     if (qa) {
@@ -641,6 +647,7 @@ async function handle(req, res) {
       if (!qt || !d || qt.status === 'draft' || qt.status === 'void') return sendHtml(req, res, P.notFound(), 404);
       const QQ = require('./lib/quotes'); const M = require('./lib/mail');
       if (qa[2] === 'accept') {
+        const jb = await BOOK.ofQuote(qt); if (jb) return redirect(res, '/c/' + jb.token);
         if (qt.kind !== 'proposal') return redirect(res, '/q/' + qt.token);
         if (['accepted', 'paid'].includes(qt.status)) return redirect(res, '/q/' + qt.token);
         const name = str(b.name, 120);
@@ -669,7 +676,8 @@ async function handle(req, res) {
       const ref = str(b.ref, 120);
       await store.updateQuote(qt.id, { status: 'reported', reported_at: new Date().toISOString(), reported_ref: ref });
       await store.addNote(d.lead.id, `💬 ${d.lead.name} says they paid invoice ${qt.number}${ref ? ' (ref ' + ref + ')' : ''}. Check and confirm.`, 'Website', 'status_change');
-      await notify(quoteTeam(d.lead, qt), { kind: 'lead_new', link: '/admin/quotes/' + qt.id, title: `💬 ${firstName(d.lead.name)} says they paid ${qt.number}`, body: `${QQ.money(QQ.amountDue(qt), qt.currency)}${ref ? ' · ref ' + ref : ''}. Check your account, then tap Mark as paid.` });
+      const jb = await BOOK.said(qt);
+      await notify(jb ? BOOK.people() : quoteTeam(d.lead, qt), { kind: 'lead_new', link: jb ? BOOK.page(jb) : '/admin/quotes/' + qt.id, title: `💬 ${firstName(d.lead.name)} says they paid ${qt.number}`, body: `${QQ.money(QQ.amountDue(qt), qt.currency)}${ref ? ' · ref ' + ref : ''}. Check your account, then tap ${jb ? '“The money is in”' : 'Mark as paid'}.` });
       return redirect(res, `/q/${qt.token}?reported=1`, 303);
     }
     // Voice message recording from the website caller (the call's one-time token is required)
@@ -866,6 +874,7 @@ async function handle(req, res) {
       if (p === '/admin/logout') return redirect(res, '/admin/login', 303, { 'Set-Cookie': `${COOKIE}=; ${cookieAttrs}; Max-Age=0` });
       if (T.isHelper(user) && !HELPER_POST.test(p)) return sendHtml(req, res, P.notFound(), 404);
       if (user.must_change && p !== '/admin/settings/password') return redirect(res, '/admin/settings?error=' + encodeURIComponent('Please set your own password first.'));
+      if (BR.mine(p)) return await BR.adminPost(req, res, bookingTools, { p, user });
       if (p.startsWith('/admin/mails/')) return mailsPost(req, res, { p, user });
       if (p.startsWith('/admin/jobs/')) return require('./lib/job-routes').post({ req, res, p, q, user, nc: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }, sendHtml, send, redirect, readBody, readRaw });
       if (p.startsWith('/admin/guide/')) return require('./lib/guide-routes').post({ req, res, p, user, store: storeReady && store, send, redirect, readBody, notify });
@@ -974,13 +983,13 @@ async function handle(req, res) {
       }
       if (p === '/admin/billing' && own) {
         const b = await readBody(req, 16 * 1024); const QQ = require('./lib/quotes');
-        await store.setSetting('pay_info', str(b.pay_info, 2000)); await store.setSetting('terms', str(b.terms, 3000));
+        const how = await require('./lib/pay-details').save(user, str(b.pay_info, 2000)); await store.setSetting('terms', str(b.terms, 3000));
         if (QQ.CURRENCIES.includes(b.currency)) await store.setSetting('currency', b.currency);
         await store.setSetting('deposit_pct', Math.round(Math.max(0, Math.min(100, +b.deposit_pct || 0))));
         await store.setSetting('valid_days', Math.max(1, Math.min(365, +b.valid_days || 14)));
         if (T.byEmail(b.pricer)) await store.setSetting('pricer', String(b.pricer).toLowerCase());
         await T.refresh();
-        return redirect(res, '/admin/billing?flash=' + encodeURIComponent('Saved. New invoices show these details.'));
+        return redirect(res, '/admin/billing?flash=' + encodeURIComponent(how === 'waiting' ? 'Saved. Clients see the new details when a second director has agreed. They have an alert.' : 'Saved. New invoices show these details.'));
       }
       const qp = p.match(/^\/admin\/quotes\/([a-f0-9]{24})$/);
       if (qp) {
@@ -1293,6 +1302,7 @@ async function quoteAction({ req, res, user, qt, lead, b }) {
   const go = (msg, bad, edit) => redirect(res, `/admin/quotes/${qt.id}?${edit ? 'edit=1&' : ''}${bad ? 'error' : 'flash'}=${encodeURIComponent(msg)}`, 303);
   const act = String(b.do || 'save');
   const link = `${S.company.siteUrl}/q/${qt.token}`;
+  const jb = await BOOK.ofQuote(qt); if (jb) return redirect(res, `${BOOK.page(jb)}?flash=${encodeURIComponent('This belongs to a store booking, so it’s done from here.')}`, 303);
   if (act === 'save' || act === 'send') {
     if (['paid', 'void'].includes(qt.status)) return go('This one is closed and can’t be changed.', true);
     const descs = arr(b.desc), qtys = arr(b.qty), prices = arr(b.price);
@@ -1444,6 +1454,16 @@ function initStore(attempt = 1) {
 initStore();
 
 const firstName = n => String(n || '').trim().split(/\s+/)[0];
+
+// ---------- store bookings ----------
+const bookingTools = { store, ready: () => storeReady, send, html: sendHtml, redirect, body: readBody, raw: readRaw, same: sameOrigin, ip: clientIp, user: currentUser, from: r => from(r), notify: (to, n) => notify(to, n), gone: (req, res) => sendHtml(req, res, P.notFound(), 404) };
+const bookingDeps = () => ({ tell: notify, ready: () => storeReady,
+  // Every client email goes from info@ and is never tried a second way when its ending is unsure.
+  send: (m, name) => { const pool = require('./lib/smtp-pool'); if (!pool.configured()) return { sent: false, errors: ['email isn’t set up'] }; return pool.sendWithFallback(m, S.company.name, name, { once: true }); },
+  // The owner also gets an email when a client joined SnapStudio, so the 15 can be added.
+  owner: (j, email) => { const M = require('./lib/mail'), o = T.owner(); return o && M.send({ to: T.inbox(o), subject: `Add 15 pictures for ${j.data.shop}`, text: `${j.data.owner} joined SnapStudio with ${email} and starts at 0.\n\nAdd 15 to that address, then tap “They’re in”: ${S.company.siteUrl}${BOOK.page(j)}`, htmlBody: M.layout({ signoff: false, eyebrow: 'The 15 pictures', title: `Add 15 pictures for ${j.data.shop}`, preheader: 'They start at 0 until you add them.', body: `<p style="font:400 16px/1.6 Arial,sans-serif;color:#23262F">${require('./lib/html').esc(j.data.owner)} joined SnapStudio with <b>${require('./lib/html').esc(email)}</b> and starts at 0.</p><p style="font:400 16px/1.6 Arial,sans-serif;color:#23262F">Add 15 to that address, then tap “They’re in” on <a href="${S.company.siteUrl}${BOOK.page(j)}">the booking</a>.</p>`, footerNote: 'Internal message from the Maple Journey portal.' }) }); } });
+
+BOOK.run(store, bookingDeps()); // waits by itself until the storage is ready
 
 // In-app notifications (the bell in the portal). One per person, never throws.
 // ---------- a director's own signature ----------

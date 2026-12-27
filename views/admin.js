@@ -313,7 +313,7 @@ function setup({ user }) {
 function more({ user }) {
   const own = T.isOwner(user), line = (href, i, t, d, n) => html`<li><a href="${href}"><span class="p-ic">${ic(i)}</span><span><b>${t}</b><small>${d}</small></span>${n ? html`<em class="p-n">${n > 99 ? '99+' : String(n)}</em>` : ''}</a></li>`;
   return shell({ title: 'More', user, active: 'more', body: html`<h1 class="p-h">More</h1>
-<ul class="p-menu">${line(own ? '/admin?view=all' : '/admin?q=', 'leads', 'Leads', own ? 'Everyone who wrote or called, from every form' : 'Everyone who is yours to look after')}${S.daily(user).filter(x => ['jobs', 'apps'].includes(x[0])).concat(S.rest(user)).map(([, href, i, t, d, n]) => line(href, i, t, d, n))}
+<ul class="p-menu">${line(own ? '/admin?view=all' : '/admin?q=', 'leads', 'Leads', own ? 'Everyone who wrote or called, from every form' : 'Everyone who is yours to look after')}${S.daily(user).filter(x => ['jobs', 'bookings', 'apps'].includes(x[0])).concat(S.rest(user)).map(([, href, i, t, d, n]) => line(href, i, t, d, n))}
 ${line('/admin/setup', 'ring', 'Get calls on my phone', 'It rings like a normal call')}${own ? line('/admin/billing', 'bank', 'Payment details', 'Shown on every invoice') : ''}</ul>
 <div class="p-end"><form method="post" action="/admin/logout"><button class="btn p-line">${ic('out')}Sign out</button></form></div>` });
 }

@@ -25,7 +25,7 @@ function templates(L) {
   return base;
 }
 
-function leadDetail({ lead, notes, user, flash, quotes = [], pricer = null, fromMails = false }) {
+function leadDetail({ lead, notes, user, flash, quotes = [], pricer = null, fromMails = false, booking = null }) {
   const L = lead, own = T.isOwner(user);
   const fields = [['Reference', L.ref], ['Promo', L.promo], ['Email', L.email], ['Phone / WhatsApp', L.phone], ['Company', L.company], ['Agency', L.agency_name], ['Country', L.country], ['Needs', (L.needs || []).join(', ')], ['Budget', L.budget ? `${L.budget}${L.currency ? ' ' + L.currency : ''}` : ''], ['Timeline', L.timeline], ['Existing site', L.existing_url], ['Files', L.files_link], ['Heard from', L.heard_from], ['Source', [L.utm_source, L.utm_medium, L.utm_campaign].filter(Boolean).join(' / ')], ['Landing page', L.landing_page], ['Referrer', L.referrer], ['Received', fmt(L.created_at)], ['First reply', L.first_reply_at ? fmt(L.first_reply_at) : '']].filter(f => f[1]);
   const wa = digits(L.phone);
@@ -65,6 +65,7 @@ ${L.spam ? html`<div class="p-spam"><div><b>Marked as spam</b><span>Nobody was a
 <p>${lost ? html`<span class="p-st LOST">Lost</span><button type="submit" name="status" value="NEW" class="linkish">Open again</button>` : html`<button type="submit" name="status" value="LOST" class="linkish">Mark as lost</button>`}${(T.settings().handover_won && T.settings().handover_won !== L.assigned_to && L.status !== 'WON') ? html`<span class="hint">Marking it Won hands it to ${nameOf(T.settings().handover_won)} for delivery.</span>` : ''}</p></form>
 <ul class="p-conv" aria-label="Conversation and history"><li class="p-bub" data-tour="msg"><p>${L.description || (L.needs || []).join(', ') || 'They left no message.'}</p><small>${firstName(L.name)} · <time title="${fmt(L.created_at)}">${ago(L.created_at)}</time></small></li>${log}</ul>
 ${!L.email ? html`<div class="p-noemail"><b>No email address</b><p>${L.type === 'CALL' ? 'This caller didn’t leave an email.' : 'There’s no email for this person.'} ${L.phone ? html`Call or WhatsApp them on <b>${L.phone}</b>, then add a note.` : 'Look in the message above for any contact details they gave.'}</p></div>` : ''}
+${booking ? require('./bookings').leadCard({ lead: L, ...booking }) : ''}
 <form class="p-write" ${!L.email ? raw('hidden') : ''} method="post" action="/admin/leads/${L.id}/reply" id="reply" data-tour="reply"><h2>Reply to ${firstName(L.name)}</h2>
 <div class="r-tiles" data-tour="tiles" role="group" aria-label="What do you want to say?">${choices.map((c, i) => html`<button type="button" class="r-tile" data-i="${String(i)}">${c.label}</button>`)}</div>
 <p class="r-status" id="ai-msg" role="status" aria-live="polite"></p>
