@@ -25,7 +25,8 @@ const events = [];
 //   { id: 'easter-2027', name: 'Easter store promo', path: '/easter', ends: '2027-04-05' }
 //   id: small letters, numbers and dashes · name: what the team reads · path and ends: only if it has them
 const NY = require('./newyear').PROMO;
-const promos = [{ id: NY.id, name: NY.name, path: NY.path, ends: NY.lastDay }];
+const ST = require('./starts'); // the 2027 promotion for 100 young people: its own forms don't make website leads (lib/starts.js)
+const promos = [{ id: NY.id, name: NY.name, path: NY.path, ends: NY.lastDay }, ...(ST.live() ? [{ id: ST.ID, name: ST.NAME + ' page', path: ST.listed() ? ST.PATH : '', ends: `${ST.YEAR}-12-31` }] : [])];
 const KEEP = 60; // days after the end in which an old link still shows the promo's name
 const promoOf = id => { const p = promos.find(x => x.id === String(id || '').trim().toLowerCase()); return p && (!p.ends || Date.now() < Date.parse(p.ends) + KEEP * 864e5) ? p : null; };
 // For the browser: which pages belong to which promo.

@@ -62,13 +62,14 @@ function rows({ user, items, filter, find }) {
 ${x.some || x.library || x.passed || x.files || x.answered || x.done || x.spam || n.kind === 'bounce' ? html`<span class="mm-tags">${x.some ? only(x.kind) : ''}${x.library && !x.some ? html`<span class="mm-tag">Library mail</span>` : ''}${x.passed ? html`<span class="mm-tag">${I.fwd}Passed on</span>` : ''}${x.spam ? html`<span class="mm-tag">Spam</span>` : ''}${n.kind === 'bounce' ? html`<span class="mm-tag mm-bad">${I.warn}Not delivered</span>` : ''}${x.answered ? html`<span class="mm-tag mm-ok">${I.reply}${x.answered.by_name ? first(x.answered.by_name) + ' replied' : 'Replied'}</span>` : x.done ? html`<span class="mm-tag mm-ok">${I.check}Done${x.doneBy ? ' · ' + x.doneBy : ''}</span>` : ''}${x.files ? html`<span class="mm-tag">${I.clip}${String(x.files)} ${x.files === 1 ? 'file' : 'files'}</span>` : ''}</span>` : ''}
 </span></a></li>`; })}</ul>`;
 }
-function list({ user, items, counts, filter, find = '', flash, error }) {
+function list({ user, items, counts, filter, find = '', starts = null, flash, error }) {
   const main = M.isMain(user), chip = (k, t, n, hot) => html`<a class="chip-f ${!find && filter === k ? 'on' : ''}" href="/admin/mails${k === 'answer' ? '' : '?f=' + k}" ${!find && filter === k ? raw('aria-current="page"') : ''}>${t}${n || hot ? html`<span>${String(n)}</span>` : ''}</a>`;
   return page({ title: 'Maple Journey Mails', user, data: 'data-list="1"', body: html`
 <div class="mm-head"><div><h1 class="adm-h1">Maple Journey Mails</h1><p class="muted">Email to info@maplejourney.tech and messages from your website</p></div>${main ? html`<a class="mm-gear" href="/admin/mails/settings" aria-label="Mail settings">${I.gear}</a>` : ''}</div>
 ${notice(flash, error)}${health(user)}
 <form class="mm-find" method="get" action="/admin/mails" role="search"><label class="sr-only" for="mm-q">Search the emails</label>${I.find}<input id="mm-q" type="search" name="q" value="${find}" placeholder="Search name or word" maxlength="80" enterkeyhint="search">${find ? html`<a href="/admin/mails">Clear</a>` : ''}</form>
-<nav class="chips" aria-label="Which emails">${chip('answer', 'To answer', counts.answer, true)}${chip('all', 'All', 0)}${main ? chip('me', 'Only you', counts.me) : ''}${counts.spam || filter === 'spam' ? chip('spam', 'Spam', counts.spam) : ''}</nav>
+<nav class="chips" aria-label="Which emails">${chip('answer', 'To answer', counts.answer, true)}${chip('all', 'All', 0)}${main ? chip('me', 'Only you', counts.me) : ''}${require('../lib/starts').shown(starts) ? html`<a class="chip-f" href="/admin/mails?f=starts">${require('../content/starts').NAME}${starts && starts.read ? html`<span>${String(starts.read)}</span>` : ''}</a>` : ''}${counts.spam || filter === 'spam' ? chip('spam', 'Spam', counts.spam) : ''}</nav>
+${filter === 'answer' && !find ? require('./portal-starts').gathered(starts) : ''}
 <div id="mm-rows">${rows({ user, items, filter, find })}</div>` });
 }
 

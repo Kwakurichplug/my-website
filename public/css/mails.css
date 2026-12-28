@@ -98,3 +98,9 @@
 .mm-people{display:flex;flex-direction:column;gap:4px;margin:0 0 10px}.mm-people label{display:flex;gap:12px;align-items:center;min-height:52px}
 .mm-people span{display:flex;flex-direction:column;min-width:0}.mm-people b{font-size:15px}.mm-people small{font-size:13px;color:#6B7280;line-height:1.35}
 @media(min-width:760px){.mm-m{max-width:86%}.mm-send{width:auto;align-self:flex-start;padding:0 34px}.mm-reply .hint{text-align:left}}
+/* The 2027 promotion (/100), under Mails */
+.ms-all{margin-bottom:12px}.ms-bar{margin:14px 0 4px;display:grid;gap:10px}.ms-bar p,.ms-sum{margin:0}.ms-send{display:grid;gap:6px;justify-items:start}
+.ms-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}.ms-idea{padding:18px}.ms-idea h2{font-size:14px;margin:0 0 6px}.ms-idea p{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.55}.ms-idea small{display:block;color:var(--dim,#6B7280);font-size:13px}
+.ms-who{margin:16px 0;overflow-wrap:anywhere}.ms-acts{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 8px}.ms-acts .btn{min-height:46px}.ms-del{margin:34px 0 0;padding:16px 0 0;border-top:1px solid var(--line)}
+
+.ms-pics{margin:18px 0}.ms-pics h2,.ms-idea h2+p+h2{font-size:14px}.ms-pics ul{list-style:none;margin:8px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}.ms-pics img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:#eee}

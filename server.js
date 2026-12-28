@@ -7,6 +7,7 @@ const zlib = require('zlib');
 const { URL } = require('url');
 
 const S = require('./content/site');
+const STARTS = require('./content/starts'), ST = require('./lib/starts'), STV = require('./views/starts');
 const PROMO = require('./content/promos');
 const NY = require('./content/newyear'); const NYV = require('./views/newyear'); const DV = require('./views/designs');
 const P = require('./views/pages');
@@ -230,13 +231,17 @@ function currentUser(req) {
 // A helper's sign-in opens these addresses and no others; everything else in the portal answers with their jobs.
 const HELPER_GET = /^\/admin\/(jobs(\/.*)?|notifications(\.json)?|n\/[a-f0-9]{24}|settings)$/;
 const HELPER_POST = /^\/admin\/(logout|jobs\/.*|push\/(subscribe|unsubscribe|test)|notifications\/read-all|settings\/password)$/;
+// A picture somebody sent with an application: only a picture, never kept by a browser, never a page.
+const startsPic = (req, res, d) => send(req, res, 200, d, 'image/jpeg', { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex', 'Content-Disposition': 'inline; filename="picture.jpg"', 'Cross-Origin-Resource-Policy': 'same-origin', 'Content-Security-Policy': "default-src 'none'; sandbox" });
+const quiet = () => STARTS.listed() ? {} : { 'X-Robots-Tag': 'noindex, nofollow, noarchive' };
+const ME_COOKIE = 'mj_starts', meAttrs = `Path=${STARTS.PATH}/me; HttpOnly; SameSite=Lax${PROD ? '; Secure' : ''}`;
 const cookieAttrs = `Path=/admin; HttpOnly; SameSite=Strict${PROD ? '; Secure' : ''}`;
 
 // ---------- SEO files ----------
 const DEPLOYED_ON = new Date().toISOString().slice(0, 10);
 function sitemap() {
   const base = S.company.siteUrl;
-  const urls = ['/', '/services', ...S.services.map(s => '/services/' + s.slug), '/work', ...S.work.map(w => '/work/' + w.slug), '/industries', '/process', '/agencies', '/about', '/group', '/contact', ...(NY.PROMO.live ? [NY.PROMO.path] : []), ...(require('./content/snapstudio').live ? ['/snapstudio'] : []), '/start-a-project', '/careers', '/company-profile', ...(LIBRARY.configured() ? ['/library'] : []), '/locations', ...X.locations.map(l => '/locations/' + l.slug), '/blog', ...X.posts.map(b => '/blog/' + b.slug), ...(PROMO.upcomingEvents().length ? ['/events', ...PROMO.upcomingEvents().map(e => '/events/' + e.slug)] : []), '/privacy', '/terms', '/cookies'];
+  const urls = ['/', '/services', ...S.services.map(s => '/services/' + s.slug), '/work', ...S.work.map(w => '/work/' + w.slug), '/industries', '/process', '/agencies', '/about', '/group', '/contact', ...(NY.PROMO.live ? [NY.PROMO.path] : []), ...(STARTS.listed() ? [STARTS.PATH] : []), ...(require('./content/snapstudio').live ? ['/snapstudio'] : []), '/start-a-project', '/careers', '/company-profile', ...(LIBRARY.configured() ? ['/library'] : []), '/locations', ...X.locations.map(l => '/locations/' + l.slug), '/blog', ...X.posts.map(b => '/blog/' + b.slug), ...(PROMO.upcomingEvents().length ? ['/events', ...PROMO.upcomingEvents().map(e => '/events/' + e.slug)] : []), '/privacy', '/terms', '/cookies'];
   // Real change dates, not today's date on every request.
   // Pages change when we deploy, so use this release's start date (blog posts use their own dates).
   const SITE_UPDATED = DEPLOYED_ON;
@@ -291,10 +296,18 @@ async function mailsGet(req, res, { p, q, user, nc }) {
   if (!storeReady) return send(req, res, 503, 'The portal is starting. Please try again in a minute.', 'text/plain; charset=utf-8', nc);
   const V = require('./views/mails'), json = o => send(req, res, 200, JSON.stringify(o), 'application/json', nc);
   if (p === '/admin/mails.json') { const l = await MAILS.list(user, { filter: 'all' }); return json({ ...l.counts, stamp: crypto.createHash('sha1').update([...l.items.slice(0, 60).map(x => [x.newest.id, x.unread, x.needs, x.done, x.some].join()), ...l.web.map(x => x.lead.id)].join('|')).digest('hex').slice(0, 16) }); }
+  if ((p === '/admin/mails' && q.f === 'starts') || p.startsWith('/admin/mails/starts/')) {
+    const PS = require('./views/portal-starts'), c = await ST.counts(); if (!c || !ST.shown(c)) return mailNone(req, res);
+    const msg = { flash: str(q.flash, 300), error: str(q.error, 300) }, main = MAILS.isMain(user);
+    if (p === '/admin/mails') { const tab = pick(q.t, PS.TABS.map(t => t[0])) || 'read'; return sendHtml(req, res, PS.list({ user, tab, c, main, ...msg, items: await store.listStarts(tab === 'list' ? { kind: 'list', stage: 'read' } : { stage: tab }) }), 200, nc); }
+    const pic = p.match(/^\/admin\/mails\/starts\/([a-f0-9]{24})\/photo\/([a-f0-9]{24})$/); if (pic) { const d = await store.startPhoto(pic[1], pic[2]); return d ? startsPic(req, res, d) : mailNone(req, res); }
+    const sid = p.match(/^\/admin\/mails\/starts\/([a-f0-9]{24})$/), r = sid && await store.getStart(sid[1]); if (!r) return mailNone(req, res);
+    return sendHtml(req, res, PS.one({ user, r, c, photos: await store.startPhotos(r.id), ...msg }), 200, nc);
+  }
   if (p === '/admin/mails') {
     const filter = ['answer', 'all', 'me', 'spam'].includes(q.f) && (q.f !== 'me' || MAILS.isMain(user)) ? q.f : 'answer', find = str(q.q, 80), l = await MAILS.list(user, { filter, find }), items = l.items.slice(0, 200);
     if (q.part === '1') return sendHtml(req, res, V.rows({ user, items, filter, find }), 200, nc);
-    return sendHtml(req, res, V.list({ user, items, counts: l.counts, filter, find, flash: str(q.flash, 300), error: str(q.error, 300) }), 200, nc);
+    return sendHtml(req, res, V.list({ user, items, counts: l.counts, filter, find, starts: await ST.counts(), flash: str(q.flash, 300), error: str(q.error, 300) }), 200, nc);
   }
   if (p === '/admin/mails/settings') return MAILS.isMain(user) ? sendHtml(req, res, V.settings({ user, flash: str(q.flash, 300), error: str(q.error, 300) }), 200, nc) : mailNone(req, res);
   const one = p.match(/^\/admin\/mails\/([a-f0-9]{24})(\.json)?$/);
@@ -325,6 +338,21 @@ async function mailsPost(req, res, { p, user }) {
   if (!MAILS.canOpen(user) || !storeReady) return mailNone(req, res);
   const b = await readBody(req, 128 * 1024), go = (path, msg, bad) => redirect(res, `${path}${msg ? `?${bad ? 'error' : 'flash'}=${encodeURIComponent(msg)}` : ''}`);
   if (p === '/admin/mails/settings') return await MAILS.settings(user, { who: mailList(b.who), senders: String(b.senders || '').slice(0, 20000).split(/[\s,;]+/), library: b.library === '1', own: String(b.own || '').slice(0, 5000).split(/[\s,;]+/) }) ? go('/admin/mails/settings', 'Saved.') : mailNone(req, res);
+  if (p.startsWith('/admin/mails/starts/')) {
+    const HOME = '/admin/mails', to = (t, msg, bad) => redirect(res, `${HOME}?f=starts${t ? '&t=' + t : ''}${msg ? `&${bad ? 'error' : 'flash'}=${encodeURIComponent(msg)}` : ''}`);
+    if (p === '/admin/mails/starts/send') {
+      if (!MAILS.isMain(user)) return mailNone(req, res);
+      const what = pick(str(b.what), ['open', 'answers']); if (!what) return mailNone(req, res);
+      const x = await ST.sendAll(what); return to(what === 'open' ? 'list' : 'yes', x.ok ? x.n ? `On the way: ${x.n} ${x.n === 1 ? 'email' : 'emails'}, about 16 a minute.` : 'Everyone has been told already.' : x.why === 'mail' ? 'Email isn’t set up on this site, so nothing was sent.' : 'Applications aren’t open yet, so nothing was sent.', !x.ok);
+    }
+    const m = p.match(/^\/admin\/mails\/starts\/([a-f0-9]{24})\/(yes|no|read|remove)$/); if (!m) return mailNone(req, res);
+    const old = await store.getStart(m[1]); if (!old) return mailNone(req, res);
+    if (m[2] === 'remove') { await store.removeStart(m[1]); return to(old.kind === 'list' ? 'list' : '', 'Deleted for good.'); }
+    const x = await ST.decide(m[1], m[2], user.name || user.email), here = HOME + '/starts/' + m[1];
+    if (!x.ok) return go(here, { full: `All ${STARTS.PLACES} places are given. Take one back first.`, sent: 'They already got their answer, so it can’t be changed here.' }[x.why] || 'That one isn’t here any more.', true);
+    const next = m[2] === 'read' ? null : await store.nextStart(old.created_at), did = m[2] === 'yes' ? `${firstName(old.name)} gets a place.` : m[2] === 'no' ? `Not this time for ${firstName(old.name)}.` : '';
+    return next ? go(HOME + '/starts/' + next.id, did + ' Here’s the next one.') : m[2] === 'read' ? go(here, 'It’s back in To read.') : to('', did + ' All read.');
+  }
   const each = p.match(/^\/admin\/mails\/m\/([a-f0-9]{24})\/(share|private)$/);
   if (each) {
     const m = MAILS.isMain(user) && await MAILS.message(user, each[1]); if (!m) return mailNone(req, res);
@@ -401,6 +429,20 @@ async function handle(req, res) {
     if (p === '/agencies') return pageHtml(req, res, p, () => P.agenciesPage());
     // Season promo for stores. Answers only when content/newyear.js says live (or on a developer's machine).
     if (p === NY.PROMO.path && (NY.PROMO.live || !PROD)) return sendHtml(req, res, NYV.newYearPage({ values: { utm_source: q.utm_source, utm_medium: q.utm_medium, utm_campaign: q.utm_campaign, package: NY.byId(q.package) ? q.package : '', design: NY.design(q.design) ? q.design : '' } }));
+    // The 2027 promotion for 100 young people. Answers only when STARTS_LIVE=1 (or on a developer's machine, where ?stage=open shows the apply form).
+    if (p === STARTS.PATH && (STARTS.live() || !PROD)) return sendHtml(req, res, STV.startsPage({ src: str(q.utm_source || q.from, 40).replace(/[^\w .-]/g, ''), ...(PROD ? {} : { stage: pick(q.stage, ['soon', 'open', 'closed']) || STARTS.stage(), preview: q.stage === 'open' && STARTS.stage() !== 'open' }), like: str(q.like, 12) }), 200, quiet());
+    if (p === STARTS.PATH + '/terms' && (STARTS.live() && STARTS.stage() !== 'soon' || !PROD)) return sendHtml(req, res, STV.termsPage({ preview: STARTS.missing().length > 0 }), 200, quiet());
+    // The link in each of its emails. The address is swapped for a short-lived cookie at once, so it never sits in the address bar or a visit count.
+    if (p === STARTS.PATH + '/me') {
+      const priv = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' };
+      if (q.t) return redirect(res, STARTS.PATH + '/me', 303, { ...priv, 'Set-Cookie': `${ME_COOKIE}=${encodeURIComponent(str(q.t, 600))}; ${meAttrs}; Max-Age=3600` });
+      const r = storeReady ? await ST.byToken(sec.parseCookies(req.headers.cookie)[ME_COOKIE]) : null;
+      return sendHtml(req, res, STV.mePage(r, { done: pick(q.done, ['removed']), photos: r ? await store.startPhotos(r.id) : [], add: ST.canAdd(r) }), 200, priv);
+    }
+    if (p.startsWith(STARTS.PATH + '/me/photo/')) {
+      const r = storeReady ? await ST.byToken(sec.parseCookies(req.headers.cookie)[ME_COOKIE]) : null, m = p.match(/\/photo\/([a-f0-9]{24})$/), d = r && m && await store.startPhoto(r.id, m[1]);
+      return d ? startsPic(req, res, d) : send(req, res, 404, 'Nothing here.', 'text/plain; charset=utf-8', { 'Cache-Control': 'no-store' });
+    }
     // The guide for the pictures clients make themselves. Clients get the link; search engines leave it out.
     if (p === '/picture-guide') return sendHtml(req, res, require('./views/picture-guide').pictureGuide(), 200, { 'X-Robots-Tag': 'noindex' });
     // Working with SnapStudio. Answers only when content/snapstudio.js says live (or on a developer's machine).
@@ -409,7 +451,7 @@ async function handle(req, res) {
     if (p === DRV.PATH && DRV.live()) return sendHtml(req, res, require('./views/drive').drivePage({ open: await DRIVE.open(), src: str(q.utm_campaign || q.utm_source || q.from, 40).replace(/[^\w .-]/g, '') }));
     if (p === '/api/drive/key') return send(req, res, 200, JSON.stringify(DRIVE.key()), 'application/json', { 'Cache-Control': 'no-store' });
     // The ready-made designs, each on a page of its own (content/designs.js).
-    if (p.startsWith(NY.PROMO.path + '/designs/') && (NY.PROMO.live || !PROD)) { const d = DV.designPage(p.slice((NY.PROMO.path + '/designs/').length)); if (d) return sendHtml(req, res, d); }
+    if (p.startsWith(NY.PROMO.path + '/designs/') && (NY.PROMO.live || !PROD || STARTS.live())) { const d = DV.designPage(p.slice((NY.PROMO.path + '/designs/').length), { youth: q.for === '100' && (STARTS.live() || !PROD) }); if (d) return sendHtml(req, res, d); }
     if (p === '/about') return pageHtml(req, res, p, () => P.aboutPage());
     if (['/privacy', '/terms', '/cookies'].includes(p)) return pageHtml(req, res, p, () => P.legal(p.slice(1)));
     if (p === '/events' && PROMO.upcomingEvents().length) return sendHtml(req, res, F.eventsIndex());
@@ -653,6 +695,42 @@ async function handle(req, res) {
       const { a, errors } = DRIVE.read(b); if (errors) return out(422, { ok: false, errors });
       if (!sec.rateLimit('drive:' + ip, Number(process.env.DRIVE_PER_HOUR) || 40, 3600e3) || !sec.rateLimit('drive-day:' + ip, Number(process.env.DRIVE_PER_DAY) || 120, 86400e3) || !sec.rateLimit('drive-all', 300, 3600e3)) return out(429, { ok: false });
       const r = await DRIVE.send(a); return out(r.code, r.body);
+    }
+    // The 2027 promotion: "tell me when it opens" and the application (lib/starts.js). It never becomes a customer's request.
+    if (p === '/api/starts') {
+      const out = (code, b) => send(req, res, code, JSON.stringify(b), 'application/json', { 'Cache-Control': 'no-store' });
+      if (!STARTS.live() && PROD) return out(404, { ok: false });
+      if (!sameOrigin(req)) return out(403, { ok: false });
+      const ip = clientIp(req), b = (await readBody(req, 16384)) || {}, started = Number(str(b.form_started)), stage = STARTS.stage();
+      if (str(b.website_url) || !started || Date.now() - started < 2500) { console.log('[starts] robot'); return out(409, { ok: false }); } // says that nothing was sent; a real person's next press goes through
+      if (b.starts_form === 'apply' ? stage !== 'open' && PROD : stage === 'closed') return out(423, { ok: false, message: b.starts_form === 'apply' ? 'Applications aren’t open right now. Nothing was sent.' : 'Applications for this year are closed.' });
+      const { r, errors } = ST.read(b); if (errors) return out(422, { ok: false, errors });
+      if (!storeReady) return out(503, { ok: false, message: 'We couldn’t save it just now. Please try again in a minute.' });
+      if (!sec.rateLimit('starts:' + ip, 40, 3600e3) || !sec.rateLimit('starts-all', 1500, 3600e3)) return out(429, { ok: false, message: 'Too many people are sending from your network. Please try again in an hour.' });
+      let x; try { x = await ST.add(r); } catch (e) { console.error('[starts] not saved:', e.message); return out(503, { ok: false, message: 'We couldn’t save it just now. Please try again in a minute.' }); }
+      return out(200, { ok: true, ...(!x.again && ST.canAdd(x.row) ? { pass: ST.pass(x.row) } : {}) }); // the same answer to someone who only knows a name and an email, minus the pass
+    }
+    // Pictures of their work, one at a time, already made small on the phone: right after applying (with the pass), or later from the private link (with its cookie).
+    if (p === STARTS.PATH + '/me/photo') {
+      const out = (code, b) => send(req, res, code, JSON.stringify(b), 'application/json', { 'Cache-Control': 'no-store' }), ip = clientIp(req);
+      if (!STARTS.live() && PROD) return out(404, { ok: false });
+      if (!sameOrigin(req)) return out(403, { ok: false });
+      if (String(req.headers['content-type'] || '') !== 'image/jpeg') return out(415, { ok: false, message: 'That picture can’t be read. Please try another one.' });
+      if (!storeReady) return out(503, { ok: false, message: 'We couldn’t save it just now. Please try again in a minute.' });
+      const r = req.headers['x-pass'] ? await ST.byPass(str(req.headers['x-pass'], 600)) : await ST.byToken(sec.parseCookies(req.headers.cookie)[ME_COOKIE]);
+      if (!r) return out(403, { ok: false, message: 'Please open the link in your email and add it there.' });
+      if (!sec.rateLimit('starts-pic:' + ip, 120, 3600e3) || !sec.rateLimit('starts-pic-one:' + r.id, 12, 3600e3) || !sec.rateLimit('starts-pic-all', 4000, 3600e3)) return out(429, { ok: false, message: 'Too many pictures at once. Please try again in an hour.' });
+      let buf; try { buf = await readRaw(req, ST.PHOTO_MAX); } catch { return out(413, { ok: false, message: 'That picture is too big.' }); }
+      try { const { code, ...b } = await ST.addPhoto(r, buf); return out(code, { ok: code === 200, ...b }); } catch (e) { console.error('[starts] picture not saved:', e.message); return out(503, { ok: false, message: 'We couldn’t save it just now. Please try again in a minute.' }); }
+    }
+    if (p === STARTS.PATH + '/me') {
+      const back = done => redirect(res, `${STARTS.PATH}/me?done=${done}`, 303, { 'Cache-Control': 'no-store', ...(done === 'removed' ? { 'Set-Cookie': `${ME_COOKIE}=; ${meAttrs}; Max-Age=0` } : {}) });
+      if (!sameOrigin(req) || !storeReady) return send(req, res, 403, 'Please open the link in the email again.', 'text/plain; charset=utf-8');
+      const b = await readBody(req, 4096), r = await ST.byToken(sec.parseCookies(req.headers.cookie)[ME_COOKIE]);
+      if (!r) return redirect(res, STARTS.PATH + '/me');
+      if (b.act === 'remove') { await ST.remove(r); return back('removed'); }
+      if (b.act === 'unphoto' && ST.canAdd(r)) await store.dropStartPhoto(r.id, str(b.photo, 24));
+      return redirect(res, STARTS.PATH + '/me');
     }
     // Public lead endpoint
     if (p === '/api/leads') {
@@ -1360,7 +1438,7 @@ async function saveVoicemail(c, logRow, back) {
 let storeReady = false;
 function initStore(attempt = 1) {
   store.init().then(async () => { await T.init(store); await SG.init(store); storeReady = true; require('./lib/guide').draft(); require('./lib/guide').report(); console.log(`[store] ready (${store.kind})${attempt > 1 ? ' after ' + attempt + ' attempts' : ''}`); startOverdueChecks(); MAILS.start(store, notify); CARE.start(store, { tell: notify, people: () => MAILS.people().map(p => p.email), share: shareLead, send: (l, kind) => leadEmails(l, { ...leadMailTo(l), only: kind }).then(r => (r[0] && r[0].value) || { sent: false }),
-      waitingEmail: list => { const M = require('./lib/mail'), to = MAILS.people().map(T.inbox).filter(Boolean); return to.length ? M.send({ to: to.join(','), ...M.waitingEmail(list) }) : null; } }); JOBS.start(store, { tell: notify }); DRIVE.start(store, () => notify(MAILS.people().map(p => p.email), { kind: 'app', link: '/admin/apps', tag: 'drive', urgent: true, title: 'A driver application didn’t get through', body: 'The hiring company’s portal didn’t answer. The driver was asked to try again in a minute.' })); APPS.start(store, { tell: notify, people: MAILS.people, mail: (to, m) => require('./lib/mail').appsEmail(to.map(T.inbox).filter(Boolean), m) }); setTimeout(() => sendStartupInvites().catch(e => console.error('[invite]', e.message)), 5000); })
+      waitingEmail: list => { const M = require('./lib/mail'), to = MAILS.people().map(T.inbox).filter(Boolean); return to.length ? M.send({ to: to.join(','), ...M.waitingEmail(list) }) : null; } }); JOBS.start(store, { tell: notify }); ST.start(store, { tell: notify, people: () => MAILS.people().map(p => p.email) }); DRIVE.start(store, () => notify(MAILS.people().map(p => p.email), { kind: 'app', link: '/admin/apps', tag: 'drive', urgent: true, title: 'A driver application didn’t get through', body: 'The hiring company’s portal didn’t answer. The driver was asked to try again in a minute.' })); APPS.start(store, { tell: notify, people: MAILS.people, mail: (to, m) => require('./lib/mail').appsEmail(to.map(T.inbox).filter(Boolean), m) }); setTimeout(() => sendStartupInvites().catch(e => console.error('[invite]', e.message)), 5000); })
     .catch(err => { console.error(`[store] not ready (attempt ${attempt}): ${err.message}`); setTimeout(() => initStore(attempt + 1), Math.min(30000, 2000 * attempt)); });
 }
 initStore();

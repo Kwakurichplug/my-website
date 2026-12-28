@@ -71,9 +71,11 @@ const part = s => html`<section class="d-part p-${s.t}"><h2>${s.h}</h2>${PART[s.
 const FITS = d => { const p = NY.byId(d.fits), fh = NY.byId('full-house'); return html`${d.fits === 'open-door' ? 'Works with every package.' : `Works with ${p.name} and ${fh.name}.`} ${fh.name} adds ${d.fullAdds}.`; };
 
 // One design on a page of its own: the sample business, then what it is and how to choose it.
-function designPage(id) {
+// youth = opened from the page for the 100 young people (/100): the way back goes there, and nothing on it sells a package.
+function designPage(id, { youth = false } = {}) {
   const list = ready(), d = list.find(x => x.id === id); if (!d) return null;
-  const next = list[(list.indexOf(d) + 1) % list.length], book = `${NY.PROMO.path}?design=${d.id}#book`;
+  const Y = youth && require('../content/starts'), set = Y ? Y.looks().filter(l => !l.url).map(l => list.find(x => x.id === l.id)) : list, next = set[(set.indexOf(d) + 1) % set.length] || d;
+  const book = !Y ? `${NY.PROMO.path}?design=${d.id}#book` : Y.stage() === 'open' ? `${Y.PATH}?like=${d.id}#in` : '', back = Y ? `${Y.PATH}#look` : `${NY.PROMO.path}#designs`, q = Y ? '?for=100' : '';
   return html`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>document.documentElement.classList.add('js')</script>
@@ -81,7 +83,7 @@ function designPage(id) {
 <link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/img/logo-mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${asset('css/bg.css')}"><link rel="stylesheet" href="${asset('css/designs.css')}"></head>
 <body class="d-page">
-<header class="mj"><a class="mj-back" href="${NY.PROMO.path}#designs"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>All designs</a><p>Sample</p><a class="mj-like" href="${book}">I like this one</a></header>
+<header class="mj"><a class="mj-back" href="${back}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${Y ? 'Back' : 'All designs'}</a><p>Sample</p>${book ? html`<a class="mj-like" href="${book}">I like this one</a>` : html`<a class="mj-like" href="${NY.PROMO.path}/designs/${next.id}${q}">Next one</a>`}</header>
 <main>
 <article class="d-site t-${d.id}" data-design="${d.id}">
 ${scene(d, { live: true })}
@@ -95,9 +97,9 @@ ${scene(d, { live: true })}
   <p>Good for ${d.suits.charAt(0).toLowerCase() + d.suits.slice(1)}.</p>
   <div class="mj-field"><label for="d-name">See it with your name on it</label><input id="d-name" type="text" maxlength="26" autocomplete="off" placeholder="Your business name"></div>
   <ul>${d.has.map(x => html`<li>${x}</li>`)}</ul>
-  <p>${FITS(d)}</p>
-  <p>We change the name, colours, words and pictures to yours.</p>
-  <p class="mj-btns"><a class="mj-go" href="${book}">I like this one</a><a class="mj-next" href="${NY.PROMO.path}/designs/${next.id}">Next: ${next.kind.toLowerCase()}</a></p>
+  ${Y ? '' : html`<p>${FITS(d)}</p>
+  <p>We change the name, colours, words and pictures to yours.</p>`}
+  <p class="mj-btns">${book ? html`<a class="mj-go" href="${book}">I like this one</a>` : html`<a class="mj-go" href="${back}">Back to ${Y.NAME}</a>`}<a class="mj-next" href="${NY.PROMO.path}/designs/${next.id}${q}">Next: ${next.kind.toLowerCase()}</a></p>
 </div></aside>
 </main>
 <script src="${asset('js/bg.js')}" defer></script><script src="${asset('js/designs.js')}" defer></script>
