@@ -13,10 +13,10 @@ const FREE = 'one year'; // the website is free for the first year; what it cost
 // What each of the 100 gets, all in one. No discount, number of hours or value is promised.
 const PACK = [
   ['Money to start.', 'Our own money goes into your business.'],
-  ['A website, free for the first year.', 'We build it with you. What it costs after that goes up here before anyone applies.'],
-  ['Training and advice.', 'We show you how. You ask, we answer.'],
+  ['A website, free for the first year.', 'What it costs after that goes up here before anyone applies.'],
+  ['Training and advice.', 'You ask, we answer.'],
   ['Help to get your store.', 'We stay with you till you have one.'],
-  ['Lower prices on extras.', 'Pictures, marketing, an app, for less than our normal price.']
+  ['Lower prices on extras.', 'Pictures, marketing or an app, for less than our normal price.']
 ];
 // What Maple Journey takes: a share of the profit. The page says so openly beside what we put in; how much is only in the written terms.
 const TAKE = 'A share of the profit';
@@ -33,21 +33,21 @@ const live = () => env('STARTS_LIVE') === '1';
 const listed = () => live() && env('STARTS_LISTED') === '1'; // until then only people with the link find it: no page of ours names it, and search engines are asked to leave it out
 const stage = () => { const s = env('STARTS_STAGE'); return s === 'closed' ? 'closed' : s === 'open' && !missing().length ? 'open' : 'soon'; };
 
-// What people already do: a street of kiosks we drew ourselves. [key, words, picture, name in the form]
-const TALENTS = [
-  ['sew', 'You sew.', 'cloth', 'Sewing and fashion'], ['cook', 'You cook.', 'food', 'Food'], ['hair', 'You cut hair.', 'barber', 'Hair and beauty'],
-  ['music', 'You make beats.', 'music', 'Music'], ['phones', 'You fix phones.', 'phone', 'Phones and apps'], ['bake', 'You bake.', 'bread', 'Baking'],
-  ['film', 'You take photos.', 'photo', 'Photo and film'], ['fix', 'You fix cars.', 'tyres', 'Repairs'], ['design', 'You paint signs.', 'paint', 'Design'], ['grow', 'You grow things.', 'plants', 'Farming and plants']
-];
+// Kinds of work they can tick in the form, in the words the form uses.
+const TALENTS = ['Sewing and fashion', 'Food', 'Hair and beauty', 'Music', 'Phones and apps', 'Baking', 'Photo and film', 'Repairs', 'Design', 'Farming and plants'];
+// What people already do, in pictures. [picture, words]
+const WORK = [['code', 'You build apps.'], ['sew', 'You sew.'], ['music', 'You make beats.'], ['cook', 'You cook.'], ['hair', 'You cut hair.']];
 
 // Built with us, or being built right now. A client's name goes up only after that client says yes in writing.
 // SurePay isn't out yet: it says "Coming soon" and has no link.
 const BUILT = [
-  { id: 'journey', name: 'Journey Visa Hub', line: 'Visa app', soon: 'Coming soon', img: 'journey.svg', w: 444 },
-  { id: 'delivery', name: 'Delivery app', line: 'Orders and drivers', img: 'parcel.svg', w: 203, words: 'Delivery app' },
-  { id: 'surepay', name: 'SurePay', line: 'Payments', soon: 'Coming soon', img: 'surepay.svg', w: 718 }
+  { name: 'Journey Visa Hub', soon: 'Coming soon' },
+  { name: 'Delivery app' },
+  { name: 'SurePay', soon: 'Coming soon' }
 ];
-const built = () => BUILT;
+// STARTS_WITH: the clients who have said yes, by name, with a comma between them. Empty until then, and no name is kept in the code.
+const clients = () => env('STARTS_WITH').split(',').map(x => x.trim()).filter(x => /^[\p{L}\d][\p{L}\d &.’'-]{1,29}$/u.test(x)).slice(0, 6).map(name => ({ name, client: true }));
+const built = () => [...clients(), ...BUILT];
 
 // Websites to look through and learn from: what we've built and designed, and what to notice in each. A real one opens its own site.
 // The others are sample businesses from the store designs (content/designs.js).
@@ -64,4 +64,4 @@ const looks = () => { const have = new Set(require('../views/designs').ready().m
 const POSTS = 3; // how many links to their own posts they can add
 const SO_FAR = [['idea', 'Just the idea'], ['made', 'I’ve made some'], ['sold', 'I’m already selling']];
 
-module.exports = { PATH, ID, NAME, YEAR, PLACES, facts, missing, live, listed, stage, COUNTRY, AGES, FREE, TAKE, slang, PACK, TALENTS, BUILT, built, LOOKS, looks, POSTS, SO_FAR };
+module.exports = { PATH, ID, NAME, YEAR, PLACES, facts, missing, live, listed, stage, COUNTRY, AGES, FREE, TAKE, slang, PACK, TALENTS, WORK, BUILT, built, LOOKS, looks, POSTS, SO_FAR };

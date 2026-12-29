@@ -5,28 +5,13 @@
   var $ = function (s, r) { return (r || root).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || root).querySelectorAll(s)); };
   var PREVIEW = !!window.MJ_PREVIEW, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-  // ---- the hundred boxes: one tick at a time, arrow keys move between them ----
-  var grid = $('#st-grid'), said = $('#st-said'), boxes = grid ? $$('button', grid) : [];
-  function tick(b) {
-    var was = b.getAttribute('aria-pressed') === 'true';
-    boxes.forEach(function (x) { x.setAttribute('aria-pressed', 'false'); x.tabIndex = -1; });
-    b.tabIndex = 0; if (was) { said.textContent = 'Tap one. See how it feels.'; return; }
-    b.setAttribute('aria-pressed', 'true'); said.textContent = 'Kiosk ' + (boxes.indexOf(b) + 1) + '. Now go and earn it.';
-  }
-  if (grid) {
-    grid.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) tick(b); });
-    grid.addEventListener('keydown', function (e) {
-      var i = boxes.indexOf(document.activeElement), d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 10, ArrowUp: -10 }[e.key];
-      if (i < 0 || !d || !boxes[i + d]) return; e.preventDefault(); boxes[i].tabIndex = -1; boxes[i + d].tabIndex = 0; boxes[i + d].focus();
-    });
-  }
-
-  // ---- arrows beside the pictures, on a computer ----
-  var row = $('.st-tiles'), arrows = $('.st-arrows');
-  if (row && arrows) {
-    var upd = function () { arrows.hidden = row.scrollWidth - row.clientWidth < 40 || !matchMedia('(hover:hover) and (min-width:700px)').matches; $$('button', arrows).forEach(function (b) { b.disabled = b.getAttribute('data-go') < 0 ? row.scrollLeft < 8 : row.scrollLeft > row.scrollWidth - row.clientWidth - 8; }); };
-    arrows.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) row.scrollBy({ left: b.getAttribute('data-go') * row.clientWidth * .7, behavior: still ? 'auto' : 'smooth' }); });
-    row.addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd); upd();
+  // ---- a link to a question opens it (the sample websites lead back to #look) ----
+  function openHash() { var d = /^#[\w-]+$/.test(location.hash) && document.getElementById(location.hash.slice(1)); if (d && d.tagName === 'DETAILS') { d.open = true; d.scrollIntoView({ block: 'start' }); } }
+  addEventListener('hashchange', openHash); openHash();
+  // ---- each part comes up softly as it arrives, once ----
+  if (!still && 'IntersectionObserver' in window) {
+    var seen = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' });
+    $$('.st-part h2,.st-strip,.st-get li,.st-take,.st-card,.st-built').forEach(function (x) { if (x.getBoundingClientRect().top > innerHeight) { x.classList.add('st-up'); seen.observe(x); } });
   }
 
   // ---- real pictures: made small here, so they go through on slow data, and nothing about the place or the phone goes with them ----

@@ -112,7 +112,7 @@ const pathMod = require('path');
 const ogFor = p => { const f = '/img/og/' + (p === '/' ? 'home' : p.replace(/^\//, '').replace(/\//g, '-')) + '.jpg'; return fs.existsSync(pathMod.join(__dirname, '..', 'public', f)) ? f : null; };
 const websiteSchema = () => ({ '@context': 'https://schema.org', '@type': 'WebSite', '@id': company.siteUrl + '/#website', name: company.name, alternateName: [company.short, 'Maple Journey Tech'], url: company.siteUrl + '/', publisher: { '@id': company.siteUrl + '/#org' }, inLanguage: 'en' });
 
-function page({ title, description, path, body, schema = [], noindex = false, bare = false, ogImage, head = '', cta = true, offer = true, count = true }) {
+function page({ title, description, path, body, schema = [], noindex = false, bare = false, ogImage, head = '', cta = true, offer = true, count = true, foot = '' }) {
   const url = company.siteUrl + (path === '/' ? '' : path);
   const og = company.siteUrl + (ogImage || ogFor(path) || '/img/og-image.png');
   if (path === '/') schema = [websiteSchema(), ...schema];
@@ -161,7 +161,7 @@ ${(() => { const o = PROMO.activeOffer(); return o && offer && !bare && o.href !
 ${body}
 </main>
 ${bare || !cta ? '' : ctaBand()}
-${footer()}
+${foot || footer()}
 ${wa && !bare ? html`<a class="wa-float" href="${wa}" aria-label="Chat on WhatsApp" data-ev="whatsapp_click">${waIcon(28, '#fff')}</a>` : ''}
 </body>
 </html>`;

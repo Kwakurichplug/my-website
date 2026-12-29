@@ -24,8 +24,8 @@ const listForm = src => html`<form class="form st-form" id="st-form" method="pos
   ${field('email', 'Your email', html`<input type="email" id="st-email" name="email" autocomplete="email" inputmode="email" maxlength="200">`)}
   ${fits}
   <p class="form-status" role="status"></p>
-  <button type="submit" class="btn btn-primary btn-lg">Tell me</button>
-  <p class="st-small">We use this to tell you when it opens, and for nothing else. The list deletes itself ${KEEP.told} days after that. Every email has a link to take you off. <a href="/privacy">Privacy</a></p>
+  <button type="submit" class="btn st-go">Tell me when</button>
+  <p class="st-small">We use this only to tell you when it opens. The list deletes itself ${KEEP.told} days later, and every email has a link to take you off. <a href="/privacy">Privacy</a></p>
 </form>`;
 
 // The page to tag. Nobody has to, and it changes nothing about the answer.
@@ -42,12 +42,12 @@ const applyForm = (src, looks, like) => html`<form class="form st-form" id="st-f
     ${fits}
   </div>
   <div class="st-step" data-step="2" hidden>
-    <fieldset class="field" data-f="talent"><legend>What do you do?</legend><p class="hint">Tap all that fit, or type your own. You don’t have to leave your job.</p>${chips('talent', S.TALENTS.map(t => [t[3], t[3]]), 'checkbox')}<label class="sr-only" for="st-work">Something else: type your kind of work</label><input type="text" id="st-work" name="work" maxlength="60" placeholder="Something else? Type it here"><p class="hint">It has to be legal. No tobacco, alcohol or betting.</p></fieldset>
+    <fieldset class="field" data-f="talent"><legend>What do you do?</legend><p class="hint">Tap all that fit, or type your own. You don’t have to leave your job.</p>${chips('talent', S.TALENTS.map(t => [t, t]), 'checkbox')}<label class="sr-only" for="st-work">Something else: type your kind of work</label><input type="text" id="st-work" name="work" maxlength="60" placeholder="Something else? Type it here"><p class="hint">It has to be legal. No tobacco, alcohol or betting.</p></fieldset>
     ${field('idea', 'What do you want to start?', html`<textarea id="st-idea" name="idea" rows="4" maxlength="700" aria-describedby="st-idea-h"></textarea>`, 'Two or three lines is plenty. Your own words.')}
     <fieldset class="field" data-f="sofar"><legend>How far are you?</legend>${chips('sofar', S.SO_FAR)}</fieldset>
     <fieldset class="field" data-f="photos"><legend>Be real. Show us your work <span class="muted">(optional)</span></legend><p class="hint">Up to ${EACH} pictures of what you make or do. Your own work, not something you found. If someone else is in the picture, ask them first.</p>${picker(EACH)}<p class="hint">Only our directors see them. We never show them in public unless you say yes.</p></fieldset>
     <fieldset class="field" data-f="link"><legend>Your posts <span class="muted">(optional)</span></legend><p class="hint" id="st-link-h">Links to posts of your work, from any page you use.${handle() ? html` You can tag us too: <a href="${handle().url}" target="_blank" rel="noopener">${handle().at}</a>. It doesn’t change your chances.` : ''}</p>${Array.from({ length: S.POSTS }, (_, i) => html`<label class="sr-only" for="st-link${i || ''}">Link ${i + 1}</label><input type="url" id="st-link${i || ''}" name="link" inputmode="url" placeholder="https://" aria-describedby="st-link-h" maxlength="400" ${i ? 'hidden' : ''}>`)}</fieldset>
-    ${looks.length ? html`<fieldset class="field" data-f="likes"><legend>Which website do you like? <span class="muted">(optional)</span></legend><p class="hint">From “Study the good ones” on this page. It just tells us your taste.</p>${chips('likes', [...looks.map(l => [l.id, l.name]), ['none', 'None of them']], 'radio', like)}</fieldset>` : ''}
+    ${looks.length ? html`<fieldset class="field" data-f="likes"><legend>Which website do you like? <span class="muted">(optional)</span></legend><p class="hint">Under “Can I study your websites?” on this page. It just tells us your taste.</p>${chips('likes', [...looks.map(l => [l.id, l.name]), ['none', 'None of them']], 'radio', like)}</fieldset>` : ''}
   </div>
   <div class="st-step" data-step="3" hidden>
     ${field('email', 'Your email', html`<input type="email" id="st-email" name="email" autocomplete="email" inputmode="email" maxlength="200" aria-describedby="st-email-h">`, 'Your answer comes here.')}
@@ -56,109 +56,73 @@ const applyForm = (src, looks, like) => html`<form class="form st-form" id="st-f
     <p class="st-small">We use what you send only to choose and to help you. We delete it ${KEEP.no} days after a “not this time”. Every email has a link to delete it sooner. <a href="/privacy">Privacy</a></p>
   </div>
   <p class="form-status" role="status"></p>
-  <div class="btns st-nav"><button type="button" class="btn btn-outline" id="st-back" hidden>Back</button><button type="submit" class="btn btn-primary" id="st-go">Next</button></div>
+  <div class="btns st-nav"><button type="button" class="btn btn-outline" id="st-back" hidden>Back</button><button type="submit" class="btn st-go" id="st-go">Next</button></div>
 </form>`;
 
-function startsPage({ stage = S.stage(), src = '', all = false, preview = false, like = '' } = {}) {
-  const f = S.facts(), open = stage === 'open', closed = stage === 'closed', to = closed ? '#how' : '#in';
-  const go = open ? 'Apply now' : closed ? 'See how it works' : 'Tell me when it opens';
+// A small country label, drawn here. Never a layout or a pattern.
+const flag = raw('<svg class="st-flag" viewBox="0 0 30 20" aria-hidden="true"><path fill="#CE1126" d="M0 0h30v6.7H0z"/><path fill="#FCD116" d="M0 6.7h30v6.6H0z"/><path fill="#006B3F" d="M0 13.3h30V20H0z"/><path d="M15 6.7l.8 2.4h2.5l-2 1.5.7 2.4-2-1.5-2 1.5.7-2.4-2-1.5h2.5z"/></svg>');
+
+function startsPage({ stage = S.stage(), src = '', preview = false, like = '' } = {}) {
+  const f = S.facts(), open = stage === 'open', closed = stage === 'closed', to = closed ? '#more' : '#in';
+  const go = open ? 'Apply now' : closed ? 'See how it works' : 'Tell me when';
   const names = S.built(), looks = S.looks(), real = looks.filter(l => l.url);
-  const steps = [['Tell us.', 'What you do. What you want to start.'], ['We read it.', 'A person reads every one.'], ['You get an answer.', 'Yes, or not this time. In writing.'], ['We both sign.', 'Got a yes? A contract comes first. Read it well.'], ['You start.', 'Then we get to work, together.']];
   const gap = html`<span class="st-gap">You decide</span>`; // only a private preview of the open form can show one: the live form doesn't open while a fact is empty
   const fact = v => v || (preview && open ? gap : '');
-  const known = [['Who can apply', YOUTH], ['Free website', 'For the first year'], ['What we take', 'A share of the profit. Full terms in writing before you sign'], ['Website after year one', f.after || (open ? '' : 'Shown in full before anyone applies')], ['Anything else', f.cost], ['Opens', f.opens], ['Closes', f.closes], ['Answers by', f.answers]].map(([k, v]) => [k, fact(v)]).filter(x => x[1]);
+  const known = !open ? [] : [['Who can apply', YOUTH], ['Free website', 'For the first year'], ['What we take', 'A share of the profit. Full terms in writing before you sign'], ['Website after year one', f.after], ['Anything else', f.cost], ['Opens', f.opens], ['Closes', f.closes], ['Answers by', f.answers]].map(([k, v]) => [k, fact(v)]).filter(x => x[1]);
+  const p = (...x) => x.map(t => html`<p>${t}</p>`);
+  // Longer answers, closed until someone taps. What nobody may miss stands open above: Ghana, the ages, the free year, our share and that not everyone is approved.
   const faqs = [
-    [open ? 'When does it close?' : 'Is it open?', open ? html`${fact(f.closes)}. Answers go out by ${fact(f.answers)}.` : closed ? 'Not any more. Applications for 2027 are closed.' : 'Not yet. Leave an email and we’ll tell you the day it opens.'],
-    ['What do you take?', 'A share of the profit, once your business is earning. You get the full terms in writing before anyone signs, so you know exactly how much and for how long. If you don’t like them, don’t sign.'],
-    ['What’s “profit”?', 'What’s left from your sales after you pay the costs, like materials, rent and wages. The contract says exactly how we count it.'],
-    ['Is the website really free?', html`Yes, for the first year. ${f.after ? html`After that: ${f.after}.` : open ? html`After that: ${gap}.` : 'What it costs after that is shown here in full before anyone applies.'} Extras cost money, and you see the price before you say yes.`],
-    ['Who can apply?', `Young people aged ${S.AGES} who live in ${S.COUNTRY}. We count your age on the day you apply.`],
-    ['What kind of work can I bring?', 'Any kind, as long as it’s legal. We can’t help with tobacco, alcohol or betting. You keep your job, and you keep making what you make.'],
-    ['Can someone get me in?', 'No. Nobody can buy a yes. If anyone offers you a place for money, it isn’t us.'],
-    ['Who’s behind it?', html`${parent.name}. Our tech company, Maple Journey Technologies, builds websites, apps, payments and marketing for businesses. <a href="/about">More about us.</a>`]
+    ['Who can apply?', p(`${YOUTH}. We count your age on the day you apply.`)],
+    ['What kind of work?', p('Any kind, as long as it’s legal. No tobacco, alcohol or betting. You don’t have to leave your job.')],
+    ['What’s your share?', p('A share of the profit, once your business is earning. Profit is what’s left after you pay the costs, like materials, rent and wages.', 'You get the full terms in writing before anyone signs: how much, for how long and how we count it. If you don’t like them, don’t sign.')],
+    ['Is the website really free?', p(html`Yes, for the first year. ${f.after ? html`After that: ${f.after}.` : open ? html`After that: ${gap}.` : 'What it costs after that is shown here in full before anyone applies.'} Extras cost money, and you see the price before you say yes.`)],
+    ['How does it go?', html`<ol class="st-steps">${[['Tell us', 'what you do and what you want to start.'], ['We read it.', 'A person reads every one.'], ['You get an answer:', 'yes, or not this time. In writing.'], ['We both sign.', 'The contract comes first. Show it to someone you trust.'], ['You start.', 'We get to work, together.']].map(([h, t]) => html`<li><b>${h}</b> ${t}</li>`)}</ol>`],
+    ['What don’t you promise?', p('We don’t promise sales, profit, a job or a visa. Applying doesn’t give you a place.', 'Nobody can buy a yes. If anyone offers you a place for money, it isn’t us. Your name and your face are yours, and we ask before we show them.')],
+    ...(looks.length ? [['Can I study your websites?', html`<p>Open one. Scroll it. What would yours do?</p><ul class="st-looks" tabindex="0" aria-label="Websites to look at">${looks.map(l => html`<li><a href="${l.url || `/new-year/designs/${l.id}?for=100`}" ${l.url ? raw('target="_blank" rel="noopener"') : ''}><img src="${I}look-${l.id}.webp" alt="" width="485" height="647" loading="lazy" decoding="async"><b>${l.name}</b><span>${l.url ? 'Real website' : 'Sample'}. ${l.see}</span></a></li>`)}</ul><p class="st-small">We designed all of these. Samples show made-up businesses and prices.${real.map(l => ` ${l.name} is real, and not part of ${S.NAME}.`)}</p>`, 'look']] : []),
+    ['Who’s behind it?', p(html`${parent.name}. Our tech company, Maple Journey Technologies, builds websites, apps, payments and marketing for businesses. <a href="/about">More about us.</a>`)]
   ];
-  const body = html`<div class="st">
-<section class="st-top"><div class="wrap"><div class="st-say">
-    <p class="st-mark"><img src="${I}mark-gold.svg" alt="${S.NAME} ${S.YEAR}" width="332" height="200"></p>
+  const say = html`<div class="st-say"><p class="st-for">${flag}For ${S.COUNTRY}, ages ${S.AGES}</p>
     <h1>Your idea won’t start itself.</h1>
-    <p class="lead">In ${S.YEAR} we’re backing ${S.PLACES} talented young people in ${S.COUNTRY}, aged ${S.AGES}. Money to start, a website, training. You do the work. <b>Maple Journey takes a share of the profit.</b></p>
-    <div class="btns"><a class="btn btn-lime btn-lg" href="${to}" data-ev="starts_top">${go}</a></div>
-    <p class="st-note">${S.PLACES} places. Not everyone is approved. <a href="#deal">See the whole deal</a></p>
-  </div></div>
-  <picture><source media="(min-width:900px)" srcset="${I}street-wide.webp"><img src="${I}street-tall.webp" alt="A hundred painted kiosks on red earth. One is open, a tailor’s, with a big tick on top." width="1080" height="883" fetchpriority="high"></picture>
-</section>
-<div class="st-awning" aria-hidden="true"></div>
+    <p class="lead">Money, a website and training for ${S.PLACES} talented young people. <b>Maple Journey takes a share of the profit.</b></p>
+    <a class="btn st-go" href="${to}" data-ev="starts_top">${go}</a>
+    <p class="st-note">${open || closed ? '' : 'Not open yet. '}Not everyone is approved. <a href="#deal">See the deal</a></p></div>`;
+  const body = html`<div class="st">
+<section class="st-top"><div class="st-face"><img src="${I}hero.webp" alt="A young man in a cream shirt smiles." width="1040" height="1560" fetchpriority="high"><img class="st-mark" src="${I}mark.svg" alt="${S.NAME} ${S.YEAR}" width="332" height="200"></div><div class="wrap">${say}</div></section>
 
-<section class="st-deal" id="deal" aria-labelledby="deal-h"><div class="wrap">
-  <h2 id="deal-h">The deal.<br>Both sides of it.</h2><p class="lead">All in one. Big businesses would want this. It’s for you.</p>
-  <div class="st-boards">
-    <div class="in"><h3>We put in</h3><ul>${S.PACK.map(([h, t]) => html`<li><i class="box on">${tickSvg}</i><div><b>${h}</b><span>${t}</span></div></li>`)}</ul></div>
-    <div class="out"><h3>We take</h3><p class="big">A share<small>of the profit, once your business is earning.</small></p><p><b>So it isn’t a gift.</b> We put our money and our work in, and we earn when you earn. Profit is what’s left after you pay the costs.</p>
-      <p class="then"><b>You get the full terms in writing before anyone signs.</b> How much, for how long and how we count it.</p></div>
-  </div>
-  <p class="st-sign"><b>We both sign a contract first.</b> Read it. Ask. Show it to someone you trust. Nothing starts before that.${open || closed ? '' : ' If any of this changes, you’ll see it here before anyone applies.'}</p>
-</div></section>
-
-<section class="band st-got" aria-labelledby="got-h"><div class="wrap st-row"><div><h2 id="got-h">Bring anything.<br>Keep doing what you do.</h2><p class="lead">Sewing, food, music, repairs, an app. You don’t have to leave your job.</p></div><div class="st-arrows" hidden><button type="button" data-go="-1" aria-label="Back">${raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>')}</button><button type="button" data-go="1" aria-label="More">${raw('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>')}</button></div></div>
-  <ul class="st-tiles" tabindex="0" aria-label="Kinds of work">${S.TALENTS.map(([k, t, p]) => html`<li><img src="${I}kiosk-${p}.webp" alt="" width="640" height="853" loading="lazy" decoding="async"><b>${t}</b></li>`)}<li class="else"><a href="${to}"><b>Something else?</b><span>Good. Show us.</span></a></li></ul>
-  <div class="wrap"><p class="st-limit">It has to be legal. No tobacco, alcohol or betting.</p></div>
+<section class="st-part st-any" aria-labelledby="any-h"><div class="wrap"><h2 id="any-h">Bring anything. Keep doing what you do.</h2></div>
+  <ul class="st-strip" tabindex="0" aria-label="Kinds of work">${S.WORK.map(([img, t]) => html`<li><img src="${I}p-${img}.webp" alt="" width="480" height="600" loading="lazy" decoding="async"><b>${t}</b></li>`)}</ul>
+  <div class="wrap"><p class="st-small">The people in our pictures aren’t part of the ${S.PLACES}.</p></div>
 </section>
 
-<section class="st-wall" aria-labelledby="wall-h"><div class="wrap st-two">
-  <div class="st-grid" role="group" aria-label="One hundred kiosks" id="st-grid">${Array.from({ length: S.PLACES }, (_, i) => html`<button type="button" class="k${(i * 3 + (i / 10 | 0) * 2) % 7}" aria-label="Kiosk ${i + 1}" aria-pressed="false" tabindex="${i ? -1 : 0}">${tickSvg}</button>`)}</div>
-  <div><h2 id="wall-h">${S.PLACES} kiosks.<br>Go for yours.</h2><p class="lead" id="st-said" aria-live="polite">Tap one. See how it feels.</p>
-  <div class="btns"><a class="btn btn-lime" href="${to}" data-ev="starts_wall">${go}</a></div>
-  <p class="st-note">Just a picture. Tapping one doesn’t hold a place.</p></div>
+<section class="st-part st-deal" id="deal" aria-labelledby="deal-h"><div class="wrap st-two">
+  <div><h2 id="deal-h">All in one. Here’s the deal.</h2>
+  <ul class="st-get">${S.PACK.map(([h, t]) => html`<li><i>${tickSvg}</i><div><b>${h}</b><span>${t}</span></div></li>`)}</ul></div>
+  <div class="st-take"><h3>We take a share of the profit, once you earn.</h3><p>It isn’t a gift. You get the full terms in writing before anyone signs.</p></div>
 </div></section>
 
-<section class="band soft" aria-labelledby="built-h"><div class="wrap">
-  <h2 id="built-h">Ticked. Built with us.</h2><p class="lead">They all started as an idea.</p>
-  <ul class="st-built">${names.map(b => html`<li class="b-${b.id}"><span class="logo"><img src="${I}${b.img}" alt="${b.words ? '' : b.name}" width="${b.w}" height="200" loading="lazy">${b.words ? html`<strong>${b.words}</strong>` : ''}</span><span class="line">${b.line}${b.soon ? html`<em>${b.soon}</em>` : ''}</span><i class="box on">${tickSvg}</i></li>`)}<li class="yours"><a href="${to}"><strong>Yours?</strong><span class="line">Could be next</span></a><i class="box"></i></li></ul>
-  <p class="st-small">Ticked means built with us, or being built with us now. None of them is one of the ${S.PLACES}. Logos belong to their owners.</p>
+<section class="st-part st-hungry" id="in" aria-labelledby="in-h"><div class="wrap st-two">
+  <div><h2 id="in-h">Be hungry for what you want.</h2>
+    <p class="lead">${open ? 'Your turn. Your own words beat perfect ones.' : closed ? 'Applications for 2027 are closed. Thank you to everyone who applied.' : 'Not open yet. Leave your email, and we’ll tell you the day it opens.'}</p>${S.slang() ? html`<p class="st-slang">Bombele no dey fall from sky.<small>Big money doesn’t fall from the sky. You build it.</small></p>` : ''}
+    ${known.length ? html`<dl class="st-facts">${known.map(([k, v]) => html`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>` : ''}</div>
+  ${closed ? '' : html`<div class="st-card">${open ? applyForm(src, looks, like) : listForm(src)}
+    <div id="st-done" class="st-done" hidden><i class="st-ok">${tickSvg}</i>${open ? html`<h3 tabindex="-1">We’ve got it.</h3><p>This isn’t a yes yet. A person reads it, and you hear back either way.</p><p id="st-missed" hidden></p>` : html`<h3 tabindex="-1">You’re on the list.</h3><p>You’ll hear the day it opens. It isn’t a place yet, so go and work on that idea.</p>`}${preview ? html`<p class="st-small">This is a preview, so nothing was sent.</p>` : ''}</div></div>`}
 </div></section>
 
-${looks.length ? html`<section class="band st-look" id="look" aria-labelledby="look-h"><div class="wrap">
-  <h2 id="look-h">Study the good ones.</h2><p class="lead">Open one on your phone. Scroll it. Then ask yourself what yours would do.</p>
-  <ul class="st-looks">${looks.map(l => html`<li><a href="${l.url || `/new-year/designs/${l.id}?for=100`}" ${l.url ? raw('target="_blank" rel="noopener"') : ''}><span class="shot"><img src="${I}look-${l.id}.webp" alt="" width="485" height="647" loading="lazy" decoding="async"><em>${l.url ? 'Real website' : 'Sample'}</em></span><b>${l.name}</b><span class="kind">${l.kind}</span></a><p>${l.see}</p></li>`)}</ul>
-  <p class="st-small">We designed all of these. The samples show made-up businesses, so their names and prices aren’t real.${real.map(l => ` ${l.name} is real, and not part of ${S.NAME}.`)}</p>
+<section class="st-part st-more-on" id="more" aria-labelledby="built-h"><div class="wrap st-two">
+  <div><h2 id="built-h">Built with us.</h2>
+  <ul class="st-built">${names.map(b => html`<li><i>${tickSvg}</i>${b.name}${b.soon ? html`<em>${b.soon}</em>` : ''}</li>`)}<li class="yours"><a href="${to}">Yours next?</a></li></ul></div>
+  <div class="faq">${faqs.map(([q, a, id]) => html`<details${id ? raw(` id="${id}"`) : ''}><summary>${q}</summary><div>${a}</div></details>`)}</div>
 </div></section>
-
-` : ''}<section class="st-hungry" aria-labelledby="hungry-h"><div class="wrap">
-  <h2 id="hungry-h">Be hungry for what you want.</h2><p class="lead">That part is yours. Get a place, and we help you with the rest.</p>${S.slang() ? html`<p class="st-slang">Bombele no dey fall from sky.<small>Big money doesn’t fall from the sky. You build it.</small></p>` : ''}
-  <div class="btns"><a class="btn btn-lime btn-lg" href="${to}" data-ev="starts_hungry">${go}</a></div><p class="st-note">Not everyone is approved.</p>
-</div></section>
-
-<section class="band ${looks.length ? 'soft' : ''}" id="how" aria-labelledby="how-h"><div class="wrap">
-  <h2 id="how-h">Small small.<br>Then big.</h2><p class="lead">Step by step. This is how it goes.</p>
-  <ol class="st-steps">${steps.map(([h, t], i) => html`<li><i aria-hidden="true">${i + 1}</i><div><h3>${h}</h3><p>${t}</p></div></li>`)}</ol>
-</div></section>
-
-<section class="st-real red" aria-labelledby="real-h"><div class="wrap st-two">
-  <h2 id="real-h">Not everyone<br>gets a yes.<br>Ask anyway.</h2>
-  <ul><li>There are ${S.PLACES} places. Applying doesn’t give you one.</li><li>Nobody can buy a yes.</li><li>We don’t promise sales, profit, a job or a visa.</li><li>Your name and your face are yours. We ask before we show them.</li></ul>
-</div></section>
-
-<section class="band soft" id="in" aria-labelledby="in-h"><div class="wrap st-two st-in">
-  <div><h2 id="in-h">${open ? 'Your turn.' : closed ? 'Closed for 2027.' : 'Chale, hear it first.'}</h2>
-    <p class="lead">${open ? 'Three short steps. Your own words beat perfect ones.' : closed ? 'Thank you to everyone who applied.' : 'Applications aren’t open yet. Leave one email, and we’ll tell you the day they are.'}</p>
-    ${known.length ? html`<dl class="st-facts">${known.map(([k, v]) => html`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>` : ''}
-    ${open || closed ? '' : html`<p class="st-soon">The dates and the full terms go up on this page before anyone applies.</p>`}</div>
-  ${closed ? '' : html`<div class="card st-card">${open ? applyForm(src, looks, like) : listForm(src)}
-    <div id="st-done" class="st-done" hidden><i class="box on">${tickSvg}</i>${open ? html`<h3 tabindex="-1">We’ve got it.</h3><p>This isn’t a yes yet. A person reads it, and you hear back either way.</p><p id="st-missed" hidden></p>` : html`<h3 tabindex="-1">You’re on the list.</h3><p>You’ll hear the day it opens. It isn’t a place yet, so go and work on that idea.</p>`}${preview ? html`<p class="st-small">This is a preview, so nothing was sent.</p>` : ''}</div></div>`}
-</div></section>
-
-<section class="band" aria-labelledby="faq-h"><div class="wrap st-two"><h2 id="faq-h">Straight answers.</h2>
-  <div class="faq">${faqs.map(([q, a]) => html`<details><summary>${q}</summary><p>${a}</p></details>`)}</div>
-</div></section>
-<div class="wrap"><p class="st-copy">© ${S.YEAR} ${parent.name}. All rights reserved.</p></div>
 </div>`;
   return page({
     title: `${S.NAME} ${S.YEAR}: helping ${S.PLACES} young people in ${S.COUNTRY} start up | Maple Journey`,
     description: `Your idea won’t start itself. In ${S.YEAR} Maple Journey is helping ${S.PLACES} talented young people in ${S.COUNTRY} start up: money to start, a website, training. Maple Journey takes a share of the profit. Not everyone is approved.`,
-    path: S.PATH, noindex: preview || !S.listed(), ogImage: I + 'share.jpg', cta: false, offer: false, count: false, body,
-    head: html`<link rel="preload" href="/fonts/montserrat-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${asset('css/starts.css')}"><script src="${asset('js/starts.js')}" defer></script>`
+    path: S.PATH, noindex: preview || !S.listed(), ogImage: I + 'share.jpg', cta: false, offer: false, count: false, body, foot: foot(),
+    head: html`<link rel="preload" href="/fonts/asap-condensed-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${asset('css/starts.css')}"><script src="${asset('js/starts.js')}" defer></script>`
   });
 }
+// A short foot for this page: the long one is a phone screen and a half.
+const foot = () => html`<footer class="st-foot"><div class="wrap"><nav aria-label="More"><a href="/">Home</a><a href="/about">About</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav><p>© ${S.YEAR} ${parent.name}. All rights reserved.</p></div></footer>`;
 
 // ---------- the terms ----------
 // Every fact still to be decided shows as a gap on a private copy. The live form can't open while one is empty.
@@ -176,19 +140,19 @@ function termsPage({ preview = false } = {}) {
     ['Your idea stays yours', html`<p>Sending it to us doesn’t give it to us.</p>`],
     ['Dates', html`<p>Opens: ${v(f.opens)}. Closes: ${v(f.closes)}. Answers by: ${v(f.answers)}.</p>`]
   ];
-  return page({ title: `${S.NAME} ${S.YEAR}: terms for applying | Maple Journey`, description: `The terms for applying to ${S.NAME} ${S.YEAR}: who can apply, how people are chosen, what we don’t promise and what happens to your details.`, path: S.PATH + '/terms', noindex: preview || !S.listed(), cta: false, offer: false, count: false,
+  return page({ title: `${S.NAME} ${S.YEAR}: terms for applying | Maple Journey`, description: `The terms for applying to ${S.NAME} ${S.YEAR}: who can apply, how people are chosen, what we don’t promise and what happens to your details.`, path: S.PATH + '/terms', noindex: preview || !S.listed(), cta: false, offer: false, count: false, foot: foot(),
     head: html`<link rel="stylesheet" href="${asset('css/starts.css')}">`,
-    body: html`<div class="st st-doc"><section class="band"><div class="wrap prose"><h1>Terms for applying</h1><p class="muted">${S.NAME} ${S.YEAR}. ${parent.name}.</p>${preview ? html`<p class="notice">Draft. The yellow marks are still to be decided.</p>` : ''}<ol class="st-terms">${T.map(([h, b]) => html`<li><h2>${h}</h2>${b}</li>`)}</ol><p><a href="${S.PATH}">Back to the page</a></p><p class="st-copy">© ${S.YEAR} ${parent.name}. All rights reserved.</p></div></section></div>` });
+    body: html`<div class="st st-doc"><section class="band"><div class="wrap prose"><h1>Terms for applying</h1><p class="muted">${S.NAME} ${S.YEAR}. ${parent.name}.</p>${preview ? html`<p class="notice">Draft. The yellow marks are still to be decided.</p>` : ''}<ol class="st-terms">${T.map(([h, b]) => html`<li><h2>${h}</h2>${b}</li>`)}</ol><p><a href="${S.PATH}">Back to the page</a></p></div></section></div>` });
 }
 
 // ---------- the private page behind the link in every email ----------
-const shell = (title, inner) => page({ title: `${title} | ${S.NAME}`, description: 'Your private page.', path: S.PATH + '/me', noindex: true, bare: true, count: false, head: html`<link rel="stylesheet" href="${asset('css/starts.css')}"><script src="${asset('js/starts.js')}" defer></script>`, body: html`<div class="st st-doc"><section class="band soft"><div class="wrap"><div class="card st-card st-me">${inner}</div></div></section></div>` });
+const shell = (title, inner) => page({ title: `${title} | ${S.NAME}`, description: 'Your private page.', path: S.PATH + '/me', noindex: true, bare: true, count: false, foot: foot(), head: html`<link rel="stylesheet" href="${asset('css/starts.css')}"><script src="${asset('js/starts.js')}" defer></script>`, body: html`<div class="st st-doc"><section class="band soft"><div class="wrap"><div class="card st-card st-me">${inner}</div></div></section></div>` });
 function mePage(r, { done = '', photos = [], add = false } = {}) {
   const act = (a, label, cls) => html`<form method="post" action="${S.PATH}/me"><input type="hidden" name="act" value="${a}"><button class="btn ${cls}">${label}</button></form>`;
   if (done === 'removed') return shell('Deleted', html`<h1>Deleted.</h1><p>We’ve deleted it, and we won’t write to this address about it again.</p>`);
   if (!r) return shell('Nothing here', html`<h1>There’s nothing here.</h1><p>This link has run out, or what it opened has been deleted.${company.email ? html` Something wrong? Write to <a href="mailto:${company.email}">${company.email}</a>.` : ''}</p><p><a href="${S.PATH}">See the page</a></p>`);
   const apply = r.kind === 'apply';
-  const what = apply ? html`<dl class="st-facts"><div><dt>Name</dt><dd>${r.name}</dd></div><div><dt>From</dt><dd>${r.place}</dd></div><div><dt>Good at</dt><dd>${r.talents.join(', ')}</dd></div><div><dt>Wants to start</dt><dd class="st-own">${r.idea}</dd></div>${r.links.length ? html`<div><dt>Posts</dt><dd class="st-own">${r.links.join('\n')}</dd></div>` : ''}</dl>${photos.length ? html`<ul class="st-thumbs" aria-label="Your pictures">${photos.map((p, i) => html`<li><img src="${S.PATH}/me/photo/${p}" alt="Your picture ${i + 1}" loading="lazy"><form method="post" action="${S.PATH}/me"><input type="hidden" name="act" value="unphoto"><input type="hidden" name="photo" value="${p}"><button aria-label="Remove picture ${i + 1}">×</button></form></li>`)}</ul>` : ''}${add && photos.length < EACH ? html`<div class="st-more" id="st-more"><p><b>Add real pictures of your work.</b> Up to ${EACH} in all. Only our directors see them.</p>${picker(EACH - photos.length)}<button type="button" class="btn btn-primary" id="st-send" hidden>Send them</button></div>` : ''}` : '';
+  const what = apply ? html`<dl class="st-facts"><div><dt>Name</dt><dd>${r.name}</dd></div><div><dt>From</dt><dd>${r.place}</dd></div><div><dt>Good at</dt><dd>${r.talents.join(', ')}</dd></div><div><dt>Wants to start</dt><dd class="st-own">${r.idea}</dd></div>${r.links.length ? html`<div><dt>Posts</dt><dd class="st-own">${r.links.join('\n')}</dd></div>` : ''}</dl>${photos.length ? html`<ul class="st-thumbs" aria-label="Your pictures">${photos.map((p, i) => html`<li><img src="${S.PATH}/me/photo/${p}" alt="Your picture ${i + 1}" loading="lazy"><form method="post" action="${S.PATH}/me"><input type="hidden" name="act" value="unphoto"><input type="hidden" name="photo" value="${p}"><button aria-label="Remove picture ${i + 1}">×</button></form></li>`)}</ul>` : ''}${add && photos.length < EACH ? html`<div class="st-more" id="st-more"><p><b>Add real pictures of your work.</b> Up to ${EACH} in all. Only our directors see them.</p>${picker(EACH - photos.length)}<button type="button" class="btn st-go" id="st-send" hidden>Send them</button></div>` : ''}` : '';
   const status = !apply ? 'You’re on the list. We use your email once, to tell you when applications open.'
     : r.sent.yes ? 'You have a place.' : r.sent.no ? 'We’ve sent you our answer.' : 'We have it, and a person will read it. It isn’t a yes yet.'; // a decision shows here only after its email went out
   return shell(apply ? 'Your application' : 'The list', html`<h1>${apply ? 'Your application.' : 'You’re on the list.'}</h1><p>${status}</p>${what}${act('remove', apply ? 'Delete it' : 'Take me off the list', 'btn-outline')}<p class="st-small">Deleting is for good. We can’t bring it back.</p>`);
